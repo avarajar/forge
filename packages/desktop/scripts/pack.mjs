@@ -77,6 +77,8 @@ const [appDir] = await packager({
   appBundleId: 'dev.forge.desktop',
   appVersion: version,
   appCategoryType: 'public.app-category.developer-tools',
+  // macOS refuses the microphone to an app that does not say why it wants it
+  extendInfo: { NSMicrophoneUsageDescription: 'Forge records your voice to dictate into sessions; Whisper transcribes it on this Mac.' },
   icon: join(root, 'build', 'icon.icns'),
   platform: 'darwin',
   arch,

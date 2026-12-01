@@ -28,6 +28,8 @@ interface TerminalProps {
   /** Interactive mode: take keyboard focus whenever this turns true */
   focused?: boolean
   theme?: 'dark' | 'light'
+  /** Filled with a function that pastes text into the terminal as typed input, never pressing Enter */
+  pasteRef?: { current: ((text: string) => void) | null }
 }
 
 const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace'
@@ -42,7 +44,7 @@ const themeFor = (mode: 'dark' | 'light') => ({
 
 
 export const ForgeTerminal: FunctionComponent<TerminalProps> = ({
-  streamUrl, content, wsUrl, height = 300, onExit, onGiveUp, onConnectionChange, onOutput, focused = true, theme = 'dark'
+  streamUrl, content, wsUrl, height = 300, onExit, onGiveUp, onConnectionChange, onOutput, focused = true, theme = 'dark', pasteRef
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const isInteractive = !!wsUrl
@@ -65,6 +67,16 @@ export const ForgeTerminal: FunctionComponent<TerminalProps> = ({
   useEffect(() => {
     if (termRef.current) termRef.current.options.theme = themeFor(theme)
   }, [theme])
+
+  // xterm's paste wraps the text in bracketed paste when the program asked for it
+  useEffect(() => {
+    if (!pasteRef) return
+    pasteRef.current = (text) => {
+      termRef.current?.paste(text)
+      termRef.current?.focus()
+    }
+    return () => { pasteRef.current = null }
+  }, [pasteRef])
 
   useEffect(() => {
     if (isInteractive && focused) termRef.current?.focus()

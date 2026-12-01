@@ -1,5 +1,5 @@
 import { type FunctionComponent, type ComponentChildren } from 'preact'
-import { useState, useEffect } from 'preact/hooks'
+import { useState, useEffect, useRef } from 'preact/hooks'
 import { ActionButton, ForgeTerminal, showToast } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
 import { getTypeStyle, harnessLabel, inkOf, pageCard, projectOf, sessionDirOf, sessionKey, sessionLabel, soft, tierToken } from '../config/types.js'
@@ -13,6 +13,7 @@ import { brainName, sumPages, useKiokuChain } from '../hooks/useKioku.js'
 import { useAutoFocus } from '../hooks/useAutoFocus.js'
 import { theme } from '../shell.js'
 import { loadedMcps, toolsUrl, type ToolsInfo } from '../components/ClaudeTools.js'
+import { VoiceButton } from '../components/VoiceButton.js'
 
 
 interface TaskDetailProps {
@@ -148,6 +149,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
   const [branch, setBranch] = useState<string>('')
   const [ptyExited, setPtyExited] = useState(false)
   const [connected, setConnected] = useState(false)
+  const pasteRef = useRef<((text: string) => void) | null>(null)
   const [wsKey, setWsKey] = useState(0)
   const [tools, setTools] = useState<ToolsInfo | null>(null)
   const [toolsLoading, setToolsLoading] = useState(true)
@@ -306,6 +308,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
               {shownBranch || sessionLabel(session)} — {session.harness ?? 'claude'}
             </span>
             <span class="flex-1" />
+            {!isLogin && <VoiceButton disabled={!connected} onText={(text) => pasteRef.current?.(text)} />}
             <span class="mono" style={{ fontSize: '11px', color: connected ? '#30d158' /* the bar is dark in both themes */ : 'var(--term-chrome)' }}>{connected ? 'connected' : ptyExited ? 'exited' : 'offline'}</span>
           </div>
           <div class="relative flex-1 min-h-0" style={{ padding: '12px 6px 6px 14px' }}>
@@ -313,6 +316,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
               wsUrl={wsUrl}
               theme={theme.value}
               focused={active}
+              pasteRef={pasteRef}
               onOutput={(data) => recordOutput(key, data)}
               onExit={() => setPtyExited(true)}
               onGiveUp={() => setPtyExited(true)}
