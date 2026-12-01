@@ -4,6 +4,7 @@ import { ActionButton, Modal, Tabs, showToast } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
 import { DirectoryPicker } from '../components/DirectoryPicker.js'
 import { Field, labelStyle } from '../components/Field.js'
+import { VoiceTextarea } from '../components/VoiceButton.js'
 
 type Mode = 'create' | 'existing'
 
@@ -180,13 +181,7 @@ export const CreateProjectModal: FunctionComponent<CreateProjectModalProps> = ({
         {isCreate && (
           <>
             <Field label="Description">
-              <textarea
-                rows={2}
-                class="field"
-                                value={description}
-                placeholder="A SaaS platform for…"
-                onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
-              />
+              <VoiceTextarea rows={2} placeholder="A SaaS platform for…" target="the description" disabled={busy} value={description} onValue={setDescription} />
             </Field>
             <div class="flex flex-col" style={{ gap: '5px' }}>
               <span style={labelStyle}>Model</span>

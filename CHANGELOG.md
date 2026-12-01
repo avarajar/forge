@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Dictation in Add project: the description of a new project has a microphone, and right ⌥ dictates into it while the dialog is open.
+
 ## 0.1.40 (2026-12-01)
 
 ### Added
