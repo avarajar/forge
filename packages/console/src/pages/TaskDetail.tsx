@@ -1,7 +1,7 @@
 import { type FunctionComponent, type ComponentChildren } from 'preact'
 import { useState, useEffect, useRef } from 'preact/hooks'
 import { ActionButton, ForgeTerminal, showToast } from '@forge-dev/ui'
-import type { CWSession } from '@forge-dev/core'
+import type { CWSession, SessionStateEntry } from '@forge-dev/core'
 import { harnessLabel, needsYou, projectOf, sessionDirOf, sessionKey, sessionLabel, stateLabel, stateShape, stateToken, ticketId, ticketLink } from '../config/types.js'
 import { formatWait } from '../config/lane.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
@@ -64,6 +64,12 @@ const Fig: FunctionComponent<{ label: string; title?: string; empty?: boolean; u
     <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{label}</div>
   </div>
 )
+
+// the clock ticks only while the session needs you, so other tabs do not re-render each second
+const WaitFor: FunctionComponent<{ since: number }> = ({ since }) => <>{formatWait(useNow() - since)}</>
+
+const StateText: FunctionComponent<{ entry: SessionStateEntry }> = ({ entry }) =>
+  needsYou(entry) ? <>{stateLabel(entry)} for <WaitFor since={entry.since} /></> : <>{stateLabel(entry)}</>
 
 // one titled block of the side panel
 const Side: FunctionComponent<{ title: string; aside?: ComponentChildren; children: ComponentChildren }> = ({ title, aside, children }) => (
@@ -217,9 +223,6 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
   const changes = !review ? 'Checking changes…' : review.error !== null ? 'Changes unknown' : reviewSummary(review.state)
 
   const entry = sessionStates.value[key]
-  const now = useNow()
-  const waiting = needsYou(entry)
-  const stateText = entry ? (waiting ? `${stateLabel(entry)} for ${formatWait(now - entry.since)}` : stateLabel(entry)) : null
   const ticket = ticketLink(session)
   const where = [harnessLabel(session), session.account].filter(Boolean).join(' · ')
   const pr = state?.pr.status === 'found' ? `PR #${state.pr.number}` : null
@@ -231,10 +234,10 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
       <div class="flex flex-col min-w-0 min-h-0" style={{ padding: '0 32px' }}>
         <div class="flex items-center flex-wrap shrink-0" style={{ padding: '20px 0 16px', gap: '16px 32px' }}>
           <div class="min-w-0" style={{ flex: '1 1 320px' }}>
-            {stateText && entry && (
+            {entry && (
               <div class="flex items-center" style={{ gap: '8px', fontSize: '14px', fontWeight: 500, color: `var(${stateToken(entry)})` }}>
                 <Dot shape={stateShape(entry)} color={`var(${stateToken(entry)})`} live={entry.state === 'working'} />
-                {stateText}
+                <StateText entry={entry} />
               </div>
             )}
             <h1 style={{ font: '400 30px/1.15 var(--serif)', letterSpacing: '-0.015em', margin: '8px 0', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h1>
@@ -272,6 +275,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
                 {shownBranch || sessionLabel(session)} — {session.harness ?? 'claude'}
               </span>
               <span class="flex-1" />
+              {ptyExited && <ActionButton label="Restart" variant="secondary" size="sm" onClick={handleRestart} />}
               {!isLogin && <VoiceButton active={active} disabled={!connected} onText={(text) => pasteRef.current?.(text)} />}
               <span class="mono" style={{ fontSize: '11px', color: connected ? 'var(--state-work)' : 'var(--term-chrome)' }}>{connected ? 'connected' : ptyExited ? 'exited' : 'offline'}</span>
             </div>
@@ -339,7 +343,6 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
 
           <span class="flex-1" />
           <div class="flex flex-col" style={{ gap: '8px' }}>
-            {ptyExited && <ActionButton label="Restart" variant="secondary" block onClick={handleRestart} />}
             {session.status === 'active' && <ActionButton label="Mark done" variant="primary" block onClick={onDone} />}
           </div>
         </aside>
