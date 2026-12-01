@@ -608,6 +608,16 @@ describe('Plugin routes', () => {
     ])
   })
 
+  it('POST /plugins/install adds a plugin list the search found on GitHub', async () => {
+    const res = await post('/plugins/install', { id: 'superpowers@superpowers-marketplace', account: 'monoku', source: 'obra/superpowers-marketplace' })
+    expect(res.status).toBe(200)
+    expect(calls.map(c => c.args)).toEqual([
+      ['plugin', 'marketplace', 'add', 'obra/superpowers-marketplace'],
+      ['plugin', 'install', 'superpowers@superpowers-marketplace'],
+    ])
+    expect((await post('/plugins/install', { id: 'a@nowhere', account: 'monoku', source: '--scope=project' })).status).toBe(404)
+  })
+
   it('POST /plugins/install rejects bad ids, global or unknown accounts and unknown marketplaces', async () => {
     expect((await post('/plugins/install', { id: '--help', account: 'monoku' })).status).toBe(400)
     expect((await post('/plugins/install', { id: 'a@monoku-skills', scope: 'global' })).status).toBe(404)

@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync, rmSync, existsSync, unlinkSync, cpSync, readd
 import { dirname, join } from 'node:path'
 import { envWithoutHarness } from './cw-doctor.js'
 import { createRunner, runCommand, type Runner, type RunResult } from './task-review.js'
+import { createPluginFinder } from './plugin-finder.js'
 import { createRemoteLookup, knowsMarketplace, listMarketplaces, listPlugins, marketplaceSourceOf, pluginUpdateArgs, readPluginSkill, splitPluginId, type RemoteLookup } from './plugins.js'
 
 const INSTALL_TIMEOUT_MS = 120_000
@@ -40,10 +41,11 @@ function commandFailure(result: RunResult): string {
 
 export function skillRoutes(
   reader: CWReader,
-  options: { runnerFor?: (env: NodeJS.ProcessEnv) => Runner; remoteOf?: RemoteLookup; backupDir?: string } = {},
+  options: { runnerFor?: (env: NodeJS.ProcessEnv) => Runner; remoteOf?: RemoteLookup; backupDir?: string; gh?: Runner } = {},
 ): Hono {
   const runnerFor = options.runnerFor ?? ((env) => createRunner(env, INSTALL_TIMEOUT_MS))
   const remoteOf = options.remoteOf ?? createRemoteLookup(runCommand)
+  const findPlugins = createPluginFinder(reader, options.gh ?? runCommand)
   const app = new Hono()
   // one plugin command per config dir: two CLIs rewriting installed_plugins.json would race
   const busy = new Set<string>()
@@ -355,6 +357,9 @@ export function skillRoutes(
 
   app.get('/marketplaces', (c) => c.json(listMarketplaces(reader)))
 
+  // whatever was pasted: a GitHub link or owner/repo, name@marketplace, a /plugin command, or words
+  app.get('/plugins/find', async (c) => c.json(await findPlugins((c.req.query('q') ?? '').slice(0, 500))))
+
   app.post('/marketplaces', async (c) => {
     type Body = { source?: string; account?: string }
     const body = await c.req.json<Body>().catch((): Body => ({}))
@@ -369,7 +374,8 @@ export function skillRoutes(
   })
 
   app.post('/plugins/install', async (c) => {
-    type Body = { id?: string; account?: string }
+    // source: where the search found it, for a plugin list no account knows yet
+    type Body = { id?: string; account?: string; source?: string }
     const body = await c.req.json<Body>().catch((): Body => ({}))
     const id = body.id ?? ''
     if (!PLUGIN_ID_RE.test(id)) return c.json({ error: 'Invalid plugin id' }, 400)
@@ -379,7 +385,9 @@ export function skillRoutes(
     const commands = [['plugin', 'install', id]]
     // an account that lacks the marketplace gets it from wherever it is known
     if (!knowsMarketplace(reader.getSkillConfigDir('account', account), marketplace)) {
-      const source = marketplaceSourceOf(reader, marketplace)
+      // a leading dash would reach the CLI as an option
+      const offered = body.source?.trim()
+      const source = marketplaceSourceOf(reader, marketplace) ?? (offered && !offered.startsWith('-') ? offered : undefined)
       if (!source) return c.json({ error: `Unknown marketplace ${marketplace}` }, 404)
       commands.unshift(['plugin', 'marketplace', 'add', source])
     }
