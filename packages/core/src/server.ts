@@ -24,6 +24,8 @@ import { LoginManager } from './login-manager.js'
 import { GeneralSessions } from './general-sessions.js'
 import { liveframeRoutes } from './liveframe-routes.js'
 import { kiokuRoutes } from './kioku-routes.js'
+import { voiceRoutes } from './voice-routes.js'
+import { Voice } from './voice.js'
 import { ModuleHost, type LoadedModule } from './module-host.js'
 import { moduleRoutes } from './module-routes.js'
 import { ModuleInstaller } from './module-install.js'
@@ -134,6 +136,7 @@ export function createForgeServer(options: ServerOptions) {
   const terminalWss = createTerminalWss(ptyManager, cwReader, { localOnly, authToken, general: generalSessions })
 
   app.route('/api/liveframe', liveframeRoutes())
+  app.route('/api/voice', voiceRoutes(new Voice({ modelPath: process.env.FORGE_WHISPER_MODEL || join(dataDir, 'models', 'ggml-small.bin') })))
   const kioku = new Kioku({ projects: () => cwReader.getProjects(), pluginInstalls: () => installsOf(cwReader, 'kioku') })
   app.route('/api/kioku', kiokuRoutes(kioku, {
     type: (project, sessionDir, text) => ptyManager.typeLine(project, sessionDir, text),
