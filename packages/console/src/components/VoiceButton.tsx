@@ -1,10 +1,11 @@
-import { type FunctionComponent } from 'preact'
+import { type FunctionComponent, type JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ActionButton, Modal, showToast } from '@forge-dev/ui'
 import { errorText, postJson } from '../config/api.js'
-import { VOICE_LANGUAGES, languageLabel, loadVoiceStatus, setVoiceLanguage, transcribe, voiceLanguage, voiceStatus } from '../config/voice.js'
+import { VOICE_LANGUAGES, appendText, languageLabel, loadVoiceStatus, setVoiceLanguage, transcribe, voiceLanguage, voiceStatus } from '../config/voice.js'
 import type { VoiceStatus } from '@forge-dev/core'
 import { Command } from './Command.js'
+import { inputValue } from './Field.js'
 
 type Phase = 'idle' | 'opening' | 'recording' | 'transcribing'
 
@@ -41,6 +42,9 @@ export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disab
   const pendingStop = useRef(false)
   // the key handler reads the phase between renders
   const phaseRef = useRef(phase)
+  // the text lands in what the field holds when transcription ends, not when recording began
+  const onTextRef = useRef(onText)
+  onTextRef.current = onText
   const setPhase = (next: Phase) => { phaseRef.current = next; setPhaseState(next) }
 
   useEffect(() => { if (!voiceStatus.value) void loadVoiceStatus() }, [])
@@ -93,7 +97,7 @@ export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disab
       setPhase('transcribing')
       try {
         const text = await transcribe(new Blob(chunks, { type: rec.mimeType }))
-        if (text) onText(text)
+        if (text) onTextRef.current(text)
         else showToast('Nothing was heard', 'info')
       } catch (err) {
         showToast(errorText(err), 'error')
@@ -201,6 +205,21 @@ export const FieldVoice: FunctionComponent<{ target: string; onText: (text: stri
   <span class="absolute flex items-center" style={bottom ? { right: '9px', bottom: '9px' } : { right: '9px', top: 0, bottom: 0 }}>
     <VoiceButton tone="field" {...props} />
   </span>
+)
+
+// a textarea whose microphone appends what it hears
+export const VoiceTextarea: FunctionComponent<{ value: string; onValue: (value: string) => void; target: string; rows: number; placeholder: string; style?: JSX.CSSProperties; disabled?: boolean }> = ({ value, onValue, target, rows, placeholder, style, disabled }) => (
+  <div class="relative">
+    <textarea
+      rows={rows}
+      placeholder={placeholder}
+      class="field w-full"
+      style={{ ...style, paddingRight: FIELD_MIC_PAD }}
+      value={value}
+      onInput={(e) => onValue(inputValue(e))}
+    />
+    <FieldVoice bottom target={target} disabled={disabled} onText={(text) => onValue(appendText(value, text))} />
+  </div>
 )
 
 const VoiceSetup: FunctionComponent<{ onClose: () => void }> = ({ onClose }) => {

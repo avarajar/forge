@@ -12,7 +12,7 @@ import { InferenceLine, TypeSegmented, type ProjectMap } from '../components/Sta
 import { Field, labelStyle } from '../components/Field.js'
 import { Combobox, projectOptions } from '../components/Combobox.js'
 import { useAutoFocus } from '../hooks/useAutoFocus.js'
-import { FIELD_MIC_PAD, FieldVoice } from '../components/VoiceButton.js'
+import { FIELD_MIC_PAD, FieldVoice, VoiceTextarea } from '../components/VoiceButton.js'
 import { appendText } from '../config/voice.js'
 
 interface NewTaskProps {
@@ -262,17 +262,7 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
 
       {(type === 'dev' || isReview) && (
         <Field label="Description (optional)">
-          <div class="relative">
-            <textarea
-              class="field w-full"
-              rows={3}
-              style={{ ...fieldStyle, paddingRight: FIELD_MIC_PAD }}
-              placeholder="Context the agent reads first…"
-              value={description}
-              onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
-            />
-            <FieldVoice bottom target="the description" onText={(text) => setDescription(d => appendText(d, text))} />
-          </div>
+          <VoiceTextarea rows={3} style={fieldStyle} placeholder="Context the agent reads first…" target="the description" value={description} onValue={setDescription} />
         </Field>
       )}
 

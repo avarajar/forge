@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Dictation in Add project, New skill and Propose a skill: their descriptions have a microphone, and right ⌥ dictates into the one on screen.
+
 ## 0.1.40 (2026-12-01)
 
 ### Added

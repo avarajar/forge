@@ -5,6 +5,7 @@ import type { PluginEntry, PluginInstall } from '@forge-dev/core'
 import { PaneHeader } from '../components/PaneHeader.js'
 import { RunCommand } from '../components/RunCommand.js'
 import { Field } from '../components/Field.js'
+import { VoiceTextarea } from '../components/VoiceButton.js'
 import { loadMarketplaces, loadPlugins, marketplaces, pluginPath, plugins, runPluginCommand } from '../hooks/usePlugins.js'
 import { pluginAreas } from '../config/plugins.js'
 
@@ -385,7 +386,7 @@ export const ProposeSkill: FunctionComponent<{
             Starts a task in <span class="mono">{plugin.project}</span> that writes the skill and opens a pull request for review.
           </p>
           <Field label="What the skill does and when to use it">
-            <textarea class="field" rows={4} value={text} placeholder="Summarize a release's merged PRs into notes when someone asks for a changelog" onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+            <VoiceTextarea rows={4} placeholder="Summarize a release's merged PRs into notes when someone asks for a changelog" target="the proposal" value={text} onValue={setText} />
           </Field>
           {areas.length > 1 && (
             <Field label="Area">
