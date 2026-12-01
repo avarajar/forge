@@ -20,10 +20,10 @@ export const InferenceLine: FunctionComponent<{ ctx: StartContext; size?: 'md' |
     <p
       class="flex items-center min-w-0"
       aria-live="polite"
-      style={{ gap: '7px', fontSize: size === 'md' ? '12.5px' : '12px', color: detected ? 'var(--blue-ink)' : 'var(--ink-3)' }}
+      style={{ gap: '7px', fontSize: size === 'md' ? '12.5px' : '12px', color: detected ? 'var(--ink-2)' : 'var(--ink-3)' }}
     >
       {detected && (
-        <span class="grid place-items-center shrink-0" style={{ width: '16px', height: '16px', borderRadius: '50%', background: soft('--blue') }}>
+        <span class="grid place-items-center shrink-0" style={{ width: '16px', height: '16px', borderRadius: '50%', background: soft('--ink-2') }}>
           <span class="i-lucide-check" style={{ width: '10px', height: '10px' }} />
         </span>
       )}
@@ -49,12 +49,12 @@ interface StartCardProps {
   onOpenDrawer: () => void
 }
 
-const pickerStyle = { width: 'auto', maxWidth: '180px', height: '30px', padding: '0 26px 0 10px', borderRadius: 'var(--r-sm)', fontSize: '12.5px' }
+const pickerStyle = { width: 'auto', maxWidth: '180px', height: '28px', padding: '0 26px 0 10px', borderRadius: 'var(--r-sm)', fontSize: '12.5px' }
 
-const Picker: FunctionComponent<{ label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }> = ({ label, value, onChange, options }) => (
+const Picker: FunctionComponent<{ label: string; name?: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }> = ({ label, name, value, onChange, options }) => (
   <label class="inline-flex items-center shrink-0" style={{ gap: '6px', fontSize: '12px', color: 'var(--ink-2)' }}>
     {label}
-    <select class="field" aria-label={label} style={pickerStyle} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}>
+    <select class="field" aria-label={name ?? label} style={pickerStyle} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
   </label>
@@ -117,19 +117,20 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
     if (project && projects[project]?.account !== next) startProject.value = ''
   }
 
+  const strong = { fontWeight: 500, color: 'var(--ink-2)' }
   return (
-    <section
-      // its own layer, so the project list opens over the cards below
-      style={{ position: 'relative', zIndex: 5, padding: '14px', borderRadius: 'var(--r-lg)', background: 'var(--card)', boxShadow: 'var(--lit), var(--shadow-l)', animation: 'riseIn .34s var(--ease) both' }}
-      aria-label="Start a task"
-    >
-      <div class="flex items-center flex-wrap" style={{ gap: '9px' }}>
-        <div class="relative min-w-0" style={{ flex: '1 1 300px' }}>
+    // its own layer, so the project list opens over the list below
+    <section style={{ position: 'relative', zIndex: 5 }} aria-label="Start a task">
+      <div
+        class="start-compose flex items-center"
+        style={{ gap: '12px', minHeight: '56px', padding: '8px 8px 8px 16px', borderRadius: '12px', background: 'var(--card)' }}
+      >
+        <div class="relative min-w-0 flex-1">
           <input
             ref={inputRef}
-            class="field w-full"
-            style={{ height: '40px', padding: `0 ${FIELD_MIC_PAD} 0 13px`, borderRadius: 'var(--r-md)', fontSize: '14.5px' }}
-            placeholder={isGeneral ? 'A general session needs no name — pick the account below' : 'Paste a Linear ticket, a PR link, or type a task name'}
+            class="w-full"
+            style={{ height: '36px', padding: `0 ${FIELD_MIC_PAD} 0 0`, border: 0, background: 'transparent', outline: 'none', color: 'var(--ink)', fontSize: '15px' }}
+            placeholder={isGeneral ? 'A general session needs no name' : 'A ticket, a pull request, or what to do'}
             aria-label="Task name, ticket or pull request"
             value={startInput.value}
             onInput={(e) => setStartInput((e.target as HTMLInputElement).value)}
@@ -144,17 +145,14 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
           )}
         </div>
         <TypeSegmented />
-        <ActionButton size="lg" label={isGeneral ? 'Launch' : 'Start'} loading={starting} disabled={disabled} onClick={start} />
+        <ActionButton label={isGeneral ? 'Launch' : 'Start'} loading={starting} disabled={disabled} onClick={start} />
       </div>
-      <div class="flex items-center flex-wrap" style={{ gap: '8px 14px', marginTop: '10px', padding: '0 2px' }}>
-        <div class="flex-1 min-w-0" style={{ flexBasis: '280px' }}>
-          <InferenceLine ctx={{ type, project, account, harness }} />
+      <div class="flex items-center flex-wrap" style={{ gap: '6px 16px', marginTop: '8px', padding: '0 4px 0 16px' }}>
+        <div class="flex-1 min-w-0" style={{ flexBasis: '240px' }}>
+          <InferenceLine ctx={{ type, project, account, harness }} size="sm" />
         </div>
-        {isGeneral && (
-          <Picker label="Account" value={account} onChange={changeAccount} options={accounts.map(a => ({ value: a, label: a }))} />
-        )}
-        <div class="inline-flex items-center shrink-0" style={{ gap: '6px', fontSize: '12px', color: 'var(--ink-2)' }}>
-          <span aria-hidden="true">Project</span>
+        <div class="inline-flex items-center flex-wrap shrink-0" style={{ gap: '6px', fontSize: '12px', color: 'var(--ink-3)' }}>
+          <span aria-hidden="true">in</span>
           <Combobox
             label="Project"
             value={project}
@@ -164,6 +162,20 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
               ? [{ value: '', label: 'No project' }, ...projectOptions(projects, accounts, generalProjects)]
               : projectOptions(projects, accounts, projectNames)}
           />
+          {isGeneral
+            ? <Picker label="as" name="Account" value={account} onChange={changeAccount} options={accounts.map(a => ({ value: a, label: a }))} />
+            : account && <span>as <b style={strong}>{account}</b></span>}
+          <span aria-hidden="true">·</span>
+          <b style={strong}>{getHarnessStyle(harness).label}</b>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="cursor-pointer hover:text-ink"
+            style={{ padding: 0, border: 0, background: 'transparent', fontSize: '12px', color: 'var(--ink-2)', textDecoration: 'underline', textDecorationColor: 'var(--hair-2)', textUnderlineOffset: '2px' }}
+            onClick={onOpenDrawer}
+          >
+            change
+          </button>
         </div>
       </div>
     </section>

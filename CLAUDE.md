@@ -60,7 +60,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 │
 ├── Sidebar → nav, projects, live session cards, usage limit meters, appearance
 ├── Views (view: list | accounts | skills | prototypes | qa | memory | module:<id>)
-│   ├── TaskList → StartCard, segmented filters, per-project cards (TaskRow, DoneRow), ProjectBanner
+│   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow, DoneRow)
 │   ├── Accounts → AccountCell, AccountLimits, AddAccountForm, DeviceLoginPanel
 │   ├── Skills (rail with Skills | Plugins tabs + editor/create/explore pane, plugin/propose/add-plugin pane)
 │   ├── Prototypes → Liveframe frames: create, pull, push, open an agent in a frame
@@ -125,7 +125,8 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/hooks/useUsage.ts` — Shared usage limit store, 60 s polling while the tab is visible
 - `packages/console/src/hooks/useSessionStates.ts` — Shared session state store, 2 s polling (15 s while hidden), listeners for sessions that start needing the user; `state/notifications.ts` holds the browser notification switch
 - `packages/console/src/components/AccountLimits.tsx` — A harness row's limit meter on the Accounts page
-- `packages/console/src/components/TaskCard.tsx` — TaskRow, DoneRow, TypeTile, LivePill
+- `packages/console/src/components/TaskCard.tsx` — TaskRow (state glyph, state and wait, git status, verb), DoneRow, TypeTile
+- `packages/console/src/components/Lane.tsx` — The need-you lane: cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
 - `packages/console/src/components/ProjectBanner.tsx` — Project info (stack, MCPs, delete)
 - `packages/console/src/components/TabBar.tsx` — Pill tabs with add menu
 - `packages/console/src/components/Sidebar.tsx` — Nav, projects, live session meters, appearance switch

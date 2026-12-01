@@ -446,11 +446,9 @@ function App() {
       onFilterHarness={filters.setFilterHarness}
       showDone={filters.showDone}
       onShowDone={filters.setShowDone}
-      openTabKeys={tabs.openTabKeys}
       onSelectTask={openSession}
       onMarkDone={requestClose}
       onNewTask={() => handleNewTask()}
-      onCreateProject={() => setShowCreateProject(true)}
       onRefresh={() => fetchData()}
       onStarted={(session) => { if (session) openSession(session); refreshAfterAction() }}
     />

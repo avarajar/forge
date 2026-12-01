@@ -136,6 +136,13 @@ export const ticketLink = (s: CWSession): { label: string; url: string } | null 
   return label && s.source_url?.startsWith('https://') ? { label, url: s.source_url } : null
 }
 
+// a short ticket name for rows and cards: the Linear id when the URL carries one, else the source
+export const ticketId = (s: CWSession): string | null => {
+  const ticket = ticketLink(s)
+  if (!ticket) return null
+  return ticket.url.match(/linear\.app\/[^/]+\/issue\/([A-Za-z][A-Za-z0-9]*-\d+)/)?.[1]?.toUpperCase() ?? ticket.label
+}
+
 // compact form for fixed-width columns
 export const shortAgo = (date: string): string => {
   const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60000)

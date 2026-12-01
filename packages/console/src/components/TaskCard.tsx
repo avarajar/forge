@@ -1,13 +1,16 @@
 import { type FunctionComponent } from 'preact'
 import { useState } from 'preact/hooks'
-import type { CWSession } from '@forge-dev/core'
-import { PRIMARY_FILL, getTypeStyle, inkOf, projectOf, sessionLabel, shortAgo, soft, ticketLink } from '../config/types.js'
-import { rowStatus, rowTone } from '../config/review.js'
-import { copyText } from '../config/api.js'
-import { HarnessBadge } from './HarnessBadge.js'
-import { MemoryPill } from './MemoryPill.js'
-import { Dot } from './Dot.js'
+import type { CWSession, TaskReviewState } from '@forge-dev/core'
+import { StateGlyph } from '@forge-dev/ui'
+import {
+  getHarnessStyle, getTypeStyle, needsYou, projectOf, sessionKey, sessionLabel, shortAgo, soft,
+  stateLabel, stateShape, stateToken, ticketId, ticketLink,
+} from '../config/types.js'
+import { formatWait, rowVerb } from '../config/lane.js'
+import { rowStatus } from '../config/review.js'
+import { sessionStates } from '../hooks/useSessionStates.js'
 import { useTaskReview } from '../hooks/useTaskReview.js'
+import { Key, useNow } from './Lane.js'
 
 /* ── Small pieces ── */
 
@@ -24,108 +27,68 @@ export const TypeTile: FunctionComponent<{ type: string; size?: number; radius?:
   )
 }
 
-export const LivePill: FunctionComponent = () => (
-  <span class="inline-flex items-center shrink-0" style={{ gap: '5px', height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', background: soft('--green'), color: inkOf('--green'), fontSize: '11px', fontWeight: 600 }}>
-    <Dot size={5} color="var(--state-work)" live />
-    live
-  </span>
-)
-
-export const Chip: FunctionComponent<{ label: string; href?: string }> = ({ label, href }) => {
-  const style = { height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', background: 'var(--well)', color: 'var(--ink-2)', fontSize: '11px' }
-  return href
-    ? (
-      <a
-        class="inline-flex items-center gap-1 shrink-0 hover:text-ink"
-        style={style}
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={href}
-        onClick={(e: Event) => e.stopPropagation()}
-        onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
-      >
-        {label} <span class="i-lucide-external-link" style={{ width: '10px', height: '10px' }} />
-      </a>
-    )
-    : <span class="inline-flex items-center shrink-0" style={style}>{label}</span>
-}
-
-const TicketChip: FunctionComponent<{ session: CWSession }> = ({ session }) => {
+// the ticket as a short mono link; the row stays the button around it
+const TicketTag: FunctionComponent<{ session: CWSession }> = ({ session }) => {
   const ticket = ticketLink(session)
-  return ticket && <Chip label={ticket.label} href={ticket.url} />
-}
-
-// a ticket stays reachable at every width, other sources hide with the row's meta
-const SourceChip: FunctionComponent<{ session: CWSession }> = ({ session }) =>
-  ticketLink(session) ? <TicketChip session={session} />
-  : session.source ? <span class="task-chip contents"><Chip label={session.source} href={session.source_url} /></span>
-  : null
-
-const fallbackBranch = (s: CWSession): string | null =>
-  s.type === 'review' ? `review/pr-${s.pr}` : s.type === 'loop' ? `loop/${s.task ?? 'loop'}` : s.type === 'task' ? `task/${s.task}` : null
-
-// only task and review rows read review state
-const ReviewedLine: FunctionComponent<{ session: CWSession; project?: string }> = ({ session, project }) => {
-  const entry = useTaskReview(session)
-  const branch = entry?.state?.branch ?? fallbackBranch(session)
-  const status = !entry ? 'checking…' : entry.error !== null ? 'changes unknown' : rowStatus(entry.state)
-  const tone = entry?.state && entry.error === null ? rowTone(entry.state) : null
-  return <MetaLine branch={branch} status={status} project={project} tone={tone} />
-}
-
-const Sep: FunctionComponent = () => <span aria-hidden="true" style={{ color: 'var(--ink-4)' }}>·</span>
-
-const StatusText: FunctionComponent<{ status: string; tone: string | null }> = ({ status, tone }) => {
-  const dot = tone ? `var(${tone})` : status.includes('uncommitted') ? 'var(--ink-3)' : null
+  const id = ticketId(session)
+  if (!ticket || !id || id.toLowerCase() === sessionLabel(session).toLowerCase()) return null
   return (
-    <span class="inline-flex items-center whitespace-nowrap min-w-0" style={{ gap: '6px', fontSize: '12px', color: tone ? inkOf(tone) : 'var(--ink-2)' }}>
-      {dot && <span class="shrink-0" style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />}
-      <span class="truncate">{status}</span>
-    </span>
+    <a
+      class="mono shrink-0 hover:text-ink"
+      style={{ fontSize: '12px', color: 'var(--ink-3)', marginRight: '8px', textDecoration: 'none' }}
+      href={ticket.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={ticket.url}
+      onClick={(e: Event) => e.stopPropagation()}
+      onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
+    >
+      {id}
+    </a>
   )
 }
-
-const MetaLine: FunctionComponent<{ branch: string | null; status: string; project?: string; tone?: string | null }> = ({ branch, status, project, tone = null }) => (
-  <div class="task-meta flex items-center min-w-0" style={{ gap: '6px', marginTop: '2px' }}>
-    {project && <><span class="shrink-0" style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-2)' }}>{project}</span><Sep /></>}
-    {branch === null
-      ? <span class="mono" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>—</span>
-      : (
-        <button
-          type="button"
-          class="mono truncate min-w-0 cursor-copy hover:text-ink transition-colors duration-160"
-          style={{ fontSize: '11px', color: 'var(--ink-3)', padding: 0, border: 0, background: 'transparent' }}
-          title="Copy branch name"
-          onClick={(e: Event) => { e.stopPropagation(); copyText(branch, 'Branch') }}
-          onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
-        >
-          {branch}
-        </button>
-      )}
-    <Sep />
-    <StatusText status={status} tone={tone} />
-  </div>
-)
 
 const plainStatus = (s: CWSession): string =>
   s.type === 'loop' ? (s.loop_interval ? `every ${s.loop_interval}` : 'self-paced')
   : `${s.opens} session${s.opens === 1 ? '' : 's'}`
 
+// the state label and how long it has held; a session without a terminal is not running
+const StateCell: FunctionComponent<{ sessionKeyed: string; tone: string | null }> = ({ sessionKeyed, tone }) => {
+  const current = useNow()
+  const entry = sessionStates.value[sessionKeyed]
+  return (
+    <span class="task-state truncate" style={{ fontSize: '12px', color: tone ? `var(${tone})` : 'var(--ink-3)' }}>
+      {entry ? <>{stateLabel(entry)} <span class="mono num">{formatWait(current - entry.since)}</span></> : 'Not running'}
+    </span>
+  )
+}
+
 /* ── Active task row ── */
 
-export const TaskRow: FunctionComponent<{
+interface TaskRowProps {
   session: CWSession
-  isOpenInTab: boolean
   onSelect: () => void
   onMarkDone?: () => void | Promise<void>
   showProject?: boolean
-  // the card's common harness; a row on it shows no badge
+  // the list's common harness; a row on another one names it
   defaultHarness?: string
-}> = ({ session, isOpenInTab, onSelect, onMarkDone, showProject, defaultHarness }) => {
-  const project = showProject ? projectOf(session) || 'no project' : undefined
+}
+
+const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null; status: string }> = ({
+  session, onSelect, onMarkDone, showProject, defaultHarness, review, status,
+}) => {
   const [closing, setClosing] = useState(false)
-  const reviewed = session.type === 'task' || session.type === 'review'
+  const key = sessionKey(session)
+  const entry = sessionStates.value[key]
+  const need = needsYou(entry)
+  const token = entry ? stateToken(entry) : '--state-idle'
+  const verb = rowVerb(entry, review)
+  const harness = session.harness ?? 'claude'
+  const notes = [
+    showProject ? projectOf(session) || 'no project' : '',
+    defaultHarness !== undefined && harness !== defaultHarness ? getHarnessStyle(harness).label : '',
+    getTypeStyle(session.type).label,
+  ].filter(Boolean)
   // closing waits for cw --done, so the button stays busy and cannot send a second close
   const markDone = async () => {
     if (!onMarkDone || closing) return
@@ -136,79 +99,101 @@ export const TaskRow: FunctionComponent<{
       setClosing(false)
     }
   }
+  const stateTone = need ? token : entry?.state === 'working' ? '--state-work' : null
   return (
     <div
-      class="task-row group flex items-center cursor-pointer transition-colors duration-160 hover:bg-elev"
-      style={{ gap: '13px', padding: '11px 15px' }}
+      class="task-row group cursor-pointer transition-colors duration-150 hover:bg-card"
+      style={need ? { background: soft(token, 6), boxShadow: `inset 3px 0 0 var(${token})` } : undefined}
       onClick={onSelect}
       role="button"
       tabIndex={0}
-      aria-label={`${isOpenInTab ? 'Open' : 'Resume'} ${sessionLabel(session)}`}
+      aria-label={`${verb.label} ${sessionLabel(session)}`}
       onKeyDown={(e: KeyboardEvent) => {
         if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect() }
       }}
     >
-      <TypeTile type={session.type} />
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center min-w-0" style={{ gap: '8px' }}>
-          <span class="truncate" style={{ fontSize: '14px', fontWeight: 600 }}>{sessionLabel(session)}</span>
-          {isOpenInTab && session.status === 'active' && <LivePill />}
-          <SourceChip session={session} />
-        </div>
-        {reviewed
-          ? <ReviewedLine session={session} project={project} />
-          : <MetaLine branch={fallbackBranch(session)} status={plainStatus(session)} project={project} />}
+      <span class="grid place-items-center">
+        <StateGlyph
+          shape={entry ? stateShape(entry) : 'hollow'}
+          color={`var(${token})`}
+          live={entry?.state === 'working'}
+          size={9}
+        />
+      </span>
+      <div class="flex items-center min-w-0" style={{ fontSize: '14px' }}>
+        <TicketTag session={session} />
+        <span class="truncate">{sessionLabel(session)}</span>
+        {notes.length > 0 && <span class="truncate shrink-0" style={{ maxWidth: '45%', marginLeft: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>{notes.join(' · ')}</span>}
       </div>
-      <MemoryPill project={projectOf(session)} />
-      {(defaultHarness === undefined || (session.harness ?? 'claude') !== defaultHarness) && <HarnessBadge session={session} />}
-      <span class="mono num shrink-0 text-right" style={{ width: '48px', fontSize: '12px', color: 'var(--ink-3)' }} title={new Date(session.last_opened).toLocaleString()}>
+      <StateCell sessionKeyed={key} tone={stateTone} />
+      <span class="task-git truncate" style={{ fontSize: '12px', color: 'var(--ink-2)' }} title={status}>{status}</span>
+      <span class="mono num text-right whitespace-nowrap" style={{ fontSize: '12px', color: 'var(--ink-3)' }} title={new Date(session.last_opened).toLocaleString()}>
         {shortAgo(session.last_opened)}
       </span>
-      {onMarkDone && (
-        <button
-          type="button"
-          class={`task-done grid place-items-center shrink-0 cursor-pointer transition-all duration-180 ease-spring hover:text-green disabled:cursor-wait ${closing ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
-          style={{ width: '28px', height: '28px', borderRadius: 'var(--r-sm)', border: 0, background: 'var(--card)', color: 'var(--ink-2)', boxShadow: 'var(--shadow-s)' }}
-          onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
-          disabled={closing}
-          title={closing ? 'Closing…' : 'Mark done'}
-          aria-label="Mark done"
-        >
-          <span class={closing ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-check'} style={{ width: '14px', height: '14px' }} />
-        </button>
-      )}
-      {/* decorative: the row itself is the button */}
-      <span
-        class={`${isOpenInTab ? '' : 'task-resume '}shrink-0 whitespace-nowrap`}
-        style={isOpenInTab
-          ? { padding: '5px 12px', borderRadius: 'var(--r-sm)', background: PRIMARY_FILL, color: 'var(--on-accent)', fontSize: '12.5px', fontWeight: 600, boxShadow: 'var(--shadow-primary)' }
-          : { padding: '5px 10px', borderRadius: 'var(--r-sm)', background: 'transparent', color: 'var(--blue-ink)', fontSize: '12.5px', fontWeight: 600 }}
-      >
-        {isOpenInTab ? 'Open' : 'Resume'}
+      <span class="task-done-cell grid place-items-center">
+        {onMarkDone && (
+          <button
+            type="button"
+            class={`task-done grid place-items-center cursor-pointer transition-colors duration-150 hover:text-ink disabled:cursor-wait${closing ? ' busy' : ''}`}
+            style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid var(--hair-2)', background: 'var(--card)', color: 'var(--ink-2)' }}
+            onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
+            disabled={closing}
+            title={closing ? 'Closing…' : 'Mark done'}
+            aria-label="Mark done"
+          >
+            <span class={closing ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-check'} style={{ width: '13px', height: '13px' }} />
+          </button>
+        )}
       </span>
+      {verb.label === 'Close' && onMarkDone
+        ? (
+          <button
+            type="button"
+            class="justify-self-end inline-flex items-center cursor-pointer hover:text-ink"
+            style={{ gap: '8px', padding: 0, border: 0, background: 'transparent', fontSize: '12px', fontWeight: 500, color: 'var(--ink-2)' }}
+            onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
+            disabled={closing}
+          >
+            Close
+          </button>
+        )
+        : (
+          // decorative: the row itself is the button
+          <span class="justify-self-end inline-flex items-center whitespace-nowrap" aria-hidden="true" style={{ gap: '8px', fontSize: '12px', fontWeight: 500, color: need ? `var(${token})` : 'var(--ink-2)' }}>
+            {verb.label}
+            {verb.key && <Key>{verb.key}</Key>}
+          </span>
+        )}
     </div>
   )
 }
 
-/* ── Done row — quieter ── */
+// only task and review rows read review state
+const ReviewedRow: FunctionComponent<TaskRowProps> = (props) => {
+  const entry = useTaskReview(props.session)
+  const status = !entry ? 'checking…' : entry.error !== null ? 'changes unknown' : rowStatus(entry.state)
+  return <RowView {...props} review={entry?.state ?? null} status={status} />
+}
+
+export const TaskRow: FunctionComponent<TaskRowProps> = (props) =>
+  props.session.type === 'task' || props.session.type === 'review'
+    ? <ReviewedRow {...props} />
+    : <RowView {...props} review={null} status={plainStatus(props.session)} />
+
+/* ── Done row — struck through, muted ── */
 
 export const DoneRow: FunctionComponent<{ session: CWSession; onSelect: () => void }> = ({ session, onSelect }) => (
   <div
-    class="done-row flex items-center cursor-pointer transition-colors duration-160 hover:bg-elev"
-    style={{ gap: '12px', padding: '9px 15px', color: 'var(--ink-2)' }}
+    class="done-row cursor-pointer transition-colors duration-150 hover:bg-card"
     onClick={onSelect}
     role="button"
     tabIndex={0}
     onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect() } }}
   >
-    <span class="grid place-items-center shrink-0" style={{ width: '22px', height: '22px', borderRadius: 'var(--r-xs)', background: 'var(--well)' }}>
-      <span class="i-lucide-check" style={{ width: '12px', height: '12px' }} />
-    </span>
-    <span class="flex-1 min-w-0 truncate" style={{ fontSize: '13px' }}>
-      {sessionLabel(session)} <span class="mono" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{projectOf(session)}</span>
-    </span>
-    <TicketChip session={session} />
-    <span class="mono num shrink-0" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{shortAgo(session.closed ?? session.last_opened)}</span>
+    <span class="grid place-items-center"><StateGlyph shape="hollow" color="var(--state-idle)" size={9} /></span>
+    <span class="truncate" style={{ textDecoration: 'line-through', textDecorationColor: 'var(--ink-4)' }}>{sessionLabel(session)}</span>
+    <span class="done-project truncate">{[projectOf(session), ticketId(session)].filter(Boolean).join(' · ')}</span>
+    <span class="mono num text-right">{shortAgo(session.closed ?? session.last_opened)}</span>
   </div>
 )
