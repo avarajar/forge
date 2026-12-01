@@ -54,7 +54,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
   return (
     <div class="flex flex-col sb-section min-h-0" style={{ gap: '6px', flex: '0 1 auto', minHeight: '120px' }}>
       <div class="flex items-center justify-between shrink-0" style={{ padding: '0 9px' }}>
-        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)', letterSpacing: '.02em' }}>Projects</span>
+        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>Projects</span>
         <button type="button" aria-label="Add project" title="Add project (P)" class="grid place-items-center cursor-pointer" style={{ border: 0, background: 'none', color: 'var(--ink-3)', padding: '0 2px' }} onClick={onAdd}>
           <span class="i-lucide-plus" style={{ width: '14px', height: '14px' }} />
         </button>

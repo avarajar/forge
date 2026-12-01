@@ -22,7 +22,7 @@ export const matchingSkills = (p: PluginEntry, q: string) =>
 
 /* ── Rail ── */
 
-const groupLabel = { padding: '6px 11px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--ink-3)' } as const
+const groupLabel = { padding: '6px 11px', fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)' } as const
 
 // plugins without a version are pinned to a commit
 const shortVersion = (v: string) => /^[0-9a-f]{12,}$/.test(v) ? v.slice(0, 7) : v
@@ -201,7 +201,7 @@ export const PluginPane: FunctionComponent<{
     <>
       <PaneHeader title={plugin.name} sub={plugin.repo ? `${plugin.repo} · Claude Code only` : 'Claude Code only'}>
         {plugin.repo && (
-          <a href={`https://github.com/${plugin.repo}`} target="_blank" rel="noreferrer" style={{ fontSize: '12.5px', color: 'var(--blue)' }}>GitHub</a>
+          <a href={`https://github.com/${plugin.repo}`} target="_blank" rel="noreferrer" style={{ fontSize: '12.5px', color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: '2px' }}>GitHub</a>
         )}
         {plugin.project && onPropose && <ActionButton label="Propose a skill" variant="primary" size="sm" onClick={onPropose} />}
       </PaneHeader>

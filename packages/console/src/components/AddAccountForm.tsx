@@ -56,7 +56,7 @@ export const AddAccountForm: FunctionComponent<AddAccountFormProps> = ({ respons
 
   return (
     <section class="flex flex-col" style={{ gap: '14px', padding: '16px 18px', borderRadius: '16px', background: 'var(--card)', border: '1px solid var(--hair)', boxShadow: 'var(--shadow-m)', animation: 'riseIn .3s var(--ease) both' }} aria-label="Add account">
-      <h2 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em' }}>Add an account</h2>
+      <h2 style={{ font: '400 22px/1.2 var(--serif)', letterSpacing: '-0.01em' }}>Add an account</h2>
       <div style={{ maxWidth: '360px' }}>
         <label style={labelStyle} for="new-account-name">Account name</label>
         <input

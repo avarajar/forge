@@ -107,8 +107,8 @@ export const DirectoryPicker: FunctionComponent<DirectoryPickerProps> = ({
       </div>
 
       {value && (
-        <div class="flex items-center" style={{ gap: '8px', padding: '7px 11px', borderBottom: '1px solid var(--hair)', background: soft('--blue', 12), fontSize: '12px' }}>
-          <span class="i-lucide-check shrink-0" style={{ width: '13px', height: '13px', color: 'var(--blue)' }} />
+        <div class="flex items-center" style={{ gap: '8px', padding: '7px 11px', borderBottom: '1px solid var(--hair)', background: 'var(--elev)', fontSize: '12px' }}>
+          <span class="i-lucide-check shrink-0" style={{ width: '13px', height: '13px', color: 'var(--ink)' }} />
           <span class="mono flex-1 truncate">{value}</span>
           <button type="button" class="grid place-items-center cursor-pointer text-ink3 hover:text-ink" style={{ border: 0, background: 'none' }} onClick={() => onChange('', false)} title="Clear selection" aria-label="Clear selection">
             <span class="i-lucide-x" style={{ width: '13px', height: '13px' }} />
@@ -131,7 +131,7 @@ export const DirectoryPicker: FunctionComponent<DirectoryPickerProps> = ({
               disabled={blockedByGit}
               title={blockedByGit ? 'Not a git repository' : 'Pick this folder'}
             >
-              <span class="i-lucide-check shrink-0" style={{ width: '12px', height: '12px', color: 'var(--blue)' }} />
+              <span class="i-lucide-check shrink-0" style={{ width: '12px', height: '12px', color: 'var(--ink)' }} />
               <span class="flex-1 truncate">Pick <span class="mono">{breadcrumb}</span></span>
               {isCwdGitRepo ? <span style={gitPill}>git</span> : blockedByGit ? <span style={{ fontSize: '11px', color: 'var(--ink-3)' }}>no .git</span> : null}
             </button>

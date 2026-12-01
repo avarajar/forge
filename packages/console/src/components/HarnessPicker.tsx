@@ -51,8 +51,8 @@ export const HarnessPicker: FunctionComponent<HarnessPickerProps> = ({
             class={`flex items-start transition-all duration-180 ease-spring ${reason ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-elev'}`}
             style={{
               gap: '9px', padding: '10px 11px', borderRadius: '12px',
-              border: `1px solid ${selected ? 'var(--blue)' : 'var(--hair)'}`,
-              background: selected ? soft('--blue') : 'var(--card)',
+              border: `1px solid ${selected ? 'var(--ink)' : 'var(--hair)'}`,
+              background: selected ? 'var(--elev)' : 'var(--card)',
               boxShadow: selected ? 'var(--shadow-s)' : 'none',
               opacity: reason ? 0.45 : 1,
             }}
@@ -67,7 +67,7 @@ export const HarnessPicker: FunctionComponent<HarnessPickerProps> = ({
                 <button
                   type="button"
                   class="self-start cursor-pointer"
-                  style={{ border: 0, background: 'none', padding: 0, color: 'var(--blue)', fontSize: '11.5px', fontWeight: 600 }}
+                  style={{ border: 0, background: 'none', padding: 0, color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: '2px', fontSize: '11.5px', fontWeight: 600 }}
                   onClick={(e: Event) => { e.stopPropagation(); onOpenAccounts() }}
                   onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
                 >

@@ -46,11 +46,11 @@
   --shadow-card: var(--lit), var(--shadow-m);
   --shadow-primary: 0 1px 2px rgba(0,0,0,.12);
   --chrome-edge: 0 1px 0 var(--hair-soft);
-  --accent-top: var(--ink);            /* white 4.79 */
-  --accent-bot: var(--ink);            /* white 5.58 */
+  --accent-top: var(--ink);
+  --accent-bot: var(--ink);
   --on-accent: var(--bg);
   --blue-ink: #9DB4EA;
-  --focus: rgba(232,228,218,.4);                 /* 5.88 on card */
+  --focus: rgba(232,228,218,.4);
   --indigo: #6068B8;
   --indigo-ink: #A9B0EA;
   --green-ink: var(--green);
@@ -118,11 +118,11 @@
   --shadow-card: var(--lit), var(--shadow-m);
   --shadow-primary: 0 1px 2px rgba(0,0,0,.12);
   --chrome-edge: 0 1px 0 var(--hair);
-  --accent-top: var(--ink);            /* white 5.14 */
-  --accent-bot: var(--ink);            /* white 6.86 */
+  --accent-top: var(--ink);
+  --accent-bot: var(--ink);
   --on-accent: var(--bg);
-  --blue-ink: #2E4A8C;              /* 5.66 */
-  --focus: rgba(38,37,33,.4);                 /* 4.97 on bg */
+  --blue-ink: #2E4A8C;
+  --focus: rgba(38,37,33,.4);
   --indigo: #4B55A8;
   --indigo-ink: #3A428C;
   --green-ink: #16702e;
@@ -244,9 +244,12 @@ select.field { padding-right: 28px; }
   .done-row .done-project { display: none; }
 }
 
-/* task detail metric strip: one card, inset vertical dividers */
-.metric-strip > * { position: relative; }
-.metric-strip > * + *::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--hair-soft); }
+/* task detail: terminal and the 300 px side panel; the panel drops under the terminal when narrow */
+@media (max-width: 1000px) {
+  .dt { grid-template-columns: minmax(0,1fr) !important; overflow: auto; }
+  .dt .task-terminal { height: 60vh; flex: none !important; }
+  .dt .dside { border-left: 0 !important; border-top: 1px solid var(--hair); }
+}
 
 @keyframes riseIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @keyframes slideIn { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
@@ -265,7 +268,7 @@ select.field { padding-right: 28px; }
   .forge-sidebar nav button, .forge-sidebar > [role="button"], .forge-sidebar > button { justify-content: center; padding: 0 !important; }
   .forge-sidebar > button { height: 32px; }
   .forge-sidebar nav button { height: 36px !important; position: relative; }
-  .forge-sidebar nav button[aria-current="page"]::before { content: ""; position: absolute; left: -8px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--blue); }
+  .forge-sidebar nav button[aria-current="page"]::before { content: ""; position: absolute; left: -8px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ink); }
 }
 
 @media (max-width: 1000px) {
@@ -289,9 +292,9 @@ select.field { padding-right: 28px; }
   .forge-sidebar > button { padding: 6px 9px !important; height: auto; }
   .sb-scrim.open { display: block; position: fixed; inset: 0; z-index: 64; background: var(--scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
   .sb-toggle { display: grid; }
+  .dt > div:first-child { padding: 0 16px !important; }
   .skills-page { grid-template-columns: minmax(0,1fr) !important; grid-template-rows: auto minmax(0,1fr); height: auto !important; min-height: 100vh; }
   .skills-rail { max-height: 42vh; border-right: 0 !important; box-shadow: 0 1px 0 var(--hair-soft) !important; }
-  .task-terminal { margin: 0 12px 12px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

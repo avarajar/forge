@@ -8,7 +8,7 @@ import { sessionStates } from '../hooks/useSessionStates.js'
 import { loadPlugins, plugins } from '../hooks/usePlugins.js'
 
 const small = { fontSize: '11.5px', color: 'var(--ink-3)' }
-const link = { fontSize: '11.5px', fontWeight: 600, color: 'var(--blue)', background: 'none', border: 0, padding: 0, cursor: 'pointer' }
+const link = { fontSize: '11.5px', fontWeight: 600, color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: '2px', background: 'none', border: 0, padding: 0, cursor: 'pointer' }
 
 // `/kioku-search <words>` is the command and what it takes
 const splitCommand = (command: string) => {

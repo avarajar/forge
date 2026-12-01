@@ -462,7 +462,7 @@ export const Skills: FunctionComponent<SkillsProps> = ({ accounts, projects, onC
       <div class="skills-rail flex flex-col min-h-0 overflow-hidden" style={{ background: 'var(--bg)', boxShadow: 'inset -1px 0 0 var(--hair-soft)' }}>
         <div class="flex flex-col shrink-0" style={{ padding: '12px 14px', boxShadow: 'inset 0 -1px 0 var(--hair-soft)', gap: '10px' }}>
           <div class="flex items-center" style={{ gap: '10px' }}>
-            <h1 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em' }}>Skills</h1>
+            <h1 style={{ font: '400 22px/1.2 var(--serif)', letterSpacing: '-0.01em' }}>Skills</h1>
             <span class="flex-1" />
             <ActionButton label="New" variant="primary" size="sm" onClick={() => setPane({ kind: 'create' })} />
           </div>
@@ -532,7 +532,7 @@ export const Skills: FunctionComponent<SkillsProps> = ({ accounts, projects, onC
               type="button"
               aria-current={pane.kind === 'plugins' ? 'true' : undefined}
               class="flex items-center w-full text-left cursor-pointer hover:bg-elev"
-              style={{ gap: '8px', padding: '9px 11px', marginTop: '6px', borderRadius: '11px', border: '1px dashed var(--hair-2)', background: 'transparent', color: 'var(--blue)', fontSize: '12.5px', fontWeight: 500 }}
+              style={{ gap: '8px', padding: '9px 11px', marginTop: '6px', borderRadius: '11px', border: '1px dashed var(--hair-2)', background: 'transparent', color: 'var(--ink)', fontSize: '12.5px', fontWeight: 500 }}
               onClick={() => setPane({ kind: 'plugins' })}
             >
               <span class="i-lucide-plus shrink-0" style={{ width: '13px', height: '13px' }} />
@@ -543,7 +543,7 @@ export const Skills: FunctionComponent<SkillsProps> = ({ accounts, projects, onC
             <button
               type="button"
               class="flex items-center w-full text-left cursor-pointer hover:bg-elev"
-              style={{ gap: '8px', padding: '9px 11px', borderRadius: '11px', border: '1px dashed var(--hair-2)', background: 'transparent', color: 'var(--blue)', fontSize: '12.5px', fontWeight: 500 }}
+              style={{ gap: '8px', padding: '9px 11px', borderRadius: '11px', border: '1px dashed var(--hair-2)', background: 'transparent', color: 'var(--ink)', fontSize: '12.5px', fontWeight: 500 }}
               onClick={() => setPane({ kind: 'explore', query: search.trim() })}
             >
               <span class="i-lucide-search shrink-0" style={{ width: '13px', height: '13px' }} />

@@ -42,7 +42,7 @@ const KindBar: FunctionComponent<{ brain: KiokuBrain }> = ({ brain }) => {
   )
 }
 
-const cardAction = { fontSize: '11.5px', fontWeight: 500, color: 'var(--blue)', background: 'none', border: 0, padding: 0, cursor: 'pointer' }
+const cardAction = { fontSize: '11.5px', fontWeight: 500, color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: '2px', background: 'none', border: 0, padding: 0, cursor: 'pointer' }
 
 // one dialog of the page at a time
 type Dialog = { kind: 'memory' | 'brain' | 'link' } | { kind: 'area' | 'publish'; brain: KiokuBrain } | { kind: 'version'; version: string }
@@ -52,7 +52,7 @@ const BrainCard: FunctionComponent<{ brain: KiokuBrain; usedBy?: string[]; showT
   return (
     <div class="flex flex-col min-w-0" style={{ ...card, gap: '9px', padding: '14px 16px', borderTop: `3px solid var(${token})` }}>
       <div class="flex items-center" style={{ gap: '8px' }}>
-        {showTier && <span style={{ fontSize: '10.5px', fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: `var(${token})` }}>{brain.tier}</span>}
+        {showTier && <span style={{ fontSize: '11px', fontWeight: 500, color: `var(${token})` }}>{brain.tier}</span>}
         <span class="truncate" style={{ fontSize: '14.5px', fontWeight: 600 }} title={brain.folder}>{brainName(brain)}</span>
         <span class="flex-1" />
         <span style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>{brain.onDisk ? (brain.touched ? shortAgo(brain.touched) : 'quiet') : 'not on disk'}</span>
@@ -88,7 +88,7 @@ const BrainCard: FunctionComponent<{ brain: KiokuBrain; usedBy?: string[]; showT
 
 const Activity: FunctionComponent<{ writes: KiokuWrite[] }> = ({ writes }) => (
   <section style={{ ...card, overflow: 'hidden' }}>
-    <h2 style={{ padding: '12px 16px 6px', fontSize: '11px', fontWeight: 600, letterSpacing: '.02em', color: 'var(--ink-3)' }}>RECENT ACTIVITY · LAST 2 WEEKS</h2>
+    <h2 style={{ padding: '12px 16px 6px', fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>Recent activity · last 2 weeks</h2>
     {writes.length === 0 && <p style={{ padding: '4px 16px 14px', fontSize: '12.5px', color: 'var(--ink-3)' }}>Nothing written lately.</p>}
     {writes.map(w => (
       <div key={`${w.brain}:${w.path}:${w.date}:${w.verb}`} class="flex items-center" style={{ gap: '10px', padding: '9px 16px', borderTop: '1px solid var(--hair)', fontSize: '12.5px' }}>
@@ -157,7 +157,7 @@ export const Memory: FunctionComponent<MemoryProps> = ({ project, onProject }) =
     <>
       <PageHeader title="Memory" subtitle={subtitle}>
         {status?.viewer && <ActionButton label="Stop viewer" variant="secondary" onClick={stopViewer} />}
-        <ActionButton label="Refresh" variant="secondary" onClick={() => loadKioku(true).then(() => installed && loadKiokuVersions(true, !project))} />
+        <ActionButton label="Refresh" variant="secondary" onClick={() => loadKioku(true).then(async () => { if (installed) await loadKiokuVersions(true, !project) })} />
         <ActionButton label="New brain" variant="secondary" disabled={!installed} onClick={() => setDialog({ kind: 'brain' })} />
         <ActionButton label="New memory" variant="secondary" disabled={!brains.some(b => b.onDisk)} onClick={() => setDialog({ kind: 'memory' })} />
         <ActionButton label={status?.viewer ? 'Viewer open ↗' : 'Open viewer'} variant="primary" disabled={!installed || opening} onClick={openViewer} />
@@ -197,8 +197,8 @@ export const Memory: FunctionComponent<MemoryProps> = ({ project, onProject }) =
               if (list.length === 0) return null
               return (
                 <section key={group.label} class="flex flex-col min-w-0" style={{ gap: '8px', flex: `${list.length} 1 ${list.length * 250}px` }}>
-                  <h2 class="flex items-center" style={{ gap: '8px', fontSize: '11px', fontWeight: 600, letterSpacing: '.03em', color: `var(${tierToken(group.tiers[0])})` }}>
-                    ● {group.label.toUpperCase()}
+                  <h2 class="flex items-center" style={{ gap: '8px', fontSize: '13px', fontWeight: 500, color: 'var(--ink-2)' }}>
+                    {group.label}
                     {list.length > 1 && <span style={{ color: 'var(--ink-3)' }}>{list.length}</span>}
                   </h2>
                   <div class="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '12px' }}>
