@@ -6,7 +6,10 @@ import { VOICE_LANGUAGES, languageLabel, loadVoiceStatus, setVoiceLanguage, tran
 import type { VoiceStatus } from '@forge-dev/core'
 import { Command } from './Command.js'
 
-type Phase = 'idle' | 'recording' | 'transcribing'
+type Phase = 'idle' | 'opening' | 'recording' | 'transcribing'
+
+// right Option held this long starts push-to-talk; a shorter tap keeps the microphone open
+const HOLD_MS = 200
 
 // the terminal bar is dark in both themes
 const chrome = 'var(--term-chrome)'
@@ -14,12 +17,17 @@ const RED = '#ff453a'
 
 const formatMb = (bytes: number) => `${Math.round(bytes / 1048576)} MB`
 
-export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; disabled?: boolean }> = ({ onText, disabled }) => {
-  const [phase, setPhase] = useState<Phase>('idle')
+export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; disabled?: boolean; active?: boolean }> = ({ onText, disabled, active }) => {
+  const [phase, setPhaseState] = useState<Phase>('idle')
   const [seconds, setSeconds] = useState(0)
   const [setupOpen, setSetupOpen] = useState(false)
   const recorder = useRef<MediaRecorder | null>(null)
   const cancelled = useRef(false)
+  // a stop asked for while the microphone is still opening
+  const pendingStop = useRef(false)
+  // the key handler reads the phase between renders
+  const phaseRef = useRef(phase)
+  const setPhase = (next: Phase) => { phaseRef.current = next; setPhaseState(next) }
 
   useEffect(() => { if (!voiceStatus.value) void loadVoiceStatus() }, [])
 
@@ -36,14 +44,30 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
   useEffect(() => () => stop(true), [])
 
   const start = async () => {
+    if (phaseRef.current !== 'idle') return
+    setPhase('opening')
+    cancelled.current = false
+    pendingStop.current = false
+    const rec = await openRecorder()
+    if (!rec) return setPhase('idle')
+    recorder.current = rec
+    rec.start()
+    setPhase('recording')
+    if (pendingStop.current) rec.stop()
+  }
+  const startRef = useRef(start)
+  startRef.current = start
+
+  const openRecorder = async (): Promise<MediaRecorder | null> => {
     const status = voiceStatus.value ?? await loadVoiceStatus()
-    if (!status?.ready) return setSetupOpen(true)
-    if (!navigator.mediaDevices?.getUserMedia) return showToast('This page cannot use the microphone (it needs localhost or HTTPS)', 'error')
+    if (!status?.ready) { setSetupOpen(true); return null }
+    if (!navigator.mediaDevices?.getUserMedia) { showToast('This page cannot use the microphone (it needs localhost or HTTPS)', 'error'); return null }
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch (err) {
-      return showToast(`Microphone refused: ${errorText(err)}`, 'error')
+      showToast(`Microphone refused: ${errorText(err)}`, 'error')
+      return null
     }
     const chunks: Blob[] = []
     const rec = new MediaRecorder(stream)
@@ -63,22 +87,53 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
         setPhase('idle')
       }
     }
-    cancelled.current = false
-    recorder.current = rec
-    rec.start()
-    setPhase('recording')
+    return rec
   }
 
   function stop(cancel = false) {
     cancelled.current = cancel
-    if (recorder.current?.state === 'recording') recorder.current.stop()
+    if (phaseRef.current === 'opening') pendingStop.current = true
+    else if (recorder.current?.state === 'recording') recorder.current.stop()
   }
+
+  // right Option alone: hold to talk, tap to toggle; with another key (⌥2 = @) it stays a modifier
+  useEffect(() => {
+    if (!active || disabled) return
+    let down = false
+    let chord = false
+    let holding = false
+    let wasOn = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const release = () => { clearTimeout(timer); down = false }
+    const onDown = (e: KeyboardEvent) => {
+      if (e.code !== 'AltRight') { if (down) { chord = true; clearTimeout(timer) } return }
+      if (e.repeat || down || document.querySelector('[aria-modal="true"]')) return
+      down = true; chord = false; holding = false
+      wasOn = phaseRef.current === 'opening' || phaseRef.current === 'recording'
+      if (phaseRef.current === 'idle') timer = setTimeout(() => { holding = true; void startRef.current() }, HOLD_MS)
+    }
+    const onUp = (e: KeyboardEvent) => {
+      if (e.code !== 'AltRight' || !down) return
+      release()
+      if (chord && !holding) return
+      if (holding || wasOn) stop()
+      else void startRef.current()
+    }
+    const onBlur = () => { if (down && holding) stop(); release() }
+    const listening = new AbortController()
+    const options = { capture: true, signal: listening.signal }
+    window.addEventListener('keydown', onDown, options)
+    window.addEventListener('keyup', onUp, options)
+    window.addEventListener('blur', onBlur, options)
+    return () => { release(); listening.abort() }
+  }, [active, disabled])
 
   const status = voiceStatus.value
   const recording = phase === 'recording'
-  const title = recording ? 'Stop and paste the text (Esc cancels)'
+  const title = recording ? 'Stop and paste the text (release or tap right ⌥; Esc cancels)'
+    : phase === 'opening' ? 'Opening the microphone…'
     : phase === 'transcribing' ? 'Transcribing on this machine…'
-    : status?.ready ? 'Dictate into the terminal (transcribed locally with Whisper)'
+    : status?.ready ? 'Dictate into the terminal: hold right ⌥ to talk, or tap it to start and stop (transcribed locally with Whisper)'
     : 'Set up voice input'
 
   return (
@@ -100,7 +155,7 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
         aria-label={title}
         aria-pressed={recording}
         title={title}
-        disabled={disabled || phase === 'transcribing'}
+        disabled={disabled || phase === 'opening' || phase === 'transcribing'}
         onClick={() => recording ? stop() : void start()}
         style={{
           width: '22px', height: '22px', borderRadius: '50%', border: 0,
@@ -110,7 +165,7 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
           animation: recording ? 'breathe 1.4s var(--ease) infinite' : undefined,
         }}
       >
-        <span class={phase === 'transcribing' ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-mic'} style={{ width: '13px', height: '13px' }} />
+        <span class={phase === 'opening' || phase === 'transcribing' ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-mic'} style={{ width: '13px', height: '13px' }} />
       </button>
       {setupOpen && <VoiceSetup onClose={() => setSetupOpen(false)} />}
     </span>
