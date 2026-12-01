@@ -6,8 +6,8 @@ import { brainName, sumPages, useKiokuChain } from '../hooks/useKioku.js'
 import { Dot } from './Dot.js'
 
 // a dot per brain the session loads; the list shows on hover, in a portal since the card's animation would clip it
-// quiet: plain ink dots and no fill, for a task row where color belongs to session state
-export const MemoryPill: FunctionComponent<{ project: string; quiet?: boolean }> = ({ project, quiet }) => {
+// plain ink dots and no fill: on a task row, color belongs to session state
+export const MemoryPill: FunctionComponent<{ project: string }> = ({ project }) => {
   const [anchor, setAnchor] = useState<DOMRect | null>(null)
   const chain = useKiokuChain(project)
   if (chain.length === 0) return null
@@ -16,16 +16,14 @@ export const MemoryPill: FunctionComponent<{ project: string; quiet?: boolean }>
   return (
     <span
       class="inline-flex items-center shrink-0 whitespace-nowrap"
-      style={quiet
-        ? { gap: '5px', height: '20px', color: 'var(--ink-3)', fontSize: '11px' }
-        : { gap: '6px', height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', background: 'var(--well)', color: 'var(--ink-2)', fontSize: '11px', fontWeight: 600 }}
+      style={{ gap: '5px', height: '20px', color: 'var(--ink-3)', fontSize: '11px' }}
       aria-label={`Memory: ${chain.map(brainName).join(', ')}`}
       onMouseEnter={(e) => setAnchor((e.currentTarget as HTMLElement).getBoundingClientRect())}
       onMouseLeave={() => setAnchor(null)}
     >
       <span class="inline-flex">
         {chain.map((b, i) => (
-          <span key={b.key} style={{ width: '9px', height: '9px', borderRadius: '50%', background: quiet ? 'var(--ink-3)' : `var(${tierToken(b.tier)})`, border: '2px solid var(--bg-2)', marginLeft: i === 0 ? 0 : '-4px' }} />
+          <span key={b.key} style={{ width: '9px', height: '9px', borderRadius: '50%', background: 'var(--ink-3)', border: '2px solid var(--bg)', marginLeft: i === 0 ? 0 : '-4px' }} />
         ))}
       </span>
       <span class="mono">{sumPages(chain)}</span>

@@ -21,6 +21,9 @@ const TOKEN: Record<Severity, string> = { normal: '--ink-2', warning: '--state-p
 const fillSeverity = (bar: UsageBar): Severity =>
   bar.severity !== 'normal' ? bar.severity : bar.percent >= 90 ? 'critical' : bar.percent > 75 ? 'warning' : 'normal'
 
+// the fill token for a bar, shared with the sidebar's limit cards
+export const usageFillToken = (bar: UsageBar): string => TOKEN[fillSeverity(bar)]
+
 const Bar: FunctionComponent<{ bar: UsageBar; size: 'sm' | 'md' }> = ({ bar, size }) => {
   const severity = fillSeverity(bar)
   const token = TOKEN[severity]

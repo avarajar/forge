@@ -396,12 +396,12 @@ function App() {
     : NAV.find(n => n.view === view)?.label ?? 'Tasks'
 
   const paletteCommands = useMemo<PaletteItem[]>(() => [
-    { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', token: '--blue', run: () => handleNewTask() },
-    { id: 'add-project', label: 'Add project', hint: 'P', glyph: 'P', token: '--green', run: () => setShowCreateProject(true) },
-    ...NAV.map(n => ({ id: n.view, label: n.label, hint: n.view === 'list' ? '⌘L' : '', glyph: n.glyph, token: n.token, run: () => navigate(n.view) })),
-    ...sidebarModules(modules.value).map(m => ({ id: `module:${m.id}`, label: m.displayName, hint: '', glyph: m.displayName.charAt(0).toUpperCase(), token: null, run: () => navigate(`module:${m.id}`) })),
-    { id: 'add-module', label: 'Add a module', hint: '', glyph: '+', token: null, run: () => { addModuleOpen.value = true } },
-    { id: 'appearance', label: 'Toggle appearance', hint: '⌘J', glyph: '◐', token: null, run: toggleTheme },
+    { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', run: () => handleNewTask() },
+    { id: 'add-project', label: 'Add project', hint: 'P', glyph: 'P', run: () => setShowCreateProject(true) },
+    ...NAV.map(n => ({ id: n.view, label: n.label, hint: n.view === 'list' ? '⌘L' : '', glyph: n.glyph, run: () => navigate(n.view) })),
+    ...sidebarModules(modules.value).map(m => ({ id: `module:${m.id}`, label: m.displayName, hint: '', glyph: m.displayName.charAt(0).toUpperCase(), run: () => navigate(`module:${m.id}`) })),
+    { id: 'add-module', label: 'Add a module', hint: '', glyph: '+', run: () => { addModuleOpen.value = true } },
+    { id: 'appearance', label: 'Toggle appearance', hint: '⌘J', glyph: '◐', run: toggleTheme },
   ], [navigate, modules.value])
 
   const sidebar = (

@@ -5,7 +5,7 @@
 ### Changed
 
 - A calmer console: paper and ink colors, Newsreader, Geist and JetBrains Mono type, and a state glyph for each session instead of colored dots. Task types no longer have colors.
-- The task list opens with a lane of the sessions that need you, oldest first, with a live wait. Move with J and K, open with Enter, restart with R. Under it, a one-line start card (`in … as … · change`), your projects with a verb for each session's state, and finished tasks folded under D.
+- The task list opens with a lane of the sessions that need you, oldest first, with a live wait. Move with J and K, open with Enter, reply with R. Under it, a one-line start card (`in … as … · change`), your projects with a verb for each session's state, and finished tasks folded under D.
 - Session tabs live in a top bar that is always visible, with the sessions' state glyphs, a + menu, and counters for sessions that need you, work or idle. The browser tab title shows how many need you.
 - The open session shows its state and wait, the title in serif, figures with a context ring, and a side panel with links, session, memory and Mark done. Restart moved into the terminal bar.
 - Task rows no longer show the branch name.

@@ -9,7 +9,6 @@ export interface PaletteItem {
   label: string
   hint: string
   glyph: string
-  token: string | null
   run: () => void
 }
 
@@ -25,7 +24,7 @@ interface CommandPaletteProps {
 
 const sessionItem = (s: CWSession, hint: string, onOpen: (s: CWSession) => void): PaletteItem => {
   const style = getTypeStyle(s.type)
-  return { id: sessionKey(s), label: projectOf(s) ? `${sessionLabel(s)} · ${projectOf(s)}` : sessionLabel(s), hint, glyph: style.glyph, token: style.token, run: () => onOpen(s) }
+  return { id: sessionKey(s), label: projectOf(s) ? `${sessionLabel(s)} · ${projectOf(s)}` : sessionLabel(s), hint, glyph: style.glyph, run: () => onOpen(s) }
 }
 
 export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
@@ -42,7 +41,7 @@ export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
     const openKeys = new Set(openTabs.map(sessionKey))
     const live = openTabs.map((s, i) => sessionItem(s, i < 5 ? `⌘${i + 1}` : 'open', onOpenSession))
     const tasks = sessions.filter(s => s.status === 'active' && !openKeys.has(sessionKey(s))).map(s => sessionItem(s, 'resume', onOpenSession))
-    const projectItems = q ? projects.map(p => ({ id: `project:${p}`, label: p, hint: 'project', glyph: 'P', token: '--green', run: () => onSelectProject(p) })) : []
+    const projectItems = q ? projects.map(p => ({ id: `project:${p}`, label: p, hint: 'project', glyph: 'P', run: () => onSelectProject(p) })) : []
     return [
       { name: 'Live now', items: live.filter(match) },
       { name: 'Tasks', items: tasks.filter(match).slice(0, q ? 12 : 6) },

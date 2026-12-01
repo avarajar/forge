@@ -1,7 +1,7 @@
 import { type FunctionComponent } from 'preact'
 import { useEffect } from 'preact/hooks'
 import type { UsageWindow } from '@forge-dev/core'
-import { Tabs, ToggleSwitch, showToast } from '@forge-dev/ui'
+import { Tabs, ToggleSwitch, showToast, usageFillToken } from '@forge-dev/ui'
 import { getHarnessStyle, usageBars, formatReset } from '../config/types.js'
 import { theme, setTheme, sidebarOpen } from '../shell.js'
 import { forgeVersion, loadForgeVersion } from '../hooks/useForgeVersion.js'
@@ -16,13 +16,13 @@ import { moduleCounts } from '../hooks/useModuleNotifications.js'
 export type BuiltinView = 'list' | 'accounts' | 'skills' | 'prototypes' | 'qa' | 'memory'
 export type View = BuiltinView | `module:${string}`
 
-export const NAV: Array<{ view: BuiltinView; label: string; glyph: string; token: string }> = [
-  { view: 'list', label: 'Tasks', glyph: 'T', token: '--blue' },
-  { view: 'accounts', label: 'Accounts', glyph: 'A', token: '--purple' },
-  { view: 'skills', label: 'Skills', glyph: 'S', token: '--green' },
-  { view: 'prototypes', label: 'Prototypes', glyph: 'P', token: '--orange' },
-  { view: 'qa', label: 'QA', glyph: 'Q', token: '--teal' },
-  { view: 'memory', label: 'Memory', glyph: 'M', token: '--red' },
+export const NAV: Array<{ view: BuiltinView; label: string; glyph: string }> = [
+  { view: 'list', label: 'Tasks', glyph: 'T' },
+  { view: 'accounts', label: 'Accounts', glyph: 'A' },
+  { view: 'skills', label: 'Skills', glyph: 'S' },
+  { view: 'prototypes', label: 'Prototypes', glyph: 'P' },
+  { view: 'qa', label: 'QA', glyph: 'Q' },
+  { view: 'memory', label: 'Memory', glyph: 'M' },
 ]
 
 export interface SidebarProps {
@@ -122,8 +122,6 @@ const NotifySwitch: FunctionComponent = () => (
   </label>
 )
 
-const FILL = { normal: '--ink-2', warning: '--state-wait', critical: '--state-err' } as const
-
 // thin meters with a mark at 90 %, the point where a limit starts to bite
 const LimitCard: FunctionComponent<{ account: string; harness: string; windows: UsageWindow[]; stale: boolean; onOpen: () => void }> = ({ account, harness, windows, stale, onOpen }) => {
   const tightest = windows.reduce((worst, w) => (w.percent > worst.percent ? w : worst))
@@ -147,7 +145,7 @@ const LimitCard: FunctionComponent<{ account: string; harness: string; windows: 
           <span key={i} class="flex items-center w-full" style={{ gap: '6px' }}>
             <span class="mono num shrink-0" style={{ width: '30px', fontSize: '11px', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{bar.label}</span>
             <span class="relative block flex-1" style={{ height: '3px', borderRadius: '99px', background: 'var(--well)' }}>
-              <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: `var(${FILL[bar.severity]})`, transition: 'width .6s var(--ease)' }} />
+              <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: `var(${usageFillToken(bar)})`, transition: 'width .6s var(--ease)' }} />
               <span aria-hidden="true" style={{ position: 'absolute', left: '90%', top: '-2px', bottom: '-2px', width: '1px', background: 'var(--ink-4)' }} />
             </span>
             <span class="mono num shrink-0 text-right" style={{ width: '30px', fontSize: '11px', color: 'var(--ink-2)' }}>{Math.round(bar.percent)}%</span>

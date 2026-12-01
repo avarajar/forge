@@ -58,7 +58,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 ├── config/types.ts  → TYPE_STYLES (one token per type), QUICK_TYPES, helpers
 ├── state/startTask.ts → start card / drawer shared input and type override
 │
-├── TopBar → page pill, session tabs with state glyphs, + menu, need/working/idle counters, document title
+├── TopBar → page pill, session tabs with state glyphs, + menu, need/working/idle counters
 ├── Sidebar → nav, projects, usage limit meters, appearance
 ├── Views (view: list | accounts | skills | prototypes | qa | memory | module:<id>)
 │   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow with MemoryPill, DoneRow folded under D)
@@ -116,7 +116,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/core/src/test-git.ts` — Fixture repositories for tests, isolated from the global git config (not built)
 
 ### Console
-- `packages/console/src/app.tsx` — Root component, tab/filter/view orchestration
+- `packages/console/src/app.tsx` — Root component, tab/filter/view orchestration, the browser tab title (`docTitle`)
 - `packages/console/src/config/types.ts` — Shared type styles, helpers (single source of truth)
 - `packages/console/src/styles/theme.css` — Design tokens (dark/light), keyframes, responsive rules, reduced-motion guard
 - `packages/console/src/hooks/useTabManager.ts` — Tab state, persistence, keyboard shortcuts
@@ -128,7 +128,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/components/TaskCard.tsx` — TaskRow (state glyph, state and wait, git status, verb), DoneRow, TypeTile
 - `packages/console/src/components/Lane.tsx` — The need-you lane: cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
 - `packages/console/src/components/ProjectBanner.tsx` — Project info (stack, MCPs, delete)
-- `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters, document title
+- `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters
 - `packages/console/src/components/Sidebar.tsx` — Nav, projects, usage limit meters, appearance switch
 - `packages/console/src/components/Key.tsx` — Keycap hint; `hooks/useNow.ts` is the shared clock for live wait counters
 - `packages/console/src/config/lane.ts` — Lane logic (who needs you, order, counters, row verbs), tested with Vitest
@@ -143,7 +143,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/pages/Accounts.tsx` — Account cards, Connect flows, account removal
 - `packages/console/src/pages/Skills.tsx` — Skills browser/editor, "create with AI" session
 - `packages/console/src/pages/SkillPlugins.tsx` — Plugins rail grouped by marketplace, plugin pane (versions per account, available update, Update, Uninstall, Install, read-only skills), Add a plugin search (one box: GitHub link, owner/repo, `name@marketplace`, a `/plugin` command or words, through `GET /api/skills/plugins/find`; Install passes the found `source`), Propose a skill form (`config/plugins.ts` builds the task); each plugin's commands and skills get Run… (`components/RunCommand.tsx`, also used by Memory's labs), which picks a live Claude Code session of an account with the plugin
-- `packages/console/src/pages/Memory.tsx` — Kioku brains by tier or one project's chain (the task filter's project), recent writes, Open viewer; `hooks/useKioku.ts` is the shared store (60 s polling) and `chainFor(project)`; `components/MemoryPill.tsx` is the task row's pill, `components/NewMemory.tsx` the New memory drawer (`PAGE_TYPES` in `config/types.ts` holds each type's sections), `components/BrainForms.tsx` New brain, Give it a brain, Add area and Publish, and TaskDetail's `MemoryMetric` the chain plus Remember…; `components/KiokuVersions.tsx` is the version card (Try, Update, Back to stable through the `TryVersion` check-then-install modal), the plugin major mismatch warning and the labs card; releases and labs live in `kiokuReleases` and `kiokuLabs` in `useKioku.ts`, loaded by `loadKiokuVersions` only while Memory is open
+- `packages/console/src/pages/Memory.tsx` — Kioku brains by tier or one project's chain (the task filter's project), recent writes, Open viewer; `hooks/useKioku.ts` is the shared store (60 s polling) and `chainFor(project)`; `components/MemoryPill.tsx` is the task row's pill, `components/NewMemory.tsx` the New memory drawer (`PAGE_TYPES` in `config/types.ts` holds each type's sections), `components/BrainForms.tsx` New brain, Give it a brain, Add area and Publish, and TaskDetail's `MemoryPanel` the chain plus Remember…; `components/KiokuVersions.tsx` is the version card (Try, Update, Back to stable through the `TryVersion` check-then-install modal), the plugin major mismatch warning and the labs card; releases and labs live in `kiokuReleases` and `kiokuLabs` in `useKioku.ts`, loaded by `loadKiokuVersions` only while Memory is open
 - `packages/console/src/pages/ModuleView.tsx` — A module's page: dynamic import of its `view.js`, error boundary, disabled and removed states, settings button; `hooks/useModules.ts` (10 s poll), `hooks/useModuleNotifications.ts` (5 s poll, red and grey counts), `config/moduleClient.ts` (`PanelClient`), `components/ConfirmAction.tsx` (the confirmation for `external` actions), `components/ModuleSettings.tsx` (settings form from the schema), `components/AddModule.tsx` (the Add a module drawer, opened from the sidebar's + or ⌘K through `addModuleOpen`)
 - `packages/console/src/pages/Prototypes.tsx` — Liveframe launcher: local frames, create/pull, push, Open agent (a general session in the frame folder)
 - `packages/console/src/hooks/useTaskReview.ts` — Shared review state per session; TaskDetail's active tab polls every 60 s
@@ -159,7 +159,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 pnpm start            # Install + build + launch on http://localhost:3000 (one command)
 pnpm dev              # Watchers: tsc --watch for packages, Vite for console (no API server)
 pnpm build            # Build all
-pnpm test             # Run all tests (packages/core, and modules/mod-qa: tsc + vitest)
+pnpm test             # Run all tests (packages/core, packages/console, and modules/mod-qa: tsc + vitest)
 ```
 
 `pnpm dev` does not start the API. Vite serves the console on `:5173` and proxies `/api` and `/ws` to `:3000`, so run `FORGE_NO_OPEN=1 node packages/platform/dist/index.js` alongside it and restart that after core changes.

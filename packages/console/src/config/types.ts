@@ -13,9 +13,6 @@ export const soft = (token: string, pct?: number): string =>
 // text colour for a hue token: its AA ink where one exists, else the token itself
 export const inkOf = (token: string): string => `var(${token}-ink, var(${token}))`
 
-// the one action fill, deepened from the system blue so white text passes AA
-export const PRIMARY_FILL = 'linear-gradient(180deg, var(--accent-top), var(--accent-bot))'
-
 // a page's card and its inline notice
 export const pageCard = { borderRadius: 'var(--r-lg)', background: 'var(--card)', boxShadow: 'var(--shadow-card)' }
 export const pageNote = { padding: '10px 14px', borderRadius: 'var(--r-md)', fontSize: '12.5px' }
