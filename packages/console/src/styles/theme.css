@@ -10,8 +10,8 @@
   --ink: #E8E4DA;
   --ink-2: #ABA69B;
   --ink-3: #7E796F;
-  --blue: var(--ink);
-  --blue-2: var(--ink-2);
+  --blue: #4A68B5;
+  --blue-2: #5B79C4;
   --green: #30d158;
   --orange: #ff9f0a;
   --red: #ff453a;
@@ -49,10 +49,10 @@
   --accent-top: var(--ink);            /* white 4.79 */
   --accent-bot: var(--ink);            /* white 5.58 */
   --on-accent: var(--bg);
-  --blue-ink: var(--ink);
+  --blue-ink: #9DB4EA;
   --focus: rgba(232,228,218,.4);                 /* 5.88 on card */
-  --indigo: var(--ink-2);
-  --indigo-ink: var(--ink-2);
+  --indigo: #6068B8;
+  --indigo-ink: #A9B0EA;
   --green-ink: var(--green);
   --orange-ink: var(--orange);
   --red-ink: #ff7b73;
@@ -91,8 +91,8 @@
   --ink: #262521;
   --ink-2: #5F5B53;
   --ink-3: #8A857B;
-  --blue: var(--ink);
-  --blue-2: var(--ink-2);
+  --blue: #3A5BA8;
+  --blue-2: #4A6CB8;
   --green: #28a745;
   --orange: #e08600;
   --red: #e0352b;
@@ -120,10 +120,10 @@
   --accent-top: var(--ink);            /* white 5.14 */
   --accent-bot: var(--ink);            /* white 6.86 */
   --on-accent: var(--bg);
-  --blue-ink: var(--ink);              /* 5.66 */
+  --blue-ink: #2E4A8C;              /* 5.66 */
   --focus: rgba(38,37,33,.4);                 /* 4.97 on bg */
-  --indigo: var(--ink-2);
-  --indigo-ink: var(--ink-2);
+  --indigo: #4B55A8;
+  --indigo-ink: #3A428C;
   --green-ink: #16702e;
   --orange-ink: #9a5200;
   --red-ink: #b8231a;
