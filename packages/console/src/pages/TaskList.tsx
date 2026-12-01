@@ -1,13 +1,14 @@
 import { type FunctionComponent } from 'preact'
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { ActionButton, Tabs } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, getHarnessStyle, projectOf, quickLabel, sessionKey, type QuickType } from '../config/types.js'
+import { QUICK_TYPES, getHarnessStyle, projectOf, quickLabel, sessionKey, sessionTypeOf, type QuickType } from '../config/types.js'
+import { isTypingTarget } from '../config/lane.js'
 import { TaskRow, DoneRow } from '../components/TaskCard.js'
 import { ProjectBanner } from '../components/ProjectBanner.js'
 import { StartCard, type ProjectMap } from '../components/StartCard.js'
 import { ModuleBanners } from '../components/ModuleBanners.js'
-import { Lane } from '../components/Lane.js'
+import { Key, Lane } from '../components/Lane.js'
 import { stackParts, useProjectStack } from '../hooks/useProjectStack.js'
 
 interface TaskListProps {
@@ -102,7 +103,14 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
 
   // spaces arrive most recently opened first
   const active = useMemo(() => spaces.filter(s => s.status === 'active'), [spaces])
-  const done = useMemo(() => spaces.filter(s => s.status === 'done'), [spaces])
+  // done tasks under the same filters as the active list; spaces drops them while the fold is closed
+  const done = useMemo(() => allSpaces.filter(s =>
+    s.status === 'done'
+    && (!filterAccount || s.account === filterAccount)
+    && (!filterProject || s.project === filterProject)
+    && (!filterHarness || (s.harness ?? 'claude') === filterHarness)
+    && (!filterType || s.type === sessionTypeOf(filterType))
+  ), [allSpaces, filterAccount, filterProject, filterHarness, filterType])
   const allActive = useMemo(() => allSpaces.filter(s => s.status === 'active'), [allSpaces])
 
   // counts ignore the type filter so every choice shows what it would reveal
@@ -112,8 +120,22 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
   ), [allSpaces, filterAccount, filterProject])
   const scopedActive = useMemo(() => scoped.filter(s => s.status === 'active' && (!filterHarness || (s.harness ?? 'claude') === filterHarness)), [scoped, filterHarness])
   const today = new Date()
-  const doneToday = scoped.filter(s => s.status === 'done' && sameDay(s.closed, today)).length
-  const totalDone = useMemo(() => scoped.filter(s => s.status === 'done').length, [scoped])
+  const doneToday = done.filter(s => sameDay(s.closed, today)).length
+
+  // D folds the done tasks, never while typing or behind a dialog
+  const toggleDone = useRef(() => {})
+  toggleDone.current = () => onShowDone(!showDone)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      if (e.key.toLowerCase() !== 'd') return
+      e.preventDefault()
+      toggleDone.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const groups = useMemo(() => {
     const byProject = new Map<string, CWSession[]>()
@@ -218,7 +240,7 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
             </div>
           )}
 
-          {totalDone > 0 && (
+          {done.length > 0 && (
             <button
               type="button"
               aria-expanded={showDone}
@@ -226,7 +248,10 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
               style={{ minHeight: '40px', padding: '0 8px', border: 0, borderTop: '1px solid var(--hair)', background: 'transparent', fontSize: '13px', color: 'var(--ink-3)' }}
               onClick={() => onShowDone(!showDone)}
             >
-              <span><b style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{totalDone} done</b> · {showDone ? 'hide' : 'show'}</span>
+              <span class="inline-flex items-center" style={{ gap: '6px' }}>
+                <span><b style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{done.length} done</b> · {showDone ? 'hide' : 'show'}</span>
+                <Key>D</Key>
+              </span>
             </button>
           )}
           {showDone && done.slice(0, DONE_LIMIT).map(s => (

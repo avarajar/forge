@@ -60,7 +60,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 │
 ├── Sidebar → nav, projects, live session cards, usage limit meters, appearance
 ├── Views (view: list | accounts | skills | prototypes | qa | memory | module:<id>)
-│   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow, DoneRow)
+│   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow with MemoryPill, DoneRow folded under D)
 │   ├── Accounts → AccountCell, AccountLimits, AddAccountForm, DeviceLoginPanel
 │   ├── Skills (rail with Skills | Plugins tabs + editor/create/explore pane, plugin/propose/add-plugin pane)
 │   ├── Prototypes → Liveframe frames: create, pull, push, open an agent in a frame

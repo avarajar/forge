@@ -11,6 +11,7 @@ import { rowStatus } from '../config/review.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { useTaskReview } from '../hooks/useTaskReview.js'
 import { Key, useNow } from './Lane.js'
+import { MemoryPill } from './MemoryPill.js'
 
 /* ── Small pieces ── */
 
@@ -84,8 +85,8 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
   const token = entry ? stateToken(entry) : '--state-idle'
   const verb = rowVerb(entry, review)
   const harness = session.harness ?? 'claude'
+  const projectNote = showProject ? projectOf(session) || 'no project' : ''
   const notes = [
-    showProject ? projectOf(session) || 'no project' : '',
     defaultHarness !== undefined && harness !== defaultHarness ? getHarnessStyle(harness).label : '',
     getTypeStyle(session.type).label,
   ].filter(Boolean)
@@ -124,7 +125,11 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
       <div class="flex items-center min-w-0" style={{ fontSize: '14px' }}>
         <TicketTag session={session} />
         <span class="truncate">{sessionLabel(session)}</span>
-        {notes.length > 0 && <span class="truncate shrink-0" style={{ maxWidth: '45%', marginLeft: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>{notes.join(' · ')}</span>}
+        <span class="flex items-center min-w-0 shrink-0" style={{ maxWidth: '50%', gap: '8px', marginLeft: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>
+          {projectNote && <span class="truncate">{projectNote}</span>}
+          <MemoryPill project={projectOf(session)} quiet />
+          {notes.length > 0 && <span class="truncate">{notes.join(' · ')}</span>}
+        </span>
       </div>
       <StateCell sessionKeyed={key} tone={stateTone} />
       <span class="task-git truncate" style={{ fontSize: '12px', color: 'var(--ink-2)' }} title={status}>{status}</span>
