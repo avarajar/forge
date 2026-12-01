@@ -70,6 +70,7 @@
   --term-ink: #e3e3e8;
   --term-chrome: #8a8a92;           /* 5.63 on --term */
   /* theme-independent scale, inherited by light */
+  --topbar-h: 48px;
   --r-xs: 6px; --r-sm: 9px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 99px;
   --fs-micro: 11px; --lh-micro: 16px;
   --fs-meta: 12px;  --lh-meta: 16px;
@@ -248,6 +249,7 @@ select.field { padding-right: 28px; }
 }
 
 @media (max-width: 700px) {
+  .tb-count-label { display: none; }
   .forge-shell { grid-template-columns: minmax(0,1fr) !important; }
   .forge-sidebar {
     position: fixed !important; z-index: 65; left: 0; width: min(272px, 86vw);

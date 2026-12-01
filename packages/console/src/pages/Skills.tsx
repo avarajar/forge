@@ -5,7 +5,6 @@ import type { SkillEntry, SkillDetail, ExploreResult, PluginEntry } from '@forge
 import { skills, loadSkills } from '../hooks/useSkills.js'
 import { plugins, loadPlugins } from '../hooks/usePlugins.js'
 import { PluginBrowser, PluginRailGroup, PluginPane, PluginSkillView, ProposeSkill } from './SkillPlugins.js'
-import { MenuButton } from '../components/PageHeader.js'
 import { PaneHeader } from '../components/PaneHeader.js'
 import { Field, labelStyle } from '../components/Field.js'
 import { VoiceTextarea } from '../components/VoiceButton.js'
@@ -459,11 +458,10 @@ export const Skills: FunctionComponent<SkillsProps> = ({ accounts, projects, onC
   const selectedId = pane.kind === 'editor' ? skillId(pane.skill) : null
 
   return (
-    <main class="skills-page grid min-w-0" style={{ gridTemplateColumns: '292px minmax(0,1fr)', height: '100vh' }}>
+    <main class="skills-page grid min-w-0" style={{ gridTemplateColumns: '292px minmax(0,1fr)', height: 'calc(100vh - var(--topbar-h))' }}>
       <div class="skills-rail flex flex-col min-h-0 overflow-hidden" style={{ background: 'var(--bg)', boxShadow: 'inset -1px 0 0 var(--hair-soft)' }}>
         <div class="flex flex-col shrink-0" style={{ padding: '12px 14px', boxShadow: 'inset 0 -1px 0 var(--hair-soft)', gap: '10px' }}>
           <div class="flex items-center" style={{ gap: '10px' }}>
-            <MenuButton />
             <h1 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em' }}>Skills</h1>
             <span class="flex-1" />
             <ActionButton label="New" variant="primary" size="sm" onClick={() => setPane({ kind: 'create' })} />

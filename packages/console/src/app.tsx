@@ -20,12 +20,13 @@ import { addModuleOpen, modules, sidebarModules, watchModules } from './hooks/us
 import { watchModuleNotifications } from './hooks/useModuleNotifications.js'
 import { CreateProjectModal } from './pages/CreateProjectModal.js'
 import { Accounts } from './pages/Accounts.js'
-import { TabBar } from './components/TabBar.js'
+import { TopBar } from './components/TopBar.js'
 import type { ProjectMap } from './components/StartCard.js'
 import { CloseTaskDialog, type CloseRequest } from './components/CloseTaskDialog.js'
 import { EmptyState, showToast } from '@forge-dev/ui'
 import type { CWSession, SkillEntry, PluginEntry } from '@forge-dev/core'
-import { QUICK_TYPES, projectOf, sessionKey, sessionLabel, needsYou, stateLabel } from './config/types.js'
+import { QUICK_TYPES, projectOf, sessionKey, sessionLabel, stateLabel } from './config/types.js'
+import { docTitle, stateCounts } from './config/lane.js'
 import { activeSessionKey, sessionStates, watchSessionStates } from './hooks/useSessionStates.js'
 import { notify } from './state/notifications.js'
 import { buildProposeDescription, proposeTaskName } from './config/plugins.js'
@@ -362,10 +363,8 @@ function App() {
     })
   }, [])
 
-  const waitingCount = Object.values(sessionStates.value).filter(needsYou).length
-  useEffect(() => {
-    document.title = waitingCount > 0 ? `(${waitingCount}) Forge Console` : 'Forge Console'
-  }, [waitingCount])
+  const counts = stateCounts(activeSessions, sessionStates.value)
+  useEffect(() => { document.title = docTitle(counts.need) }, [counts.need])
 
   // every registered project, plus projects that only appear in sessions
   const sidebarProjects = useMemo(() => {
@@ -375,7 +374,7 @@ function App() {
       name,
       account: account || 'unassigned',
       count: activeSessions.filter(s => s.project === name).length,
-      live: live.some(l => l.session.project === name),
+      live: live.filter(l => l.session.project === name).length,
     }))
   }, [projects, spaces, activeSessions, live])
 
@@ -392,6 +391,9 @@ function App() {
   }, [filters.setFilterProject, navigate])
 
   const sidebarView: View = detailShown ? 'list' : view
+  const pageLabel = view.startsWith('module:')
+    ? modules.value.find(m => m.id === view.slice('module:'.length))?.displayName ?? 'Module'
+    : NAV.find(n => n.view === view)?.label ?? 'Tasks'
 
   const paletteCommands = useMemo<PaletteItem[]>(() => [
     { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', token: '--blue', run: () => handleNewTask() },
@@ -409,11 +411,10 @@ function App() {
       projects={sidebarProjects}
       accounts={filters.accountNames}
       selectedProject={filters.filterProject}
-      live={live}
+      need={counts.need}
       onNavigate={navigate}
       onSelectProject={selectProject}
       onAddProject={() => { sidebarOpen.value = false; setShowCreateProject(true) }}
-      onOpenLive={openSession}
       onSearch={openPalette}
     />
   )
@@ -479,6 +480,20 @@ function App() {
 
   return (
     <Shell sidebar={sidebar}>
+      <TopBar
+        pageLabel={pageLabel}
+        tabs={tabs.openTabs}
+        activeIndex={tabs.activeTabIndex}
+        detailShown={detailShown}
+        onPage={() => { if (!tabs.showList) tabs.goToList() }}
+        onActivate={tabs.setActiveTabIndex}
+        onClose={tabs.closeTab}
+        onNewTask={(type) => { handleGoToList(); handleNewTask(type) }}
+        counts={counts}
+        allSessions={activeSessions}
+        openTabKeys={tabs.openTabKeys}
+        onOpenSession={openSession}
+      />
       {!detailShown && page}
 
       {tabs.openTabs.length > 0 && (
@@ -486,20 +501,9 @@ function App() {
           class="flex flex-col"
           aria-hidden={!detailShown}
           style={detailShown
-            ? { height: '100vh' }
+            ? { height: 'calc(100vh - var(--topbar-h))' }
             : { position: 'absolute', top: 0, left: 0, right: 0, height: '100vh', visibility: 'hidden', pointerEvents: 'none', zIndex: -1 }}
         >
-          <TabBar
-            tabs={tabs.openTabs}
-            activeIndex={tabs.activeTabIndex}
-            onActivate={tabs.setActiveTabIndex}
-            onClose={tabs.closeTab}
-            onBack={handleGoToList}
-            allSessions={activeSessions}
-            openTabKeys={tabs.openTabKeys}
-            onOpenSession={openSession}
-            onNewTask={(type) => { handleGoToList(); handleNewTask(type) }}
-          />
           <div class="flex-1 min-h-0 relative">
             {tabs.openTabs.map((session, i) => {
               const isActive = i === tabs.activeTabIndex
