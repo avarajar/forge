@@ -21,6 +21,17 @@ describe('lane', () => {
   })
 })
 
+describe('lane under an unmatched project filter', () => {
+  it('is empty while the counters stay the same', () => {
+    const spaces = [a, b, c, d]
+    const st = { 'api::a': e('waiting', 30), 'api::b': e('permission', 10), 'web::c': e('working', 5), 'web::d': e('exited', 20, 1) }
+    const before = stateCounts(spaces, st)
+    expect(laneSessions(spaces, st, 'nope')).toEqual([])
+    expect(stateCounts(spaces, st)).toEqual(before)
+    expect(before).toEqual({ need: 3, working: 1, idle: 0 })
+  })
+})
+
 describe('stateCounts', () => {
   it('counts need, working and idle', () => {
     const st = { 'api::a': e('waiting', 1), 'api::b': e('working', 1), 'web::c': e('exited', 1, 0) }
