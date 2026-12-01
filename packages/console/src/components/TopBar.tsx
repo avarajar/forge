@@ -133,7 +133,7 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
                 class="flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors duration-140 hover:bg-elev"
                 style={pill(on)}
                 onClick={() => onActivate(i)}
-                onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(i) } }}
+                onKeyDown={(e: KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(i) } }}
               >
                 <Dot size={7} live={state?.state === 'working'} color={state ? `var(${stateToken(state)})` : undefined} shape={state ? stateShape(state) : 'hollow'} />
                 <span class="truncate" style={{ maxWidth: '180px' }}>{sessionLabel(session)}</span>
