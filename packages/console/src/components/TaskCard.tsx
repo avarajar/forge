@@ -26,7 +26,7 @@ export const TypeTile: FunctionComponent<{ type: string; size?: number; radius?:
 
 export const LivePill: FunctionComponent = () => (
   <span class="inline-flex items-center shrink-0" style={{ gap: '5px', height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', background: soft('--green'), color: inkOf('--green'), fontSize: '11px', fontWeight: 600 }}>
-    <Dot size={5} color="var(--green)" live glow={false} />
+    <Dot size={5} color="var(--state-work)" live />
     live
   </span>
 )

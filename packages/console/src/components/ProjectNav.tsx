@@ -100,7 +100,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                   {g.account.charAt(0).toUpperCase()}
                 </span>
                 <span class="flex-1 truncate" style={{ fontSize: '12px', fontWeight: 600 }}>{g.account}</span>
-                {live && <Dot size={5} live glow={false} />}
+                {live && <Dot size={5} live />}
                 <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${g.items.length} projects · ${g.active} active tasks`}>{g.items.length}</span>
               </button>
 

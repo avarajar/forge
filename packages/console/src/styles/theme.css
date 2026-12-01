@@ -1,51 +1,58 @@
 :root,
 [data-theme="dark"] {
-  --bg: #141416;
-  --bg-2: #1c1c1f;
-  --card: #242427;
-  --card-2: #2d2d31;
-  --elev: rgba(255,255,255,.045);
-  --hair: rgba(255,255,255,.09);
-  --hair-2: rgba(255,255,255,.15);
-  --ink: #f5f5f7;
-  --ink-2: #a8a8b0;
-  --ink-3: #94949c;
-  --blue: #0a84ff;
-  --blue-2: #409cff;
+  --bg: #1B1A18;
+  --bg-2: #1F1E1B;
+  --card: #262522;
+  --card-2: #2D2C28;
+  --elev: rgba(232,228,218,.045);
+  --hair: rgba(232,228,218,.08);
+  --hair-2: rgba(232,228,218,.14);
+  --ink: #E8E4DA;
+  --ink-2: #ABA69B;
+  --ink-3: #7E796F;
+  --blue: var(--ink);
+  --blue-2: var(--ink-2);
   --green: #30d158;
   --orange: #ff9f0a;
   --red: #ff453a;
   --purple: #bf5af2;
   --teal: #40c8e0;
-  --glass: rgba(24,24,27,.70);
-  --shadow-s: 0 0 0 1px var(--ring), 0 1px 2px rgba(0,0,0,.35);
-  --shadow-m: 0 0 0 1px var(--ring), 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -6px rgba(0,0,0,.5);
-  --shadow-l: 0 0 0 1px rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.3), 0 28px 64px -12px rgba(0,0,0,.65);
-  --term: #0e0e10;
-  --sel: rgba(10,132,255,.20);
+  --glass: rgba(27,26,24,.78);
+  --shadow-s: 0 0 0 1px var(--ring);
+  --shadow-m: 0 0 0 1px var(--ring), 0 1px 2px rgba(0,0,0,.25);
+  --shadow-l: 0 0 0 1px var(--hair-2), 0 12px 32px -8px rgba(0,0,0,.5);
+  --term: #1F1E1B;
+  --sel: rgba(232,228,218,.14);
   --forge-harness-claude: #e08a68;
   --forge-harness-codex: #2fbf97;
   --forge-harness-pi: #6b9bff;
   --forge-harness-opencode: #e8b44a;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --font: 'Geist', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --state-work: #86B394;
+  --state-wait: #D9AC55;
+  --state-perm: #DC8A57;
+  --state-err: #E0705F;
+  --state-idle: var(--ink-4);
+  --run: #8F8A7F;
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
   --ease: cubic-bezier(.32,.72,0,1);
-  --ink-4: #66666e;                 /* disabled, empty metric value, idle ring; never body text */
-  --well: rgba(0,0,0,.22);          /* recessed tracks, inputs, meters */
-  --hair-soft: rgba(255,255,255,.055);
-  --ring: rgba(255,255,255,.07);    /* the 1px edge carried inside the shadows */
-  --lit: inset 0 1px 0 rgba(255,255,255,.045);
+  --ink-4: #55514A;                 /* disabled, empty metric value, idle ring; never body text */
+  --well: #151412;          /* recessed tracks, inputs, meters */
+  --hair-soft: rgba(232,228,218,.05);
+  --ring: rgba(232,228,218,.06);    /* the 1px edge carried inside the shadows */
+  --lit: none;
   --inset-s: inset 0 1px 2px rgba(0,0,0,.28);
   --shadow-card: var(--lit), var(--shadow-m);
-  --shadow-primary: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.25), 0 4px 12px -4px color-mix(in srgb, var(--blue) 60%, transparent);
-  --chrome-edge: 0 1px 0 var(--hair-soft), 0 6px 14px -12px rgba(0,0,0,.5);
-  --accent-top: #156fe0;            /* white 4.79 */
-  --accent-bot: #0a64d2;            /* white 5.58 */
-  --on-accent: #fff;
-  --blue-ink: #6cb4ff;
-  --focus: #4aa3ff;                 /* 5.88 on card */
-  --indigo: #7d7aff;
-  --indigo-ink: #a9a7ff;
+  --shadow-primary: 0 1px 2px rgba(0,0,0,.12);
+  --chrome-edge: 0 1px 0 var(--hair-soft);
+  --accent-top: var(--ink);            /* white 4.79 */
+  --accent-bot: var(--ink);            /* white 5.58 */
+  --on-accent: var(--bg);
+  --blue-ink: var(--ink);
+  --focus: rgba(232,228,218,.4);                 /* 5.88 on card */
+  --indigo: var(--ink-2);
+  --indigo-ink: var(--ink-2);
   --green-ink: var(--green);
   --orange-ink: var(--orange);
   --red-ink: #ff7b73;
@@ -74,49 +81,49 @@
 }
 
 [data-theme="light"] {
-  --bg: #ededf0;
-  --bg-2: #f7f7f9;
-  --card: #ffffff;
-  --card-2: #f9f9fb;
-  --elev: rgba(0,0,0,.04);
-  --hair: rgba(0,0,0,.08);
-  --hair-2: rgba(0,0,0,.15);
-  --ink: #1d1d1f;
-  --ink-2: #55555b;
-  --ink-3: #636369;
-  --blue: #007aff;
-  --blue-2: #0a6cff;
+  --bg: #F4F2EC;
+  --bg-2: #EFECE5;
+  --card: #FBFAF6;
+  --card-2: #F6F4EE;
+  --elev: rgba(38,37,33,.04);
+  --hair: rgba(38,37,33,.09);
+  --hair-2: rgba(38,37,33,.16);
+  --ink: #262521;
+  --ink-2: #5F5B53;
+  --ink-3: #8A857B;
+  --blue: var(--ink);
+  --blue-2: var(--ink-2);
   --green: #28a745;
   --orange: #e08600;
   --red: #e0352b;
   --purple: #8944ab;
   --teal: #0d9bb5;
-  --glass: rgba(247,247,249,.76);
-  --shadow-s: 0 0 0 1px var(--ring), 0 1px 2px rgba(0,0,0,.05);
-  --shadow-m: 0 0 0 1px var(--ring), 0 1px 2px rgba(0,0,0,.04), 0 8px 22px -8px rgba(20,20,40,.14);
-  --shadow-l: 0 0 0 1px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.05), 0 28px 60px -12px rgba(20,20,40,.22);
-  --term: #1c1c1e;
-  --sel: rgba(0,122,255,.14);
+  --glass: rgba(244,242,236,.8);
+  --shadow-s: 0 0 0 1px var(--ring);
+  --shadow-m: 0 0 0 1px var(--ring), 0 1px 2px rgba(38,37,33,.05);
+  --shadow-l: 0 0 0 1px var(--hair-2), 0 12px 32px -8px rgba(38,37,33,.2);
+  --term: #FAF9F4;
+  --sel: rgba(38,37,33,.12);
   --forge-harness-claude: #c9633f;
   --forge-harness-codex: #0f8f6f;
   --forge-harness-pi: #2f6fe0;
   --forge-harness-opencode: #c98a12;
-  --ink-4: #a3a3a8;
-  --well: rgba(0,0,0,.045);
-  --hair-soft: rgba(0,0,0,.06);
-  --ring: rgba(0,0,0,.065);
-  --lit: inset 0 1px 0 rgba(255,255,255,.9);
+  --ink-4: #B9B3A7;
+  --well: #E9E6DE;
+  --hair-soft: rgba(38,37,33,.06);
+  --ring: rgba(38,37,33,.07);
+  --lit: none;
   --inset-s: inset 0 1px 1.5px rgba(0,0,0,.06);
   --shadow-card: var(--lit), var(--shadow-m);
-  --shadow-primary: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.18), 0 4px 12px -4px color-mix(in srgb, var(--blue) 50%, transparent);
-  --chrome-edge: 0 1px 0 var(--hair), 0 6px 14px -12px rgba(0,0,0,.18);
-  --accent-top: #1468e0;            /* white 5.14 */
-  --accent-bot: #0055c0;            /* white 6.86 */
-  --on-accent: #fff;
-  --blue-ink: #0058c2;              /* 5.66 */
-  --focus: #0062cc;                 /* 4.97 on bg */
-  --indigo: #5856d6;
-  --indigo-ink: #4644c0;
+  --shadow-primary: 0 1px 2px rgba(0,0,0,.12);
+  --chrome-edge: 0 1px 0 var(--hair);
+  --accent-top: var(--ink);            /* white 5.14 */
+  --accent-bot: var(--ink);            /* white 6.86 */
+  --on-accent: var(--bg);
+  --blue-ink: var(--ink);              /* 5.66 */
+  --focus: rgba(38,37,33,.4);                 /* 4.97 on bg */
+  --indigo: var(--ink-2);
+  --indigo-ink: var(--ink-2);
   --green-ink: #16702e;
   --orange-ink: #9a5200;
   --red-ink: #b8231a;
@@ -133,6 +140,12 @@
   --sheen: rgba(255,255,255,.65);
   --term-ink: #e3e3e8;
   --term-chrome: #8a8a92;           /* 4.97 on light --term #1c1c1e */
+  --state-work: #4F7D5E;
+  --state-wait: #A8771F;
+  --state-perm: #B35F2E;
+  --state-err: #A8352B;
+  --state-idle: var(--ink-4);
+  --run: #7C776D;
   color-scheme: light;
 }
 
@@ -150,8 +163,8 @@ body {
 
 input, textarea, select, button { font-family: inherit; letter-spacing: inherit; }
 input::placeholder, textarea::placeholder { color: var(--ink-3); }
-a { color: var(--blue); text-decoration: none; }
-a:hover { color: var(--blue-2); }
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 2px; transition: color .15s var(--ease), text-decoration-color .15s var(--ease); }
+a:hover { text-decoration-color: currentColor; }
 ::selection { background: var(--sel); }
 
 .mono, code, pre, kbd {
@@ -212,11 +225,6 @@ select.field { padding-right: 28px; }
 /* task detail metric strip: one card, inset vertical dividers */
 .metric-strip > * { position: relative; }
 .metric-strip > * + *::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--hair-soft); }
-
-/* state dot shapes */
-.dot-ring { background: transparent !important; box-shadow: inset 0 0 0 2px currentColor !important; }
-.dot-diamond { border-radius: 1.5px !important; transform: rotate(45deg) scale(.85); }
-.dot-hollow { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor !important; }
 
 @keyframes riseIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 @keyframes slideIn { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }

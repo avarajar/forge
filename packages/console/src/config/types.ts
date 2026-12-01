@@ -44,19 +44,20 @@ export interface TypeStyle {
   fill: string
 }
 
-const typeStyle = (label: string, glyph: string, token: string): TypeStyle =>
-  ({ label, glyph, token, ink: inkOf(token), fill: soft(token) })
+// every type renders in neutral ink; the label word carries the type
+const typeStyle = (label: string, glyph: string): TypeStyle =>
+  ({ label, glyph, token: '--ink-2', ink: inkOf('--ink-2'), fill: soft('--ink-2') })
 
 export const TYPE_STYLES: Record<string, TypeStyle> = {
-  task: typeStyle('Dev', 'D', '--orange'),
-  review: typeStyle('Review', 'R', '--indigo'),
-  loop: typeStyle('Loop', 'L', '--purple'),
-  general: typeStyle('General', 'G', '--green'),
+  task: typeStyle('Dev', 'D'),
+  review: typeStyle('Review', 'R'),
+  loop: typeStyle('Loop', 'L'),
+  general: typeStyle('General', 'G'),
 }
 
 const OTHER_TYPES: Record<string, TypeStyle> = {
-  create: typeStyle('Create', 'C', '--teal'),
-  login: typeStyle('Login', 'A', '--ink-2'),
+  create: typeStyle('Create', 'C'),
+  login: typeStyle('Login', 'A'),
 }
 
 export const getTypeStyle = (type: string): TypeStyle =>
@@ -80,18 +81,18 @@ export const sessionTypeOf = (key: QuickType): CWSession['type'] => QUICK_TYPES.
 
 /* ── Session states ── */
 
-export type DotShape = 'solid' | 'ring' | 'diamond' | 'hollow'
+export type DotShape = 'solid' | 'ring' | 'diamond' | 'cross' | 'hollow'
 
 export interface StateStyle { label: string; token: string; attention: boolean; shape: DotShape }
 
 // what a live terminal is doing; attention states are the ones that notify
 export const STATE_STYLES: Record<SessionState, StateStyle> = {
-  working: { label: 'Working', token: '--green', attention: false, shape: 'solid' },
-  waiting: { label: 'Waiting for you', token: '--orange', attention: true, shape: 'ring' },
-  permission: { label: 'Needs approval', token: '--red', attention: true, shape: 'diamond' },
-  error: { label: 'Stopped on an error', token: '--red', attention: true, shape: 'diamond' },
-  exited: { label: 'Exited', token: '--ink-3', attention: false, shape: 'hollow' },
-  idle: { label: 'Idle', token: '--ink-3', attention: false, shape: 'hollow' },
+  working: { label: 'Working', token: '--state-work', attention: false, shape: 'solid' },
+  waiting: { label: 'Waiting for you', token: '--state-wait', attention: true, shape: 'ring' },
+  permission: { label: 'Needs approval', token: '--state-perm', attention: true, shape: 'diamond' },
+  error: { label: 'Stopped on an error', token: '--state-err', attention: true, shape: 'cross' },
+  exited: { label: 'Exited', token: '--state-idle', attention: false, shape: 'hollow' },
+  idle: { label: 'Idle', token: '--state-idle', attention: false, shape: 'hollow' },
 }
 
 // a crash is worth a look, a clean exit is not
@@ -102,11 +103,11 @@ export const stateLabel = (entry: SessionStateEntry): string =>
   entry.state === 'exited' && entry.exitCode ? `Exited with code ${entry.exitCode}` : STATE_STYLES[entry.state].label
 
 export const stateToken = (entry: SessionStateEntry): string =>
-  entry.state === 'exited' && entry.exitCode ? '--red' : STATE_STYLES[entry.state].token
+  entry.state === 'exited' && entry.exitCode ? '--state-err' : STATE_STYLES[entry.state].token
 
 // the dot's shape, so state does not rest on hue alone; a crash reads like an error
 export const stateShape = (entry: SessionStateEntry): DotShape =>
-  entry.state === 'exited' && entry.exitCode ? 'diamond' : STATE_STYLES[entry.state].shape
+  entry.state === 'exited' && entry.exitCode ? 'cross' : STATE_STYLES[entry.state].shape
 
 /* ── Shared helpers ── */
 
