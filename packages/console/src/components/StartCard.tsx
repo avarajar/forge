@@ -1,5 +1,5 @@
 import { type FunctionComponent } from 'preact'
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { ActionButton, Tabs, showToast } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
 import { QUICK_TYPES, findCell, quickLabel, soft, getHarnessStyle, resolveHarness, type QuickType } from '../config/types.js'
@@ -8,6 +8,8 @@ import { startInput, typeOverride, setStartInput, startProject, startAccount } f
 import { harnesses, missingTicketToken } from '../hooks/useHarnesses.js'
 import { harnessUnavailableReason } from './HarnessPicker.js'
 import { Combobox, projectOptions } from './Combobox.js'
+import { FIELD_MIC_PAD, FieldVoice } from './VoiceButton.js'
+import { appendText } from '../config/voice.js'
 
 export type ProjectMap = Record<string, { path: string; account: string; harness?: string }>
 
@@ -60,6 +62,7 @@ const Picker: FunctionComponent<{ label: string; value: string; onChange: (v: st
 
 export const StartCard: FunctionComponent<StartCardProps> = ({ projects, accounts, onStarted, onOpenDrawer }) => {
   const [starting, setStarting] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
   const response = harnesses.value
   const doctor = response?.available ? response.doctor : null
   const type = effectiveType(startInput.value, typeOverride.value)
@@ -121,15 +124,25 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
       aria-label="Start a task"
     >
       <div class="flex items-center flex-wrap" style={{ gap: '9px' }}>
-        <input
-          class="field min-w-0"
-          style={{ flex: '1 1 300px', height: '40px', padding: '0 13px', borderRadius: 'var(--r-md)', fontSize: '14.5px' }}
-          placeholder={isGeneral ? 'A general session needs no name — pick the account below' : 'Paste a Linear ticket, a PR link, or type a task name'}
-          aria-label="Task name, ticket or pull request"
-          value={startInput.value}
-          onInput={(e) => setStartInput((e.target as HTMLInputElement).value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') void start() }}
-        />
+        <div class="relative min-w-0" style={{ flex: '1 1 300px' }}>
+          <input
+            ref={inputRef}
+            class="field w-full"
+            style={{ height: '40px', padding: `0 ${FIELD_MIC_PAD} 0 13px`, borderRadius: 'var(--r-md)', fontSize: '14.5px' }}
+            placeholder={isGeneral ? 'A general session needs no name — pick the account below' : 'Paste a Linear ticket, a PR link, or type a task name'}
+            aria-label="Task name, ticket or pull request"
+            value={startInput.value}
+            onInput={(e) => setStartInput((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void start() }}
+          />
+          {!isGeneral && (
+            <FieldVoice
+              target="the task"
+              disabled={starting}
+              onText={(text) => { setStartInput(appendText(startInput.value, text)); inputRef.current?.focus() }}
+            />
+          )}
+        </div>
         <TypeSegmented />
         <ActionButton size="lg" label={isGeneral ? 'Launch' : 'Start'} loading={starting} disabled={disabled} onClick={start} />
       </div>

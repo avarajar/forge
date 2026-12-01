@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Dictation before a session exists: a microphone in the start card's task field and in New Task (the description, or a loop's prompt). Right ⌥ works there too, and an open dialog takes it from everything behind it.
+
 ## 0.1.39 (2026-12-01)
 
 ### Added
