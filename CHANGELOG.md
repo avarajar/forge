@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Add a plugin is one search box: paste a GitHub link, `owner/repo`, `name@list` or a README's `/plugin install …` or `/plugin marketplace add …` command, or type a name, and Forge shows the plugins it finds, in your accounts' plugin lists first and then on GitHub (read with `gh`, so private repositories work too), each with the repository it comes from and Install. The marketplace picker and the Add a marketplace field are gone: Install adds the plugin's list to the account when it lacks it.
+
 ## 0.1.41 (2026-12-01)
 
 ### Added

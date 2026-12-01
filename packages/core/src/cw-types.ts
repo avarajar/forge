@@ -220,6 +220,25 @@ export interface MarketplaceEntry {
   plugins: MarketplacePlugin[]
 }
 
+// a plugin the search found: listed by a catalog this machine knows, or read from GitHub
+export interface FoundPlugin {
+  id: string
+  name: string
+  description: string
+  category?: string
+  marketplace: string
+  // what `claude plugin marketplace add` takes to reach it: owner/repo, a URL or a path
+  source: string
+  known: boolean
+}
+
+export interface PluginSearch {
+  query: 'all' | 'id' | 'repo' | 'source' | 'name'
+  repo?: string
+  plugins: FoundPlugin[]
+  note?: string
+}
+
 export type ChecksSummary = 'passing' | 'failing' | 'pending' | 'none'
 
 export type PullRequestInfo =
