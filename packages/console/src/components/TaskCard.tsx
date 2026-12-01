@@ -10,7 +10,8 @@ import { formatWait, rowVerb } from '../config/lane.js'
 import { rowStatus } from '../config/review.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { useTaskReview } from '../hooks/useTaskReview.js'
-import { Key, useNow } from './Lane.js'
+import { Key } from './Key.js'
+import { useNow } from '../hooks/useNow.js'
 import { MemoryPill } from './MemoryPill.js'
 
 /* ── Small pieces ── */

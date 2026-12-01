@@ -8,7 +8,8 @@ import { TaskRow, DoneRow } from '../components/TaskCard.js'
 import { ProjectBanner } from '../components/ProjectBanner.js'
 import { StartCard, type ProjectMap } from '../components/StartCard.js'
 import { ModuleBanners } from '../components/ModuleBanners.js'
-import { Key, Lane } from '../components/Lane.js'
+import { Lane } from '../components/Lane.js'
+import { Key } from '../components/Key.js'
 import { stackParts, useProjectStack } from '../hooks/useProjectStack.js'
 
 interface TaskListProps {

@@ -97,7 +97,7 @@ export const ClaudeTools: FunctionComponent<{
       <div class="flex flex-col" style={{ gap: '6px' }} aria-busy="true">
         <span style={labelStyle}>Claude Code will load</span>
         <span class="flex items-center" style={{ gap: '7px', fontSize: '12px', color: 'var(--ink-3)' }}>
-          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ink-3)', animation: 'breathe 1.2s var(--ease) infinite' }} />
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ink-3)' }} />
           Reading MCPs and claude.ai connectors…
         </span>
       </div>
