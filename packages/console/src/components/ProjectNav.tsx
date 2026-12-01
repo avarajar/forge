@@ -97,7 +97,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                   {g.account.charAt(0).toUpperCase()}
                 </span>
                 <span class="flex-1 truncate" style={{ fontSize: '12px', fontWeight: 600 }}>{g.account}</span>
-                {live && <Dot size={5} live color="var(--state-work)" />}
+                {live && <Dot size={5} color="var(--state-work)" />}
                 <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${g.items.length} projects · ${g.active} active tasks`}>{g.items.length}</span>
               </button>
 
@@ -117,7 +117,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                         }}
                         onClick={() => onSelect(p.name)}
                       >
-                        <Dot size={6} live={p.live > 0} color={p.live > 0 ? 'var(--state-work)' : undefined} shape={p.live > 0 ? 'solid' : 'hollow'} />
+                        <Dot size={6} color={p.live > 0 ? 'var(--state-work)' : undefined} shape={p.live > 0 ? 'solid' : 'hollow'} />
                         <span class="flex-1 truncate" style={{ fontWeight: on ? 600 : 450, opacity: p.count > 0 || p.live > 0 || on ? 1 : 0.62 }}>{p.name}</span>
                         {(p.count > 0 || p.live > 0) && (
                           <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${p.live} live · ${p.count} active`}>

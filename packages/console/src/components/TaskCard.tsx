@@ -54,13 +54,13 @@ const plainStatus = (s: CWSession): string =>
   s.type === 'loop' ? (s.loop_interval ? `every ${s.loop_interval}` : 'self-paced')
   : `${s.opens} session${s.opens === 1 ? '' : 's'}`
 
-// the state label and how long it has held; a session without a terminal is not running
+// the state label and how long it has held; a session without a terminal is idle
 const StateCell: FunctionComponent<{ sessionKeyed: string; tone: string | null }> = ({ sessionKeyed, tone }) => {
   const current = useNow()
   const entry = sessionStates.value[sessionKeyed]
   return (
     <span class="task-state truncate" style={{ fontSize: '12px', color: tone ? `var(${tone})` : 'var(--ink-3)' }}>
-      {entry ? <>{stateLabel(entry)} <span class="mono num">{formatWait(current - entry.since)}</span></> : 'Not running'}
+      {entry ? <>{stateLabel(entry)} <span class="mono num">{formatWait(current - entry.since)}</span></> : 'Idle'}
     </span>
   )
 }
@@ -128,7 +128,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
         <span class="truncate">{sessionLabel(session)}</span>
         <span class="flex items-center min-w-0 shrink-0" style={{ maxWidth: '50%', gap: '8px', marginLeft: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>
           {projectNote && <span class="truncate">{projectNote}</span>}
-          <MemoryPill project={projectOf(session)} quiet />
+          <MemoryPill project={projectOf(session)} />
           {notes.length > 0 && <span class="truncate">{notes.join(' · ')}</span>}
         </span>
       </div>

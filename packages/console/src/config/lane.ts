@@ -28,8 +28,8 @@ export function stateCounts(spaces: CWSession[], states: States): { need: number
 
 // the one action a row offers, by what the session is doing
 export function rowVerb(entry: SessionStateEntry | undefined, review?: TaskReviewState | null): { label: string; key?: string } {
-  if (entry?.state === 'permission') return { label: 'Approve', key: '1' }
-  if (entry?.state === 'waiting') return { label: 'Reply', key: 'R' }
+  if (entry?.state === 'permission') return { label: 'Open' }
+  if (entry?.state === 'waiting') return { label: 'Reply' }
   if (entry && (entry.state === 'error' || entry.state === 'working' || (entry.state === 'exited' && (entry.exitCode ?? 0) !== 0))) {
     return { label: 'Open' }
   }

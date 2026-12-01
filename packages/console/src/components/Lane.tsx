@@ -14,7 +14,7 @@ import { Key } from './Key.js'
 const BODY: Partial<Record<SessionStateEntry['state'], string>> = {
   permission: 'Wants approval',
   waiting: 'Waiting for your reply',
-  error: 'Exited with an error',
+  error: 'Open it to see what failed',
 }
 
 const LaneButton: FunctionComponent<{ label: string; keycap?: string; solid?: boolean; onClick: () => void }> = ({ label, keycap, solid, onClick }) => (
@@ -60,7 +60,7 @@ const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry;
       </div>
       <h3 style={{ font: '400 18px/1.25 var(--serif)', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h3>
       <div class="truncate" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{where}</div>
-      <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-2)' }}>{BODY[entry.state] ?? stateLabel(entry)}</p>
+      <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-2)' }}>{BODY[entry.state] ?? 'Open it to see what happened'}</p>
       <div class="flex flex-wrap" style={{ gap: '8px', opacity: selected ? 1 : 0.72 }}>
         {entry.state === 'permission' && <LaneButton label="Open" keycap="↵" solid onClick={onOpen} />}
         {entry.state === 'waiting' && <LaneButton label="Reply" keycap="R" onClick={onOpen} />}

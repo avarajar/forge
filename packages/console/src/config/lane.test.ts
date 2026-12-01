@@ -45,8 +45,8 @@ describe('stateCounts', () => {
 
 describe('rowVerb', () => {
   it('follows the state', () => {
-    expect(rowVerb(e('permission', 0))).toEqual({ label: 'Approve', key: '1' })
-    expect(rowVerb(e('waiting', 0))).toEqual({ label: 'Reply', key: 'R' })
+    expect(rowVerb(e('permission', 0))).toEqual({ label: 'Open' })
+    expect(rowVerb(e('waiting', 0))).toEqual({ label: 'Reply' })
     expect(rowVerb(e('error', 0))).toEqual({ label: 'Open' })
     expect(rowVerb(e('exited', 0, 2))).toEqual({ label: 'Open' })
     expect(rowVerb(e('working', 0))).toEqual({ label: 'Open' })

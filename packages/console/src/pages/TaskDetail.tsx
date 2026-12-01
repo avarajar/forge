@@ -224,7 +224,8 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
 
   const entry = sessionStates.value[key]
   const ticket = ticketLink(session)
-  const where = [harnessLabel(session), session.account].filter(Boolean).join(' · ')
+  const model = session.provider && session.provider !== 'native' ? null : session.model
+  const where = [harnessLabel(session), model, session.account].filter(Boolean).join(' · ')
   const pr = state?.pr.status === 'found' ? `PR #${state.pr.number}` : null
   const diff = state?.diff && state.diff.files > 0 ? state.diff : null
   const tokens = metrics?.tokens != null ? tokenParts(metrics.tokens) : null
