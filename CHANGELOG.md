@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.39 (2026-12-01)
+
 ### Added
 
 - Dictation from the keyboard: in the open session, hold right ⌥ to talk and release to paste, or tap it to start and tap again to stop. Pressed with another key (⌥2 for @) it stays a modifier.
