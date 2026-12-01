@@ -11,13 +11,27 @@ type Phase = 'idle' | 'opening' | 'recording' | 'transcribing'
 // right Option held this long starts push-to-talk; a shorter tap keeps the microphone open
 const HOLD_MS = 200
 
-// the terminal bar is dark in both themes
-const chrome = 'var(--term-chrome)'
+// the terminal bar is dark in both themes; a form field follows the theme
+const INK = { terminal: 'var(--term-chrome)', field: 'var(--ink-3)' }
 const RED = '#ff453a'
 
 const formatMb = (bytes: number) => `${Math.round(bytes / 1048576)} MB`
 
-export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; disabled?: boolean; active?: boolean }> = ({ onText, disabled, active }) => {
+interface VoiceButtonProps {
+  onText: (text: string) => void
+  disabled?: boolean
+  // whether right Option dictates here; only one shown button should be active
+  active?: boolean
+  // what the text goes into, for the tooltip
+  target?: string
+  tone?: keyof typeof INK
+}
+
+export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disabled, active = true, target = 'the terminal', tone = 'terminal' }) => {
+  const chrome = INK[tone]
+  // a form field keeps the language picked in a terminal bar
+  const picker = tone === 'terminal'
+  const button = useRef<HTMLButtonElement>(null)
   const [phase, setPhaseState] = useState<Phase>('idle')
   const [seconds, setSeconds] = useState(0)
   const [setupOpen, setSetupOpen] = useState(false)
@@ -107,7 +121,7 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
     const release = () => { clearTimeout(timer); down = false }
     const onDown = (e: KeyboardEvent) => {
       if (e.code !== 'AltRight') { if (down) { chord = true; clearTimeout(timer) } return }
-      if (e.repeat || down || document.querySelector('[aria-modal="true"]')) return
+      if (e.repeat || down || behindModal(button.current)) return
       down = true; chord = false; holding = false
       wasOn = phaseRef.current === 'opening' || phaseRef.current === 'recording'
       if (phaseRef.current === 'idle') timer = setTimeout(() => { holding = true; void startRef.current() }, HOLD_MS)
@@ -133,13 +147,13 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
   const title = recording ? 'Stop and paste the text (release or tap right ⌥; Esc cancels)'
     : phase === 'opening' ? 'Opening the microphone…'
     : phase === 'transcribing' ? 'Transcribing on this machine…'
-    : status?.ready ? 'Dictate into the terminal: hold right ⌥ to talk, or tap it to start and stop (transcribed locally with Whisper)'
+    : status?.ready ? `Dictate into ${target}: hold right ⌥ to talk, or tap it to start and stop (transcribed locally with Whisper)`
     : 'Set up voice input'
 
   return (
     <span class="flex items-center" style={{ gap: '4px' }}>
       {recording && <span class="mono" style={{ fontSize: '11px', color: RED }}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>}
-      <select
+      {picker && <select
         class="mono cursor-pointer"
         aria-label="Dictation language"
         title="Dictation language"
@@ -148,8 +162,9 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
         style={{ fontSize: '11px', color: chrome, background: 'transparent', border: 0, outline: 'none' }}
       >
         {VOICE_LANGUAGES.map(code => <option key={code} value={code}>{languageLabel(code)}</option>)}
-      </select>
+      </select>}
       <button
+        ref={button}
         type="button"
         class="grid place-items-center cursor-pointer transition-colors duration-180"
         aria-label={title}
@@ -171,6 +186,22 @@ export const VoiceButton: FunctionComponent<{ onText: (text: string) => void; di
     </span>
   )
 }
+
+// the dialog on top takes the shortcut from everything outside it
+const behindModal = (el: HTMLElement | null) => {
+  const modal = [...document.querySelectorAll('[aria-modal="true"]')].pop()
+  return !!modal && !modal.contains(el)
+}
+
+// right padding a field gives its microphone
+export const FIELD_MIC_PAD = '40px'
+
+// a microphone pinned inside a text field's right edge; the field needs FIELD_MIC_PAD
+export const FieldVoice: FunctionComponent<{ target: string; onText: (text: string) => void; disabled?: boolean; bottom?: boolean }> = ({ bottom, ...props }) => (
+  <span class="absolute flex items-center" style={bottom ? { right: '9px', bottom: '9px' } : { right: '9px', top: 0, bottom: 0 }}>
+    <VoiceButton tone="field" {...props} />
+  </span>
+)
 
 const VoiceSetup: FunctionComponent<{ onClose: () => void }> = ({ onClose }) => {
   const status = voiceStatus.value

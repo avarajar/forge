@@ -69,3 +69,6 @@ export async function transcribe(recording: Blob): Promise<string> {
   const res = await fetch(`/api/voice/transcribe?language=${encodeURIComponent(voiceLanguage.value)}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: await toWav(recording) })
   return (await readJson<{ text: string }>(res)).text
 }
+
+// dictated text joins what is already typed with one space
+export const appendText = (current: string, text: string) => current.trim() ? `${current.trimEnd()} ${text}` : text

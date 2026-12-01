@@ -12,6 +12,8 @@ import { InferenceLine, TypeSegmented, type ProjectMap } from '../components/Sta
 import { Field, labelStyle } from '../components/Field.js'
 import { Combobox, projectOptions } from '../components/Combobox.js'
 import { useAutoFocus } from '../hooks/useAutoFocus.js'
+import { FIELD_MIC_PAD, FieldVoice } from '../components/VoiceButton.js'
+import { appendText } from '../config/voice.js'
 
 interface NewTaskProps {
   projects: ProjectMap
@@ -201,20 +203,26 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
       {!isGeneral && (
         <div class="flex flex-col" style={{ gap: '5px' }}>
           <Field label={NAME_LABEL[type]}>
-            <input
-              class="field"
-              style={{ ...fieldStyle, fontSize: '14px' }}
-              placeholder={NAME_HINT[type]}
-              value={task}
-              ref={nameRef}
-              onInput={(e) => {
-                const value = (e.target as HTMLInputElement).value
-                // a loop prompt is free text, so typing it keeps the loop pick
-                if (isLoop) startInput.value = value
-                else setStartInput(value)
-              }}
-              onKeyDown={(e) => { if (e.key === 'Enter') void handleStart() }}
-            />
+            <div class="relative">
+              <input
+                class="field w-full"
+                style={{ ...fieldStyle, fontSize: '14px', paddingRight: isLoop ? FIELD_MIC_PAD : undefined }}
+                placeholder={NAME_HINT[type]}
+                value={task}
+                ref={nameRef}
+                onInput={(e) => {
+                  const value = (e.target as HTMLInputElement).value
+                  // a loop prompt is free text, so typing it keeps the loop pick
+                  if (isLoop) startInput.value = value
+                  else setStartInput(value)
+                }}
+                onKeyDown={(e) => { if (e.key === 'Enter') void handleStart() }}
+              />
+              {/* a loop has no description, so its prompt takes the dictation */}
+              {isLoop && (
+                <FieldVoice target="the prompt" onText={(text) => { startInput.value = appendText(startInput.value, text) }} />
+              )}
+            </div>
           </Field>
           {!isLoop && <InferenceLine ctx={{ type, project, account: selectedAccount, harness }} size="sm" />}
         </div>
@@ -254,14 +262,17 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
 
       {(type === 'dev' || isReview) && (
         <Field label="Description (optional)">
-          <textarea
-            class="field"
-            rows={3}
-            style={fieldStyle}
-            placeholder="Context the agent reads first…"
-            value={description}
-            onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
-          />
+          <div class="relative">
+            <textarea
+              class="field w-full"
+              rows={3}
+              style={{ ...fieldStyle, paddingRight: FIELD_MIC_PAD }}
+              placeholder="Context the agent reads first…"
+              value={description}
+              onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
+            />
+            <FieldVoice bottom target="the description" onText={(text) => setDescription(d => appendText(d, text))} />
+          </div>
         </Field>
       )}
 
