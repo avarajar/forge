@@ -8,6 +8,7 @@ import { PluginBrowser, PluginRailGroup, PluginPane, PluginSkillView, ProposeSki
 import { MenuButton } from '../components/PageHeader.js'
 import { PaneHeader } from '../components/PaneHeader.js'
 import { Field, labelStyle } from '../components/Field.js'
+import { VoiceTextarea } from '../components/VoiceButton.js'
 
 interface SkillsProps {
   accounts: string[]
@@ -401,7 +402,7 @@ const SkillCreate: FunctionComponent<{
             <input class="field" value={name} placeholder="my-skill" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
           </Field>
           <Field label="Description">
-            <textarea class="field" rows={3} value={description} placeholder="What does this skill do?" onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)} />
+            <VoiceTextarea rows={3} placeholder="What does this skill do?" target="the description" value={description} onValue={setDescription} />
           </Field>
           <div class="flex flex-wrap" style={{ gap: '8px' }}>
             <ActionButton label={creating ? 'Creating…' : 'Create'} variant="primary" loading={creating} disabled={!name.trim() || !targetReady(target)} onClick={create} />
