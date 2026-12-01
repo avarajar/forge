@@ -2,26 +2,17 @@ import { type ComponentChildren, type FunctionComponent } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { ActionButton, Badge, Modal, ToggleSwitch, showToast } from '@forge-dev/ui'
 import type { KiokuLab, KiokuMismatch, KiokuRelease, KiokuUpdate } from '@forge-dev/core'
-import { copyText, errorText, postJson } from '../config/api.js'
+import { errorText, postJson } from '../config/api.js'
 import { pageCard as card, pageNote as note, shortAgo, soft } from '../config/types.js'
 import { kiokuLabs, kiokuReleases, loadKioku, loadKiokuVersions, loadReleases } from '../hooks/useKioku.js'
 import { pluginPath, runPluginCommand } from '../hooks/usePlugins.js'
 import { RunCommand } from './RunCommand.js'
+import { Command } from './Command.js'
 
 const heading = { fontSize: '11px', fontWeight: 600, letterSpacing: '.02em', color: 'var(--ink-3)' }
 const row = { gap: '10px', padding: '9px 16px', borderTop: '1px solid var(--hair)', fontSize: '12.5px' }
 const small = { fontSize: '11.5px', color: 'var(--ink-3)' }
 const STATUS_TOKEN: Record<string, string> = { updated: '--green', current: '--ink-3' }
-
-// the exact command an action runs, to copy into a terminal
-const Command: FunctionComponent<{ text: string }> = ({ text }) => (
-  <div class="flex items-center min-w-0" style={{ gap: '6px' }}>
-    <code class="truncate" title={text} style={{ fontSize: '11px', color: 'var(--ink-2)', padding: '2px 6px', borderRadius: '6px', background: 'var(--elev)' }}>{text}</code>
-    <button type="button" aria-label="Copy command" title="Copy command" class="grid place-items-center shrink-0 cursor-pointer hover:text-ink" style={{ padding: '2px', color: 'var(--ink-3)', background: 'none', border: 0 }} onClick={() => copyText(text, 'Command')}>
-      <span class="i-lucide-copy" style={{ width: '12px', height: '12px' }} />
-    </button>
-  </div>
-)
 
 // a card of the versions row: a heading with a value beside it, rows, and the command that read them
 const Card: FunctionComponent<{ title: string; aside: ComponentChildren; command: string; children: ComponentChildren }> = ({ title, aside, command, children }) => (

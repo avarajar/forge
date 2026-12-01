@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Voice input for every harness: a microphone in a session's terminal bar records, transcribes on this machine with Whisper (`whisper-cli` from `brew install whisper-cpp`, multilingual `small` model downloaded from the button) and pastes the text into the terminal without pressing Enter. The language is automatic or pinned next to the button; Esc cancels a recording. The audio never leaves the machine, and Forge.app asks macOS for the microphone.
+
 ## 0.1.37 (2026-11-24)
 
 ### Fixed
