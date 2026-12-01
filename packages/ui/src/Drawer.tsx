@@ -21,7 +21,7 @@ export const Drawer: FunctionComponent<DrawerProps> = ({ title, onClose, childre
   return createPortal(
     <div
       class="fixed inset-0 z-50 flex justify-end"
-      style={{ background: 'var(--scrim)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
+      style={{ background: 'var(--scrim)' }}
       onClick={onClose}
     >
       <aside
@@ -29,15 +29,15 @@ export const Drawer: FunctionComponent<DrawerProps> = ({ title, onClose, childre
         aria-modal="true"
         aria-label={title}
         class="flex flex-col h-full overflow-auto"
-        style={{ width: 'min(492px, 100%)', background: 'var(--bg-2)', boxShadow: 'var(--shadow-l)', animation: 'slideIn .3s var(--ease) both' }}
+        style={{ width: 'min(440px, 100%)', background: 'var(--bg-2)', boxShadow: 'var(--shadow-l)', animation: 'slideIn .3s var(--ease) both' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div class="glass flex items-center sticky top-0 z-1" style={{ gap: '10px', padding: '14px 18px', boxShadow: 'var(--chrome-edge)' }}>
-          <h2 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</h2>
+        <div class="glass flex items-center sticky top-0 z-1" style={{ gap: '10px', padding: '16px 20px', boxShadow: 'var(--chrome-edge)' }}>
+          <h2 style={{ font: '400 22px/1.2 var(--serif)', letterSpacing: '-0.01em' }}>{title}</h2>
           <span class="flex-1" />
           <CloseButton onClick={onClose} />
         </div>
-        <div class="flex flex-col" style={{ padding: '16px 18px 24px', gap: '14px' }}>
+        <div class="flex flex-col" style={{ padding: '18px 20px 24px', gap: '14px' }}>
           {children}
         </div>
       </aside>

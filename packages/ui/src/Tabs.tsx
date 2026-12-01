@@ -46,7 +46,7 @@ export const Tabs: FunctionComponent<TabsProps> = ({ tabs, active, onChange, fil
               border: 0,
               borderRadius: 'var(--r-sm)',
               fontSize: xs ? '11px' : sm ? '12px' : '12.5px',
-              fontWeight: 600,
+              fontWeight: 500,
               background: on ? 'var(--seg-on, var(--card))' : 'transparent',
               color: on ? 'var(--ink)' : 'var(--ink-2)',
               boxShadow: on ? 'var(--lit), var(--shadow-s)' : 'none',

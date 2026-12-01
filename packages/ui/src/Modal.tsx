@@ -39,7 +39,7 @@ export const Modal: FunctionComponent<ModalProps> = ({
   return createPortal(
     <div
       class="fixed inset-0 z-[55] flex items-start justify-center overflow-auto"
-      style={{ background: 'var(--scrim)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', padding: '56px 16px 16px' }}
+      style={{ background: 'var(--scrim)', padding: '56px 16px 16px' }}
       onClick={onClose}
     >
       <div
@@ -48,20 +48,20 @@ export const Modal: FunctionComponent<ModalProps> = ({
         aria-label={title}
         class="flex flex-col overflow-hidden"
         style={{
-          width: `min(${width}px, 100%)`, maxHeight: 'calc(100vh - 72px)', borderRadius: 'var(--r-xl)',
+          width: `min(${width}px, 100%)`, maxHeight: 'calc(100vh - 72px)', borderRadius: 'var(--r-lg)',
           background: 'var(--bg-2)', boxShadow: 'var(--shadow-l)',
           animation: 'popIn .26s var(--ease) both',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div class="flex items-center gap-2.5 shrink-0" style={{ padding: '14px 18px', borderBottom: '1px solid var(--hair)' }}>
-          <h2 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</h2>
+        <div class="flex items-center gap-2.5 shrink-0" style={{ padding: '16px 20px', borderBottom: '1px solid var(--hair)' }}>
+          <h2 style={{ font: '400 22px/1.2 var(--serif)', letterSpacing: '-0.01em' }}>{title}</h2>
           <span class="flex-1" />
           <CloseButton onClick={onClose} />
         </div>
-        <div class="overflow-auto min-h-0" style={{ padding: '16px 18px' }}>{children}</div>
+        <div class="overflow-auto min-h-0" style={{ padding: '18px 20px' }}>{children}</div>
         {footer && (
-          <div class="flex items-center gap-2.5 shrink-0" style={{ padding: '13px 18px', borderTop: '1px solid var(--hair)' }}>
+          <div class="flex items-center gap-2.5 shrink-0" style={{ padding: '14px 20px', borderTop: '1px solid var(--hair)' }}>
             {footer}
           </div>
         )}

@@ -17,7 +17,7 @@ export const Badge: FunctionComponent<BadgeProps> = ({
   return (
     <span
       class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-      style={{ ...style, height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', fontSize: '11px', lineHeight: '20px', fontWeight: 600 }}
+      style={{ ...style, height: '20px', padding: '0 8px', borderRadius: 'var(--r-pill)', fontSize: '11px', lineHeight: '20px', fontWeight: 500 }}
     >
       {dot && <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: color }} />}
       {label}

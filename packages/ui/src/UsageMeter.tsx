@@ -16,21 +16,25 @@ interface UsageMeterProps {
   size?: 'sm' | 'md'
 }
 
-// a neutral fill until a limit gets close, so blue stays the action colour
-const TOKEN: Record<Severity, string> = { normal: '--ink-2', warning: '--orange', critical: '--red' }
+// a neutral fill until a limit gets close; it warms past 75 %, and the mark sits at 90 %
+const TOKEN: Record<Severity, string> = { normal: '--ink-2', warning: '--state-perm', critical: '--state-err' }
+const fillSeverity = (bar: UsageBar): Severity =>
+  bar.severity !== 'normal' ? bar.severity : bar.percent >= 90 ? 'critical' : bar.percent > 75 ? 'warning' : 'normal'
 
 const Bar: FunctionComponent<{ bar: UsageBar; size: 'sm' | 'md' }> = ({ bar, size }) => {
-  const token = TOKEN[bar.severity]
+  const severity = fillSeverity(bar)
+  const token = TOKEN[severity]
   const color = `var(${token})`
   const small = size === 'sm'
   const width = Math.max(0, Math.min(100, bar.percent))
   return (
     <span class="flex items-center w-full" style={{ gap: small ? '6px' : '9px' }}>
       <span class="mono num shrink-0 text-right" style={{ width: small ? '28px' : '32px', fontSize: '11px', color: 'var(--ink-3)' }}>{bar.label}</span>
-      <span class="relative block flex-1 overflow-hidden" style={{ height: small ? '4px' : '6px', borderRadius: '99px', background: 'var(--well)', boxShadow: small ? 'none' : 'var(--inset-s)' }}>
+      <span class="relative block flex-1 overflow-hidden" style={{ height: '4px', borderRadius: '99px', background: 'var(--well)' }}>
         <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: color, transition: 'width .6s var(--ease)' }} />
+        <span class="absolute block" style={{ left: '90%', top: 0, bottom: 0, width: '1px', background: 'var(--ink-3)', opacity: 0.6 }} aria-hidden="true" />
       </span>
-      <span class="mono num shrink-0 text-right" style={{ width: small ? '30px' : '36px', fontSize: '11px', fontWeight: 600, color: bar.severity === 'normal' ? 'var(--ink-2)' : `var(${token}-ink, ${color})` }}>
+      <span class="mono num shrink-0 text-right" style={{ width: small ? '30px' : '36px', fontSize: '11px', fontWeight: 600, color: severity === 'normal' ? 'var(--ink-2)' : color }}>
         {Math.round(bar.percent)}%
       </span>
       {/* always rendered, so every track on a card ends at the same x */}
