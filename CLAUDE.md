@@ -14,7 +14,7 @@ Forge is the web dashboard for CW (Coding Workspace). It reads `~/.cw/` and `~/.
 | Database | node:sqlite (local) / PostgreSQL (team) |
 | CLI | Commander.js |
 | Build | Turborepo |
-| Tests | Vitest (`packages/core`, `packages/sdk`, `modules/mod-qa`, `modules/mod-today`) plus `packages/console/scripts/check-shared.mjs` |
+| Tests | Vitest (`packages/core`, `packages/console`, `packages/sdk`, `modules/mod-qa`, `modules/mod-today`) plus `packages/console/scripts/check-shared.mjs` |
 | Language | TypeScript (strict) |
 
 ## Monorepo Structure
@@ -58,7 +58,8 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 ├── config/types.ts  → TYPE_STYLES (one token per type), QUICK_TYPES, helpers
 ├── state/startTask.ts → start card / drawer shared input and type override
 │
-├── Sidebar → nav, projects, live session cards, usage limit meters, appearance
+├── TopBar → page pill, session tabs with state glyphs, + menu, need/working/idle counters, document title
+├── Sidebar → nav, projects, usage limit meters, appearance
 ├── Views (view: list | accounts | skills | prototypes | qa | memory | module:<id>)
 │   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow with MemoryPill, DoneRow folded under D)
 │   ├── Accounts → AccountCell, AccountLimits, AddAccountForm, DeviceLoginPanel
@@ -68,8 +69,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 │   ├── Qa → mod-qa escalations for a CW project: gates, checks, findings, visual changes (images read with gh)
 │   └── ModuleView → a v1 module's view.js, error boundary, ModuleSettings drawer
 ├── Tabs layer (kept mounted, hidden on the list)
-│   ├── TabBar → pill tabs, add menu
-│   └── TaskDetail → identity, metric strip, context panel, framed xterm terminal
+│   └── TaskDetail → state line, serif title, figures with context ring, right panel (links, session, memory, Mark done), framed xterm terminal with Restart
 ├── NewTask (right drawer, ui `Drawer`) → HarnessPicker
 ├── CommandPalette (⌘K, /)
 ├── CreateProjectModal → DirectoryPicker
@@ -128,8 +128,11 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/components/TaskCard.tsx` — TaskRow (state glyph, state and wait, git status, verb), DoneRow, TypeTile
 - `packages/console/src/components/Lane.tsx` — The need-you lane: cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
 - `packages/console/src/components/ProjectBanner.tsx` — Project info (stack, MCPs, delete)
-- `packages/console/src/components/TabBar.tsx` — Pill tabs with add menu
-- `packages/console/src/components/Sidebar.tsx` — Nav, projects, live session meters, appearance switch
+- `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters, document title
+- `packages/console/src/components/Sidebar.tsx` — Nav, projects, usage limit meters, appearance switch
+- `packages/console/src/components/Key.tsx` — Keycap hint; `hooks/useNow.ts` is the shared clock for live wait counters
+- `packages/console/src/config/lane.ts` — Lane logic (who needs you, order, counters, row verbs), tested with Vitest
+- `packages/ui/src/StateGlyph.tsx` — State glyph (working, waiting, permission, error, idle); the console's `Dot` wraps it
 - `packages/console/src/components/StartCard.tsx` — Start card, type inference line (`config/inference.ts`)
 - `packages/console/src/components/CommandPalette.tsx` — ⌘K palette
 - `packages/console/src/hooks/useTerminalMetrics.ts` — Status line parsing for context, tokens and cost
