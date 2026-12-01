@@ -34,14 +34,38 @@ interface TerminalProps {
 
 const MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace'
 
-// mirrors --term / --term-ink in theme.css
-const themeFor = (mode: 'dark' | 'light') => ({
-  background: mode === 'dark' ? '#0e0e10' : '#1c1c1e',
+// the xterm palettes behind --term / --term-ink in theme.css; light is ink on paper
+const DARK_THEME = {
+  background: '#1F1E1B',
   foreground: '#e3e3e8',
   cursor: '#e3e3e8',
-  selectionBackground: 'rgba(10,132,255,0.35)',
-})
+  selectionBackground: 'rgba(232,228,218,0.22)',
+}
 
+const LIGHT_THEME = {
+  background: '#FAF9F4',
+  foreground: '#34322D',
+  cursor: '#34322D',
+  selectionBackground: 'rgba(38,37,33,0.18)',
+  black: '#34322D',
+  red: '#B3261E',
+  green: '#1E6B35',
+  yellow: '#80570A',
+  blue: '#2E4A8C',
+  magenta: '#8A2F8F',
+  cyan: '#0B6B7D',
+  white: '#6F6B62',
+  brightBlack: '#6F6B62',
+  brightRed: '#C4261D',
+  brightGreen: '#16702E',
+  brightYellow: '#8F5F00',
+  brightBlue: '#2858B8',
+  brightMagenta: '#7A3A9E',
+  brightCyan: '#076A7D',
+  brightWhite: '#34322D',
+}
+
+const themeFor = (mode: 'dark' | 'light') => (mode === 'dark' ? DARK_THEME : LIGHT_THEME)
 
 export const ForgeTerminal: FunctionComponent<TerminalProps> = ({
   streamUrl, content, wsUrl, height = 300, onExit, onGiveUp, onConnectionChange, onOutput, focused = true, theme = 'dark', pasteRef

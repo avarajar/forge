@@ -139,8 +139,8 @@
   --forge-harness-opencode-ink: #855a00;
   --scrim: rgba(0,0,0,.28);
   --sheen: rgba(255,255,255,.65);
-  --term-ink: #e3e3e8;
-  --term-chrome: #8a8a92;           /* 4.97 on light --term #1c1c1e */
+  --term-ink: #34322D;
+  --term-chrome: #6F6B62;           /* 4.9 on light --term #FAF9F4 */
   --state-work: #4F7D5E;
   --state-wait: #A8771F;
   --state-perm: #B35F2E;
