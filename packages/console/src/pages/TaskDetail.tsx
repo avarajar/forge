@@ -308,7 +308,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
               {shownBranch || sessionLabel(session)} — {session.harness ?? 'claude'}
             </span>
             <span class="flex-1" />
-            {!isLogin && <VoiceButton disabled={!connected} onText={(text) => pasteRef.current?.(text)} />}
+            {!isLogin && <VoiceButton active={active} disabled={!connected} onText={(text) => pasteRef.current?.(text)} />}
             <span class="mono" style={{ fontSize: '11px', color: connected ? '#30d158' /* the bar is dark in both themes */ : 'var(--term-chrome)' }}>{connected ? 'connected' : ptyExited ? 'exited' : 'offline'}</span>
           </div>
           <div class="relative flex-1 min-h-0" style={{ padding: '12px 6px 6px 14px' }}>
