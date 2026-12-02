@@ -4,8 +4,7 @@ import type { CWSession } from '@forge-dev/core'
 import { QUICK_TYPES, type DotShape, formatReset, getHarnessStyle, projectOf, quickLabel, sessionKey, sessionLabel, stateLabel, stateShape, stateToken } from '../config/types.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { usage, watchUsage } from '../hooks/useUsage.js'
-import { tightest, warmTone, windowPace } from '../config/limits.js'
-import { UsageMeter } from '@forge-dev/ui'
+import { tightest, unreadCount, warmTone, windowPace } from '../config/limits.js'
 import { TypeTile } from './TaskCard.js'
 import { Dot } from './Dot.js'
 import { MenuButton } from './PageHeader.js'
@@ -121,9 +120,7 @@ const BudgetPopover: FunctionComponent<{ anchor: HTMLElement | null; onClose: ()
 
   const now = Date.now()
   const rect = anchor?.getBoundingClientRect()
-  const rows = (usage.value?.available ? usage.value.usage : [])
-    .filter(u => u.state === 'ok')
-    .flatMap(u => u.windows.filter(w => !w.scope).map(w => ({ u, w })))
+  const entries = usage.value?.available ? usage.value.usage : []
   return (
     <div
       ref={ref}
@@ -132,21 +129,48 @@ const BudgetPopover: FunctionComponent<{ anchor: HTMLElement | null; onClose: ()
       aria-label="Usage limits"
       style={{ top: `${(rect?.bottom ?? 40) + 6}px`, right: '16px', width: 'min(340px, calc(100vw - 16px))', maxHeight: '70vh', overflowY: 'auto', padding: '6px', borderRadius: '14px' }}
     >
-      {rows.map(({ u, w }) => {
-        const pace = windowPace(w, now)
-        const reset = formatReset(w.resetsAt, now)
-        const meta = [`${w.label} window`, reset, pace ? (pace.ahead ? 'ahead of pace' : 'under pace') : null].filter(Boolean).join(' · ')
+      {entries.map(u => {
+        const name = (
+          <span class="truncate flex-1" style={{ fontWeight: 600 }}>{u.account} <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}>{getHarnessStyle(u.harness).label}</span></span>
+        )
+        const failed = u.state !== 'ok'
+        const old = failed || u.stale
+        const windows = u.windows.filter(w => !w.scope)
         return (
-          <div key={`${u.account}/${u.harness}/${w.label}`} class="flex flex-col" style={{ gap: '6px', padding: '9px 10px' }}>
-            <span class="flex items-center" style={{ gap: '8px', fontSize: '13px' }}>
-              <span class="truncate flex-1" style={{ fontWeight: 600 }}>{u.account} <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}>{getHarnessStyle(u.harness).label}</span></span>
-              <span class="mono num" style={{ fontWeight: 600, color: `var(${warmTone(w.percent)})` }}>{Math.round(w.percent)}%</span>
-            </span>
-            <UsageMeter bars={[{ label: '', percent: w.percent, severity: w.severity, scope: null, reset: null, pace: pace?.elapsed }]} size="sm" />
-            <span style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>{meta}</span>
-            {pace?.runsOutMs != null && (
-              <span style={{ fontSize: '11.5px', color: 'var(--state-err)' }}>runs out in about {spanText(pace.runsOutMs)}</span>
+          <div key={`${u.account}/${u.harness}`} class="flex flex-col" style={{ gap: '6px' }}>
+            {failed && (
+              <div class="flex flex-col" style={{ padding: '9px 10px', fontSize: '12.5px', color: 'var(--ink-3)' }}>
+                <span>
+                  <span style={{ fontWeight: 600 }}>{u.account}</span> · {getHarnessStyle(u.harness).label} — couldn't read limits{u.detail ? ` (${u.detail})` : ''}
+                </span>
+              </div>
             )}
+            {windows.map(w => {
+              const pace = windowPace(w, now)
+              const reset = formatReset(w.resetsAt, now)
+              const meta = [`${w.label} window`, reset, pace ? (pace.ahead ? 'ahead of pace' : 'under pace') : null, old ? '(last reading)' : null].filter(Boolean).join(' · ')
+              const width = Math.max(0, Math.min(100, w.percent))
+              return (
+                <div key={w.label} class="flex flex-col" style={{ gap: '6px', padding: '9px 10px', opacity: old ? 0.7 : 1 }}>
+                  <span class="flex items-center" style={{ gap: '8px', fontSize: '13px' }}>
+                    {name}
+                    <span class="mono num" style={{ fontWeight: 600, color: `var(${warmTone(w.percent)})` }}>{Math.round(w.percent)}%</span>
+                  </span>
+                  <span class="relative block" style={{ height: '4px' }}>
+                    <span class="absolute block overflow-hidden" style={{ inset: 0, borderRadius: '99px', background: 'var(--well)' }}>
+                      <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: `var(${warmTone(w.percent)})` }} />
+                    </span>
+                    {pace && (
+                      <span class="absolute block" style={{ left: `calc(${pace.elapsed * 100}% - 1px)`, top: '-4px', bottom: '-4px', width: '2px', background: 'var(--ink)', borderRadius: '1px' }} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span style={{ fontSize: '11.5px', color: 'var(--ink-3)' }}>{meta}</span>
+                  {!old && pace?.runsOutMs != null && (
+                    <span style={{ fontSize: '11.5px', color: 'var(--state-err)' }}>runs out in about {spanText(pace.runsOutMs)}</span>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )
       })}
@@ -169,6 +193,7 @@ const BudgetPill: FunctionComponent<{ onAccounts: () => void }> = ({ onAccounts 
   const btnRef = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => setOpen(false), [])
   const top = usage.value?.available ? tightest(usage.value.usage) : null
+  const unread = usage.value?.available ? unreadCount(usage.value.usage) : 0
   if (!top) return null
   const { window: w } = top
   const filled = Math.min(CELLS, Math.ceil(Math.max(0, w.percent) / 10))
@@ -189,11 +214,17 @@ const BudgetPill: FunctionComponent<{ onAccounts: () => void }> = ({ onAccounts 
         <span class="tb-count-label">{getHarnessStyle(top.harness).label} {w.label}</span>
         <span class="flex" style={{ gap: '2px' }} aria-hidden="true">
           {Array.from({ length: CELLS }, (_, i) => (
-            <span key={i} style={{ width: '4px', height: '12px', borderRadius: '1px', background: i < filled ? color : 'var(--well)' }} />
+            <span key={i} style={{ width: '5px', height: '12px', borderRadius: '1.5px', background: i < filled ? color : 'var(--hair-2)' }} />
           ))}
         </span>
         <span class="mono num" style={{ fontWeight: 600, color }}>{Math.round(w.percent)}%</span>
         {reset && <span class="tb-count-label" style={{ color: 'var(--ink-3)' }}>{reset.replace(/^resets /, '')}</span>}
+        {unread > 0 && (
+          <span style={{ color: 'var(--ink-3)', fontSize: '11.5px' }}>
+            <span aria-hidden="true">· {unread} unread</span>
+            <span class="sr-only">{unread} {unread === 1 ? 'account' : 'accounts'} could not be read</span>
+          </span>
+        )}
       </button>
       {open && <BudgetPopover anchor={btnRef.current} onClose={close} onAccounts={onAccounts} />}
     </>

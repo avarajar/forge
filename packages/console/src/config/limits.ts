@@ -46,6 +46,9 @@ export const tightest = (usage: AccountUsage[]): Tightest | null => {
   return best
 }
 
+// accounts whose limits could not be read right now
+export const unreadCount = (usage: AccountUsage[]): number => usage.filter(u => u.state !== 'ok').length
+
 // calm below the first threshold, warmer past it, red at the second
 export const warmTone = (percent: number, warnAt = 75, hotAt = 90): string =>
   percent >= hotAt ? '--state-err' : percent >= warnAt ? '--state-wait' : '--run'
