@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.43 (2026-12-02)
+
 ### Changed
 
 - A calmer console: paper and ink colors, Newsreader, Geist and JetBrains Mono type, and a state glyph for each session instead of colored dots. Task types no longer have colors.
