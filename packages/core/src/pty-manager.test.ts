@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest'
-import { PTYManager, slashLine } from './pty-manager.js'
+import { PTYManager, launchCwd, slashLine } from './pty-manager.js'
 import { StateTracker } from './session-state.js'
 import type { CWSession } from './cw-types.js'
-import { mkdirSync, writeFileSync, chmodSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, chmodSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 const makeSession = (overrides?: Partial<CWSession>): CWSession => ({
@@ -303,6 +303,34 @@ describe('PTYManager', () => {
     })
     const ptySession = manager.getOrCreate('testproj', 'loop-quotes', session)
     expect(ptySession.command).toContain("'check the '\\''auth'\\'' module'")
+  })
+})
+
+describe('launchCwd', () => {
+  const home = '/Users/someone'
+  const generalDir = join(import.meta.dirname, '../.test-general-cwd')
+  afterAll(() => rmSync(generalDir, { recursive: true, force: true }))
+
+  it('runs a session in its worktree when the folder exists', () => {
+    expect(launchCwd(makeSession({ worktree: import.meta.dirname }), { home, generalDir })).toBe(import.meta.dirname)
+  })
+
+  // Claude Code started in the home folder reads Pictures, Music, /Volumes and other apps' data, and macOS asks
+  // Forge.app for each of them
+  it('runs a general session without a folder in its own folder, made on demand, not in the home folder', () => {
+    rmSync(generalDir, { recursive: true, force: true })
+    const cwd = launchCwd(makeSession({ type: 'general', project: '__general', worktree: '' }), { home, generalDir })
+    expect(cwd).toBe(generalDir)
+    expect(existsSync(generalDir)).toBe(true)
+  })
+
+  it('keeps the home folder for create and login sessions without a folder', () => {
+    expect(launchCwd(makeSession({ type: 'create', worktree: '' }), { home, generalDir })).toBe(home)
+    expect(launchCwd(makeSession({ type: 'login', worktree: '' }), { home, generalDir })).toBe(home)
+  })
+
+  it('falls back to the home folder without a general folder', () => {
+    expect(launchCwd(makeSession({ type: 'general', worktree: '' }), { home, generalDir: null })).toBe(home)
   })
 })
 

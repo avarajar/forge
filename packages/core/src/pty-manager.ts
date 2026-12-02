@@ -1,6 +1,6 @@
 import * as pty from 'node-pty'
 import type { IPty } from 'node-pty'
-import { existsSync, chmodSync, statSync } from 'node:fs'
+import { existsSync, chmodSync, mkdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { createRequire } from 'node:module'
 import { MCP_TOOL_PREFIX_RE, type CWSession } from './cw-types.js'
@@ -163,6 +163,23 @@ export function buildLaunch(session: CWSession, isNew: boolean, hook?: LaunchHoo
   return { command: cmd + harnessFlag, env }
 }
 
+// Where a session's terminal starts. A general session without a folder gets a folder of its own instead of the
+// home folder: Claude Code started there reads Pictures, Music, /Volumes and other apps' data, and macOS asks
+// Forge.app for each of them on every start
+export function launchCwd(session: CWSession, places: { home: string; generalDir: string | null }): string {
+  if (session.worktree && existsSync(session.worktree)) return session.worktree
+  if (session.type === 'general' && places.generalDir) {
+    try {
+      mkdirSync(places.generalDir, { recursive: true })
+      return places.generalDir
+    } catch {
+      return places.home
+    }
+  }
+  if (session.type === 'general' || session.type === 'create' || session.type === 'login') return places.home
+  return process.cwd()
+}
+
 export class PTYManager {
   private sessions = new Map<string, PTYSession>()
   private cleanupTimer: ReturnType<typeof setInterval> | null = null
@@ -170,7 +187,11 @@ export class PTYManager {
   // told when a session's agent starts and when its process exits
   onLifecycle?: (event: 'started' | 'ended', session: CWSession) => void
 
-  constructor(private readonly states: StateTracker | null = null, private readonly hooks: ClaudeHooks | null = null) {
+  constructor(
+    private readonly states: StateTracker | null = null,
+    private readonly hooks: ClaudeHooks | null = null,
+    private readonly generalDir: string | null = null,
+  ) {
     this.cleanupTimer = setInterval(() => this.cleanup(), CLEANUP_INTERVAL_MS)
   }
 
@@ -187,11 +208,7 @@ export class PTYManager {
     const wantsHook = (session.harness ?? 'claude') === 'claude' && session.type !== 'login'
     const hookLaunch = wantsHook ? this.hooks?.launch(key) ?? null : null
     const { command, env } = buildLaunch(session, options.isNew ?? false, hookLaunch ? { ...hookLaunch, key } : undefined)
-    const cwd = session.worktree && existsSync(session.worktree)
-      ? session.worktree
-      : (session.type === 'general' || session.type === 'create' || session.type === 'login')
-        ? (process.env.HOME ?? process.cwd())
-        : process.cwd()
+    const cwd = launchCwd(session, { home: process.env.HOME ?? process.cwd(), generalDir: this.generalDir })
 
     let ptyProcess: IPty
     try {
