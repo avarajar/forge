@@ -17,11 +17,11 @@ Rebuild with `app:install` after pulling changes; the app does not update itself
 Everything a session does in Forge's terminals counts, for macOS, as Forge.app's: reading Documents, Downloads or other apps' data asks for permission in Forge's name. macOS keeps those grants against the app's signature, and an ad hoc signature changes with every build, so each new version asks again. Signed with one certificate, the app keeps its identity, and its grants, from version to version.
 
 ```bash
-pnpm --filter @forge-dev/desktop signing-cert            # once: makes "Forge Local Signing" in ~/.forge/signing, imports it into the login keychain
+pnpm --filter @forge-dev/desktop signing-cert            # once: makes "Forge Local Signing" and a keychain of its own in ~/.forge/signing
 pnpm --filter @forge-dev/desktop signing-cert --github   # also sets FORGE_SIGN_P12 and FORGE_SIGN_PASSWORD, so released builds use the same one
 ```
 
-It is a self-signed certificate (no Apple account), kept in `~/.forge/signing` (key, `.p12` and its password, readable by you only). `pack.mjs` signs with it when the keychain has it (the first build asks once to let codesign use it: choose Always Allow) and ad hoc otherwise; `release.yml` imports it from the two secrets into a throwaway keychain. After the first build signed with it, macOS asks one last time; grant Full Disk Access to Forge.app to skip the folder prompts altogether.
+It is a self-signed certificate (no Apple account), kept in `~/.forge/signing` (key, `.p12`, their passwords, readable by you only) and imported into `forge-signing.keychain-db` there, not the login keychain, whose password is not always the Mac's. `pack.mjs` unlocks that keychain and signs with it, without a dialog (`set-key-partition-list`), and signs ad hoc when it is missing; `release.yml` imports it from the two secrets into a throwaway keychain. After the first build signed with it, macOS asks one last time; grant Full Disk Access to Forge.app to skip the folder prompts altogether.
 
 ## Download instead of building
 
