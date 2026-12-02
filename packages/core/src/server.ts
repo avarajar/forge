@@ -132,7 +132,7 @@ export function createForgeServer(options: ServerOptions) {
     },
   })
   const hooks = new ClaudeHooks({ dir: join(dataDir, 'hooks'), cwHome: cwReader.cwHome, warn: (message) => console.warn(message) })
-  const ptyManager = new PTYManager(states, hooks)
+  const ptyManager = new PTYManager(states, hooks, join(dataDir, 'general'))
   const terminalWss = createTerminalWss(ptyManager, cwReader, { localOnly, authToken, general: generalSessions })
 
   app.route('/api/liveframe', liveframeRoutes())
