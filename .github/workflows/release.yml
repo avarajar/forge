@@ -159,6 +159,28 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # the certificate from packages/desktop/scripts/signing-cert.mjs: macOS keeps the app's privacy grants
+      # across versions only while the signature stays the same; without the secrets the app is signed ad hoc
+      - name: Import the signing certificate
+        env:
+          FORGE_SIGN_P12: ${{ secrets.FORGE_SIGN_P12 }}
+          FORGE_SIGN_PASSWORD: ${{ secrets.FORGE_SIGN_PASSWORD }}
+        run: |
+          if [ -z "$FORGE_SIGN_P12" ]; then echo "No FORGE_SIGN_P12: Forge.app is signed ad hoc"; exit 0; fi
+          keychain="$RUNNER_TEMP/forge-signing.keychain-db"
+          keychain_password=$(openssl rand -hex 24)
+          printf '%s' "$FORGE_SIGN_P12" | base64 --decode > "$RUNNER_TEMP/forge-signing.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/forge-signing.p12" -k "$keychain" -P "$FORGE_SIGN_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          rm "$RUNNER_TEMP/forge-signing.p12"
+          identity=$(security find-identity -p codesigning "$keychain" | grep -o '[0-9A-F]\{40\}' | head -1)
+          [ -n "$identity" ] || { echo "The certificate has no code signing identity"; exit 1; }
+          echo "FORGE_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "FORGE_SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
       - name: Build Forge.app
         run: |
           pnpm install --frozen-lockfile
@@ -193,6 +215,7 @@ jobs:
           else
             # this version's CHANGELOG section, without its heading
             awk -v v="$VERSION" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
-            printf '\n---\n\n**Forge.app** (%s, signed ad hoc): unzip, move it to Applications, then run `xattr -dr com.apple.quarantine /Applications/Forge.app` once so macOS opens it.\n' "$arch" >> notes.md
+            signed=$([ -n "${FORGE_SIGN_IDENTITY:-}" ] && echo 'self-signed' || echo 'signed ad hoc')
+            printf '\n---\n\n**Forge.app** (%s, %s, not notarized): unzip, move it to Applications, then run `xattr -dr com.apple.quarantine /Applications/Forge.app` once so macOS opens it.\n' "$arch" "$signed" >> notes.md
             gh release create "v$VERSION" "$zip" --title "forge-cw $VERSION" --notes-file notes.md --verify-tag
           fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds Forge.app for this Mac: main process in one file (core inlined), the console,
-// bundled modules (v1 ones with package.json and dist) and node-pty, packaged with @electron/packager and signed ad hoc (no Apple account).
+// bundled modules (v1 ones with package.json and dist) and node-pty, packaged with @electron/packager and signed with the certificate from signing-cert.mjs, or ad hoc without it (no Apple account).
 //   pnpm app            → out/Forge-darwin-<arch>/Forge.app
 //   pnpm app:install    → also copies it to ~/Applications
 
@@ -11,6 +11,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { build } from 'esbuild'
 import { packager } from '@electron/packager'
+import { CERT_NAME, codesignArgs, signingIdentity } from './signing.mjs'
 
 const root = join(import.meta.dirname, '..')
 const repo = join(root, '..', '..')
@@ -90,9 +91,11 @@ const [appDir] = await packager({
 })
 const appPath = join(appDir, 'Forge.app')
 
-// Apple Silicon refuses to run unsigned code; an ad hoc signature is enough on the machine that built it
-execFileSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { stdio: 'inherit' })
-console.log(`Built ${appPath}`)
+// Apple Silicon refuses to run unsigned code. With the certificate from signing-cert.mjs macOS keeps the app's
+// privacy grants from one version to the next; without it the signature is ad hoc, and every build asks again
+const signer = signingIdentity()
+execFileSync('codesign', codesignArgs(appPath, signer), { stdio: 'inherit' })
+console.log(`Built ${appPath} (${signer ? `signed with ${CERT_NAME}` : `signed ad hoc: run pnpm signing-cert so macOS stops asking for permissions after each update`})`)
 
 if (install) {
   const target = join(homedir(), 'Applications', 'Forge.app')
