@@ -1,6 +1,6 @@
 # @forge-dev/desktop
 
-Forge as a macOS app: an Electron shell that runs the Forge server inside its main process and shows the console in a window. For personal use for now: signed ad hoc, not notarized, no auto-update.
+Forge as a macOS app: an Electron shell that runs the Forge server inside its main process and shows the console in a window. For personal use for now: self-signed (or ad hoc), not notarized, no auto-update.
 
 ```bash
 pnpm --filter @forge-dev/desktop app:install   # build Forge.app and copy it to ~/Applications
@@ -12,9 +12,20 @@ pnpm --filter @forge-dev/desktop icon          # re-render build/icon.icns from 
 
 Rebuild with `app:install` after pulling changes; the app does not update itself.
 
+## Signing certificate
+
+Everything a session does in Forge's terminals counts, for macOS, as Forge.app's: reading Documents, Downloads or other apps' data asks for permission in Forge's name. macOS keeps those grants against the app's signature, and an ad hoc signature changes with every build, so each new version asks again. Signed with one certificate, the app keeps its identity, and its grants, from version to version.
+
+```bash
+pnpm --filter @forge-dev/desktop signing-cert            # once: makes "Forge Local Signing" in ~/.forge/signing, imports it into the login keychain
+pnpm --filter @forge-dev/desktop signing-cert --github   # also sets FORGE_SIGN_P12 and FORGE_SIGN_PASSWORD, so released builds use the same one
+```
+
+It is a self-signed certificate (no Apple account), kept in `~/.forge/signing` (key, `.p12` and its password, readable by you only). `pack.mjs` signs with it when the keychain has it (the first build asks once to let codesign use it: choose Always Allow) and ad hoc otherwise; `release.yml` imports it from the two secrets into a throwaway keychain. After the first build signed with it, macOS asks one last time; grant Full Disk Access to Forge.app to skip the folder prompts altogether.
+
 ## Download instead of building
 
-Every version `release.yml` publishes to npm also gets a GitHub Release (`v<version>`) with `Forge-<version>-mac-arm64.zip`, built and started on a macOS runner. It is signed ad hoc only, so a downloaded copy is quarantined: unzip it, move `Forge.app` to Applications and run once
+Every version `release.yml` publishes to npm also gets a GitHub Release (`v<version>`) with `Forge-<version>-mac-arm64.zip`, built and started on a macOS runner. It is self-signed (ad hoc without the signing secrets) and not notarized, so a downloaded copy is quarantined: unzip it, move `Forge.app` to Applications and run once
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Forge.app
@@ -24,7 +35,7 @@ Changes only under `packages/desktop` do not publish a version. To rebuild the a
 
 ## Packaging
 
-`scripts/pack.mjs` runs `pnpm build`, bundles `src/main.ts` with esbuild (core inlined, `electron` and `node-pty` external), copies the console, the bundled modules' manifests and node-pty's `lib` plus the prebuild for this Mac's architecture, packages it with `@electron/packager` (no asar) and signs it ad hoc with `codesign --sign -`. The ad hoc signature runs on the Mac that built it; another Mac needs a Developer ID signature and notarization.
+`scripts/pack.mjs` runs `pnpm build`, bundles `src/main.ts` with esbuild (core inlined, `electron` and `node-pty` external), copies the console, the bundled modules' manifests and node-pty's `lib` plus the prebuild for this Mac's architecture, packages it with `@electron/packager` (no asar) and signs it with the certificate above (`scripts/signing.mjs`; `FORGE_SIGN_IDENTITY` and `FORGE_SIGN_KEYCHAIN` choose another one), or ad hoc with `codesign --sign -` without it. Neither is a Developer ID signature: another Mac needs the quarantine removed, and a wider release needs Developer ID and notarization.
 
 The app does not install CW: it uses the one in `~/.cw` (or on the login shell's PATH).
 

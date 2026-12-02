@@ -82,6 +82,20 @@ describe('envWithoutHarness', () => {
   it('drops CW_HARNESS and undefined values only', () => {
     expect(envWithoutHarness({ PATH: '/bin', CW_HARNESS: 'pi', EMPTY: undefined })).toEqual({ PATH: '/bin' })
   })
+
+  it('drops the markers of a Claude Code session Forge was started from', () => {
+    // CLAUDE_CODE_CHILD_SESSION turns transcript saving off, so a session Forge opens could never be resumed
+    expect(envWithoutHarness({
+      PATH: '/bin',
+      CLAUDECODE: '1',
+      CLAUDE_CODE_CHILD_SESSION: '1',
+      CLAUDE_CODE_SESSION_ID: 'abc',
+      CLAUDE_PID: '81939',
+      CLAUDE_EFFORT: 'medium',
+      CLAUDE_CONFIG_DIR: '/Users/me/.cw/accounts/other',
+      CW_CLAUDE_FLAGS: '--dangerously-skip-permissions',
+    })).toEqual({ PATH: '/bin', CW_CLAUDE_FLAGS: '--dangerously-skip-permissions' })
+  })
 })
 
 describe('readContextTokens', () => {
