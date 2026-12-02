@@ -37,25 +37,30 @@ export const PAGE_TYPES: Array<{ id: string; label: string; sections: string[] }
 export interface TypeStyle {
   label: string
   glyph: string
+  icon: string
   token: string
   ink: string
   fill: string
+  solid: string
+  on: string
 }
 
-// every type renders in neutral ink; the label word carries the type
-const typeStyle = (label: string, glyph: string): TypeStyle =>
-  ({ label, glyph, token: '--ink-2', ink: inkOf('--ink-2'), fill: soft('--ink-2') })
+// each type owns a hue: solid for its block, a tint for quiet places, ink for text on a tint
+const typeStyle = (label: string, glyph: string, icon: string, name: string): TypeStyle => {
+  const token = `--type-${name}`
+  return { label, glyph, icon, token, ink: inkOf(token), fill: soft(token), solid: `var(${token})`, on: `var(${token}-on)` }
+}
 
 export const TYPE_STYLES: Record<string, TypeStyle> = {
-  task: typeStyle('Dev', 'D'),
-  review: typeStyle('Review', 'R'),
-  loop: typeStyle('Loop', 'L'),
-  general: typeStyle('General', 'G'),
+  task: typeStyle('Dev', 'D', 'i-lucide-code-xml', 'task'),
+  review: typeStyle('Review', 'R', 'i-lucide-eye', 'review'),
+  loop: typeStyle('Loop', 'L', 'i-lucide-repeat', 'loop'),
+  general: typeStyle('General', 'G', 'i-lucide-text', 'general'),
 }
 
 const OTHER_TYPES: Record<string, TypeStyle> = {
-  create: typeStyle('Create', 'C'),
-  login: typeStyle('Login', 'A'),
+  create: typeStyle('Create', 'C', 'i-lucide-sparkles', 'create'),
+  login: typeStyle('Login', 'A', 'i-lucide-key-round', 'general'),
 }
 
 export const getTypeStyle = (type: string): TypeStyle =>
@@ -79,7 +84,7 @@ export const sessionTypeOf = (key: QuickType): CWSession['type'] => QUICK_TYPES.
 
 /* ── Session states ── */
 
-export type DotShape = 'solid' | 'ring' | 'diamond' | 'cross' | 'hollow'
+export type DotShape = 'solid' | 'ring' | 'diamond' | 'cross' | 'hollow' | 'exit'
 
 export interface StateStyle { label: string; token: string; attention: boolean; shape: DotShape }
 
@@ -89,7 +94,7 @@ export const STATE_STYLES: Record<SessionState, StateStyle> = {
   waiting: { label: 'Waiting for you', token: '--state-wait', attention: true, shape: 'ring' },
   permission: { label: 'Needs approval', token: '--state-perm', attention: true, shape: 'diamond' },
   error: { label: 'Stopped on an error', token: '--state-err', attention: true, shape: 'cross' },
-  exited: { label: 'Exited', token: '--state-idle', attention: false, shape: 'hollow' },
+  exited: { label: 'Exited', token: '--state-idle', attention: false, shape: 'exit' },
   idle: { label: 'Idle', token: '--state-idle', attention: false, shape: 'hollow' },
 }
 
