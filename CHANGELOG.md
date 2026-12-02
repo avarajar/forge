@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Sessions opened from a Forge that was started inside a Claude Code session saved no transcript, so closing one and opening it again said no session was found. Forge no longer passes that session's markers (`CLAUDE_CODE_CHILD_SESSION` and the rest, and its `CLAUDE_CONFIG_DIR`) to the sessions, logins and CW commands it starts.
+
 ## 0.1.44 (2026-12-02)
 
 ### Changed

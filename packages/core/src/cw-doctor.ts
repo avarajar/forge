@@ -17,6 +17,11 @@ export function envWithoutHost(env: NodeJS.ProcessEnv = process.env): Record<str
   return out
 }
 
+// what a Claude Code session leaves to a Forge started from it: CLAUDE_CODE_CHILD_SESSION turns transcript saving off
+// (the session could never be resumed), and its CLAUDE_CONFIG_DIR is another account's
+const INHERITED_CLAUDE = new Set(['CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_EFFORT', 'CLAUDE_CONFIG_DIR'])
+const isInheritedClaude = (key: string) => INHERITED_CLAUDE.has(key) || key.startsWith('CLAUDE_CODE_')
+
 // what lets a process drive Forge or reach its database or Jev never goes to an agent
 export const FORGE_SECRETS = ['FORGE_AUTH_TOKEN', 'FORGE_DB_URL', 'TYPESAFE_API_KEY'] as const
 
@@ -30,7 +35,7 @@ export function envForAgent(env: NodeJS.ProcessEnv = process.env): Record<string
 export function envWithoutHarness(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [key, value] of Object.entries(env)) {
-    if (value !== undefined && key !== 'CW_HARNESS') out[key] = value
+    if (value !== undefined && key !== 'CW_HARNESS' && !isInheritedClaude(key)) out[key] = value
   }
   return out
 }

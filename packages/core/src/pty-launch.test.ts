@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildLaunch } from './pty-manager.js'
@@ -23,6 +23,22 @@ describe('buildLaunch', () => {
 
   it('never adds --harness when resuming', () => {
     expect(buildLaunch(session({ harness: 'codex' }), false).command).not.toContain('--harness')
+  })
+
+  it('keeps a Claude Code host session out of the terminal, so its transcript is saved and can be resumed', () => {
+    vi.stubEnv('CLAUDECODE', '1')
+    vi.stubEnv('CLAUDE_CODE_CHILD_SESSION', '1')
+    vi.stubEnv('CLAUDE_CONFIG_DIR', '/Users/me/.cw/accounts/other')
+    try {
+      for (const s of [session({}), session({ type: 'general', task: 'scratch', sessionDir: 'general-scratch' })]) {
+        const { env } = buildLaunch(s, false)
+        expect(env.CLAUDECODE).toBeUndefined()
+        expect(env.CLAUDE_CODE_CHILD_SESSION).toBeUndefined()
+        expect(env.CLAUDE_CONFIG_DIR).toBeUndefined()
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('adds nothing when no harness was chosen', () => {
