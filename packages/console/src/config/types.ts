@@ -1,5 +1,6 @@
 import type { CWDoctor, CWDoctorCell, CWSession, SessionState, SessionStateEntry, UsageWindow } from '@forge-dev/core'
 import type { UsageBar } from '@forge-dev/ui'
+import { windowPace } from './limits.js'
 
 // avatar gradients, cycled per account
 const AVATAR_PAIRS: Array<[string, string]> = [['--orange', '--red'], ['--green', '--teal'], ['--blue', '--purple'], ['--teal', '--blue']]
@@ -219,5 +220,5 @@ export const formatReset = (iso: string | null, now = Date.now()): string | null
   return `resets in ${hours} h${rest ? ` ${rest} m` : ''}`
 }
 
-export const usageBars = (windows: UsageWindow[]): UsageBar[] =>
-  windows.map(w => ({ label: w.label, percent: w.percent, severity: w.severity, scope: w.scope, reset: formatReset(w.resetsAt) }))
+export const usageBars = (windows: UsageWindow[], now = Date.now()): UsageBar[] =>
+  windows.map(w => ({ label: w.label, percent: w.percent, severity: w.severity, scope: w.scope, reset: formatReset(w.resetsAt), pace: windowPace(w, now)?.elapsed }))

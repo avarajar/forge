@@ -11,6 +11,7 @@ import { copyText, errorText, postJson } from '../config/api.js'
 import { EditorButton, GitHubButton, TicketButton } from '../components/TaskLinks.js'
 import { useTaskReview } from '../hooks/useTaskReview.js'
 import { stackParts, useProjectStack } from '../hooks/useProjectStack.js'
+import { warmTone } from '../config/limits.js'
 import { recordOutput, metricsFor, formatCost, formatTokens } from '../hooks/useTerminalMetrics.js'
 import { brainName, sumPages, useKiokuChain } from '../hooks/useKioku.js'
 import { useAutoFocus } from '../hooks/useAutoFocus.js'
@@ -27,10 +28,11 @@ interface TaskDetailProps {
 }
 
 // a solid fill that warms only as the context fills up; 80 % is where compacting starts to matter
-const contextTone = (pct: number): string => pct >= 90 ? 'var(--state-err)' : pct >= 80 ? 'var(--state-perm)' : 'var(--ink-2)'
+// warms from 60 %, red at the 80 % compaction point
+const contextTone = (pct: number): string => `var(${warmTone(pct, 60, 80)})`
 
 // the context ring, with a tick at 80 %
-const RING = { size: 44, stroke: 4, radius: 18 }
+const RING = { size: 64, stroke: 7, radius: 28 }
 const ContextRing: FunctionComponent<{ pct: number | null }> = ({ pct }) => {
   const { size, stroke, radius } = RING
   const c = size / 2
@@ -50,19 +52,32 @@ const ContextRing: FunctionComponent<{ pct: number | null }> = ({ pct }) => {
           style={{ transition: 'stroke-dasharray .6s var(--ease)' }}
         />
       )}
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--ink-3)" stroke-width="1.5" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--state-err)" stroke-width="2" />
     </svg>
   )
 }
 
-const Fig: FunctionComponent<{ label: string; title?: string; empty?: boolean; unit?: string; children: ComponentChildren }> = ({ label, title, empty, unit, children }) => (
+const Fig: FunctionComponent<{ label: string; title?: string; empty?: boolean; unit?: string; bar?: ComponentChildren; children: ComponentChildren }> = ({ label, title, empty, unit, bar, children }) => (
   <div class="flex flex-col" title={title} style={{ gap: '4px', minWidth: 0 }}>
     <div class="mono num" style={{ font: `400 22px/1 var(--mono)`, letterSpacing: '-0.02em', color: empty ? 'var(--ink-4)' : 'var(--ink)' }}>
       {children}{!empty && unit && <small style={{ fontSize: '13px', color: 'var(--ink-3)' }}>{unit}</small>}
     </div>
+    {bar}
     <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{label}</div>
   </div>
 )
+
+// additions against deletions as one bar
+const DiffBar: FunctionComponent<{ insertions: number; deletions: number }> = ({ insertions, deletions }) => {
+  const total = insertions + deletions
+  const add = total > 0 ? (insertions / total) * 100 : 0
+  return (
+    <span class="flex overflow-hidden" style={{ height: '6px', borderRadius: '99px', background: 'var(--well)' }} aria-hidden="true">
+      <span style={{ width: `${add}%`, background: 'var(--green)' }} />
+      <span style={{ width: total > 0 ? `${100 - add}%` : 0, background: 'var(--state-err)' }} />
+    </span>
+  )
+}
 
 const StateText: FunctionComponent<{ entry: SessionStateEntry }> = ({ entry }) =>
   needsYou(entry) ? <>{stateLabel(entry)} for <StateAge entry={entry} /></> : <>{stateLabel(entry)}</>
@@ -249,12 +264,23 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
             <div class="flex items-center shrink-0" style={{ gap: '24px' }}>
               <div class="flex items-center" style={{ gap: '10px' }} title="Read from the harness status line">
                 <ContextRing pct={metrics?.context ?? null} />
-                <Fig label="Context" empty={metrics?.context == null} unit="%">{metrics?.context != null ? Math.round(metrics.context) : '—'}</Fig>
+                <div class="flex flex-col" style={{ gap: '4px', minWidth: 0 }}>
+                  <div class="num" style={{ font: '400 30px/1 var(--serif)', letterSpacing: '-0.02em', color: metrics?.context == null ? 'var(--ink-4)' : 'var(--ink)' }}>
+                    {metrics?.context != null ? Math.round(metrics.context) : '—'}
+                    {metrics?.context != null && <small style={{ fontSize: '15px', color: 'var(--ink-3)' }}>%</small>}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>Context · compacts at 80</div>
+                  {metrics?.context != null && (
+                    <div class="mono" style={{ fontSize: '11.5px', color: contextTone(metrics.context) }}>
+                      {metrics.context >= 80 ? 'Compacting soon' : `${Math.round(80 - metrics.context)} % until it compacts`}
+                    </div>
+                  )}
+                </div>
               </div>
               <Fig label="Tokens" empty={!tokens} unit={tokens?.[1]}>{tokens ? tokens[0] : '—'}</Fig>
               <Fig label="Cost" empty={metrics?.cost == null}>{metrics?.cost != null ? formatCost(metrics.cost) : '—'}</Fig>
               {reviewed && (
-                <Fig label="Diff" empty={!diff} title={changes}>
+                <Fig label="Diff" empty={!diff} title={changes} bar={diff ? <DiffBar insertions={diff.insertions} deletions={diff.deletions} /> : undefined}>
                   {diff ? `+${diff.insertions} −${diff.deletions}` : '—'}
                 </Fig>
               )}
