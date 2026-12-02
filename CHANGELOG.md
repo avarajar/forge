@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.46 (2026-12-02)
+
 ### Fixed
 
 - A general session started without a folder ran in the home folder, where Claude Code reads Pictures, Music, `/Volumes` and other apps' data, so Forge.app asked for those permissions on every start. It now runs in a folder of its own, `general` in Forge's data folder; a session given a folder still runs there.
