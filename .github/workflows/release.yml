@@ -176,6 +176,10 @@ jobs:
           security import "$RUNNER_TEMP/forge-signing.p12" -k "$keychain" -P "$FORGE_SIGN_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
           rm "$RUNNER_TEMP/forge-signing.p12"
+          # codesign looks up the identity in the user's keychain search list, even with --keychain: without this
+          # it answers "no identity found" on the runner
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning
           identity=$(security find-identity -p codesigning "$keychain" | grep -o '[0-9A-F]\{40\}' | head -1)
           [ -n "$identity" ] || { echo "The certificate has no code signing identity"; exit 1; }
           echo "FORGE_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
