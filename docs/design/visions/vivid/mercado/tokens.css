@@ -1,0 +1,204 @@
+/* Mercado: a sunny market stall by day, the same stall under string lights by night */
+
+[data-theme="light"],
+:root {
+  --bg: #FFF4E2;
+  --bg-2: #FBEBD3;
+  --card: #FFFDF8;
+  --card-2: #FFF8EC;
+  --elev: rgba(42,26,18,.05);
+  --hair: rgba(42,26,18,.10);
+  --hair-2: rgba(42,26,18,.18);
+  --ink: #2A1A12;
+  --ink-2: #6B4F3F;
+  --ink-3: #7E604E;
+  --ink-4: #C9B39C;                 /* disabled, empty values; never body text */
+  --blue: #2E5BDB;
+  --blue-2: #3F6BE6;
+  --green: #1E9E6A;
+  --orange: #FF7043;
+  --red: #D93A3A;
+  --purple: #7A48E0;
+  --teal: #19A7A0;
+  --indigo: #2342A8;
+  --glass: rgba(255,244,226,.86);
+  --shadow-s: 0 0 0 1.5px var(--ring);
+  --shadow-m: 0 0 0 1.5px var(--ring), 0 2px 0 rgba(42,26,18,.08);
+  --shadow-l: 0 0 0 1.5px var(--hair-2), 0 6px 0 rgba(42,26,18,.08), 0 22px 40px -16px rgba(120,60,20,.35);
+  --term: #23170F;                  /* the chalkboard: dark in both themes */
+  --sel: rgba(46,91,219,.16);
+  --forge-harness-claude: #D9653B;
+  --forge-harness-codex: #0E7A57;          /* white 5.3 */
+  --forge-harness-pi: #2E5BDB;
+  --forge-harness-opencode: #E0A019;
+  --forge-harness-claude-ink: #9C4626;
+  --forge-harness-codex-ink: #0A7058;
+  --forge-harness-pi-ink: #2342A8;
+  --forge-harness-opencode-ink: #855A00;
+  --h-on-claude: #2A1A12; --h-on-codex: #FFFFFF; --h-on-pi: #FFFFFF; --h-on-opencode: #2A1A12;
+  --state-work: #11773F;
+  --state-wait: #8F5C00;
+  --state-perm: #B5440F;
+  --state-err: #BA2430;
+  --state-idle: var(--ink-4);
+  --run: #2E5BDB;
+  --well: #F6E7CF;
+  --hair-soft: rgba(42,26,18,.06);
+  --ring: rgba(42,26,18,.12);
+  --lit: inset 0 1px 0 rgba(255,255,255,.7);
+  --inset-s: inset 0 2px 0 rgba(42,26,18,.06);
+  --shadow-card: var(--lit), var(--shadow-m);
+  --shadow-primary: 0 3px 0 #000;
+  --chrome-edge: 0 1.5px 0 var(--hair);
+  --accent-top: var(--ink);
+  --accent-bot: var(--ink);
+  --on-accent: #FFF4E2;
+  --blue-ink: #1E3F9E;
+  --focus: #2E5BDB;
+  --indigo-ink: #2342A8;
+  --green-ink: #0D6B45;
+  --orange-ink: #A8380F;
+  --red-ink: #A82424;
+  --purple-ink: #5E36A8;
+  --teal-ink: #0B6E6A;
+  --red-fill: #BA2430;              /* white 5.9 */
+  --tint: 16%;
+  --seg-on: var(--card);
+  --scrim: rgba(42,26,18,.32);
+  --sheen: rgba(255,255,255,.7);
+  --term-ink: #FCEFD9;
+  --term-chrome: #B79C86;           /* 6.8 on --term */
+  --font: 'Figtree', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --serif: 'Fredoka', 'Figtree', sans-serif;   /* display slot: rounded, not serif */
+  --ease: cubic-bezier(.32,.72,0,1);
+  /* scale: chunkier radii than Calm control */
+  --topbar-h: 56px;
+  --r-xs: 8px; --r-sm: 12px; --r-md: 16px; --r-lg: 22px; --r-xl: 28px; --r-pill: 99px;
+  --fs-micro: 11px; --lh-micro: 16px;
+  --fs-meta: 12px;  --lh-meta: 16px;
+  --fs-body: 13.5px; --lh-body: 20px;
+  --fs-row: 14.5px; --lh-row: 20px;
+  --fs-head: 18px;  --lh-head: 24px;
+  --fs-title: 22px; --lh-title: 28px;
+  color-scheme: light;
+
+  /* ── new: Mercado ── */
+  --mango: #FFB01F;     --mango-ink: #8A5200;
+  --papaya: #FF7043;    --papaya-ink: #A8380F;
+  --guava: #F0507E;     --guava-ink: #B01F4C;
+  --jungle: #1E9E6A;    --jungle-ink: #0D6B45;
+  --cobalt: #2E5BDB;    --cobalt-ink: #1E3F9E;
+  --jacaranda: #7A48E0; --jacaranda-ink: #5E36A8;
+  --agave: #3CC7BE;     --agave-ink: #0B6E6A;
+  --lulo: #9BC53D;      --lulo-ink: #4F6B12;
+  --coco: #EBD6B6;
+  /* task types: flat blocks, always upright rounded squares */
+  --type-feature: var(--mango);     --type-feature-on: #2A1A12;
+  --type-fix: var(--cobalt);        --type-fix-on: #FFFFFF;
+  --type-review: var(--jacaranda);  --type-review-on: #FFFFFF;
+  --type-loop: var(--agave);        --type-loop-on: #2A1A12;
+  --type-general: var(--coco);      --type-general-on: #2A1A12;
+  /* projects: a square mark each, cycled */
+  --project-1: var(--papaya); --project-2: var(--guava); --project-3: var(--jungle); --project-4: var(--lulo);
+  --project-on: #2A1A12;
+  /* state fills: sticker tags carry these with --state-on text */
+  --state-on: #FFFFFF;
+  --start-block: #FFE2A0;           /* the start card's mango block */
+  --start-edge: #F2B544;
+  --bounce: cubic-bezier(.34,1.56,.64,1);
+  --press: 0 3px 0 var(--ink);      /* hard bottom edge of chunky buttons */
+  --sticker-tilt: -2deg;
+  --display: 'Fredoka', 'Figtree', sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #1C120D;
+  --bg-2: #22160F;
+  --card: #2B1C14;
+  --card-2: #34231A;
+  --elev: rgba(252,239,217,.05);
+  --hair: rgba(252,239,217,.09);
+  --hair-2: rgba(252,239,217,.16);
+  --ink: #FCEFD9;
+  --ink-2: #D9BFA3;
+  --ink-3: #A88B72;
+  --ink-4: #6A5242;
+  --blue: #6E8FFF;
+  --blue-2: #8AA4FF;
+  --green: #4CC98A;
+  --orange: #FF8A5C;
+  --red: #FF6B6B;
+  --purple: #B18CFF;
+  --teal: #3FD1C6;
+  --indigo: #8E9BFF;
+  --glass: rgba(28,18,13,.84);
+  --shadow-s: 0 0 0 1.5px var(--ring);
+  --shadow-m: 0 0 0 1.5px var(--ring), 0 2px 0 rgba(0,0,0,.35);
+  --shadow-l: 0 0 0 1.5px var(--hair-2), 0 6px 0 rgba(0,0,0,.35), 0 24px 48px -16px rgba(0,0,0,.6);
+  --term: #150D09;
+  --sel: rgba(110,143,255,.24);
+  --forge-harness-claude: #F08A5D;
+  --forge-harness-codex: #3FCB9A;
+  --forge-harness-pi: #6E8FFF;
+  --forge-harness-opencode: #FFC24A;
+  --forge-harness-claude-ink: #F5A27E;
+  --forge-harness-codex-ink: #3FCB9A;
+  --forge-harness-pi-ink: #8AA4FF;
+  --forge-harness-opencode-ink: #FFC24A;
+  --h-on-claude: #1C120D; --h-on-codex: #1C120D; --h-on-pi: #1C120D; --h-on-opencode: #1C120D;
+  --state-work: #5FD08F;
+  --state-wait: #F2B63C;
+  --state-perm: #FF8A4C;
+  --state-err: #FF6B6B;
+  --state-idle: var(--ink-4);
+  --run: #8AA4FF;
+  --well: #150D09;
+  --hair-soft: rgba(252,239,217,.05);
+  --ring: rgba(252,239,217,.10);
+  --lit: inset 0 1px 0 rgba(255,220,170,.06);
+  --inset-s: inset 0 2px 0 rgba(0,0,0,.3);
+  --shadow-card: var(--lit), var(--shadow-m);
+  --shadow-primary: 0 3px 0 rgba(0,0,0,.5);
+  --chrome-edge: 0 1.5px 0 var(--hair);
+  --accent-top: var(--ink);
+  --accent-bot: var(--ink);
+  --on-accent: #1C120D;
+  --blue-ink: #A8BAFF;
+  --focus: #8AA4FF;
+  --indigo-ink: #B4BCFF;
+  --green-ink: #6FDCA3;
+  --orange-ink: #FFA27E;
+  --red-ink: #FF8E8E;
+  --purple-ink: #CBB0FF;
+  --teal-ink: #6FE0D7;
+  --red-fill: #C42A33;
+  --tint: 22%;
+  --seg-on: var(--card-2);
+  --scrim: rgba(0,0,0,.5);
+  --sheen: rgba(255,220,170,.12);
+  --term-ink: #FCEFD9;
+  --term-chrome: #A88B72;
+  color-scheme: dark;
+
+  /* ── new: Mercado at night ── */
+  --mango: #FFB938;     --mango-ink: #FFC95E;
+  --papaya: #FF8A5C;    --papaya-ink: #FFA27E;
+  --guava: #FF7AA2;     --guava-ink: #FF9DBB;
+  --jungle: #4CC98A;    --jungle-ink: #6FDCA3;
+  --cobalt: #6E8FFF;    --cobalt-ink: #A8BAFF;
+  --jacaranda: #B18CFF; --jacaranda-ink: #CBB0FF;
+  --agave: #3FD1C6;     --agave-ink: #6FE0D7;
+  --lulo: #B6DB5A;      --lulo-ink: #C8E67E;
+  --coco: #C9A97F;
+  --type-feature-on: #1C120D;
+  --type-fix-on: #1C120D;
+  --type-review-on: #1C120D;
+  --type-loop-on: #1C120D;
+  --type-general-on: #1C120D;
+  --project-on: #1C120D;
+  --state-on: #1C120D;
+  --start-block: #3A2612;
+  --start-edge: #6B4618;
+  --press: 0 3px 0 rgba(0,0,0,.55);
+}
