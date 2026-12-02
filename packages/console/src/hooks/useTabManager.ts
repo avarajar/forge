@@ -93,6 +93,12 @@ export function useTabManager({ spaces, loading, onFetchData }: UseTabManagerOpt
     }
   }, [onFetchData])
 
+  // a tab click shows that session, also from the list or another page
+  const activateTab = useCallback((index: number) => {
+    setActiveTabIndex(index)
+    setShowList(false)
+  }, [])
+
   const closeTab = useCallback((index: number) => {
     const session = openTabs[index]
     return session ? closeTabByKey(sessionKey(session)) : Promise.resolve()
@@ -148,6 +154,7 @@ export function useTabManager({ spaces, loading, onFetchData }: UseTabManagerOpt
     openTabs,
     activeTabIndex,
     setActiveTabIndex,
+    activateTab,
     showList,
     openTab,
     closeTab,

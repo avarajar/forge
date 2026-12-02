@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Clicking a session tab in the top bar opens that session again, also from the task list or another page.
+- Clicking anywhere on a card in the need-you lane opens its session, not only its button.
+
 ## 0.1.43 (2026-12-02)
 
 ### Changed
