@@ -233,6 +233,7 @@ select.field { padding-right: 28px; }
 .task-row .task-done { opacity: 0; transition: opacity .15s var(--ease); }
 .task-row:hover .task-done, .task-row:focus-within .task-done, .task-row:focus-visible .task-done, .task-row .task-done.busy { opacity: 1; }
 @media (hover: none) { .task-row .task-done { opacity: 1; } }
+.task-row .task-done.is-close { opacity: 1; }
 
 @container (max-width: 640px) {
   .task-row { grid-template-columns: 16px minmax(0,1fr) minmax(150px,auto) 44px 28px 84px; }
@@ -241,6 +242,8 @@ select.field { padding-right: 28px; }
 @container (max-width: 440px) {
   .task-row { grid-template-columns: 16px minmax(0,1fr) 44px 84px; }
   .task-row .task-state, .task-row .task-done-cell { display: none; }
+  .task-row.has-close { grid-template-columns: 16px minmax(0,1fr) 44px 28px 84px; }
+  .task-row.has-close .task-done-cell { display: grid; }
   .done-row { grid-template-columns: 16px minmax(0,1fr) 44px; }
   .done-row .done-project { display: none; }
 }

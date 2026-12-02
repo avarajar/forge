@@ -80,6 +80,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
   const need = needsYou(entry)
   const token = entry ? stateToken(entry) : '--state-idle'
   const verb = rowVerb(entry, review)
+  const closes = verb.label === 'Close' && Boolean(onMarkDone)
   const harness = session.harness ?? 'claude'
   const projectNote = showProject ? projectOf(session) || 'no project' : ''
   const notes = [
@@ -99,7 +100,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
   const stateTone = need || entry?.state === 'working' ? token : null
   return (
     <div
-      class="task-row group cursor-pointer transition-colors duration-150 hover:bg-card"
+      class={`task-row group cursor-pointer transition-colors duration-150 hover:bg-card${closes ? ' has-close' : ''}`}
       style={need ? { background: soft(token, 6), boxShadow: `inset 3px 0 0 var(${token})` } : undefined}
       onClick={onSelect}
       role="button"
@@ -136,7 +137,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
         {onMarkDone && (
           <button
             type="button"
-            class={`task-done grid place-items-center cursor-pointer transition-colors duration-150 hover:text-ink disabled:cursor-wait${closing ? ' busy' : ''}`}
+            class={`task-done grid place-items-center cursor-pointer transition-colors duration-150 hover:text-ink disabled:cursor-wait${closing ? ' busy' : ''}${closes ? ' is-close' : ''}`}
             style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid var(--hair-2)', background: 'var(--card)', color: 'var(--ink-2)' }}
             onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
             disabled={closing}
