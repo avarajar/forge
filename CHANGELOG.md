@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Usage limits moved from the sidebar to a budget pill in the top bar: the tightest window as ten cells with its percent and reset, and a popover with every window, a mark for the pace of the window, and when a limit runs out at the current rate. Meters warm up past 75 % and 90 %.
+- A task's context ring is larger and warms from 60 % with a tick at the 80 % compaction point, says how much is left before it compacts, and the diff figure has an additions and deletions bar.
+
 ## 0.1.43 (2026-12-02)
 
 ### Changed

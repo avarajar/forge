@@ -58,8 +58,8 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 ├── config/types.ts  → TYPE_STYLES (one token per type), QUICK_TYPES, helpers
 ├── state/startTask.ts → start card / drawer shared input and type override
 │
-├── TopBar → page pill, session tabs with state glyphs, + menu, need/working/idle counters
-├── Sidebar → nav, projects, usage limit meters, appearance
+├── TopBar → page pill, session tabs with state glyphs, + menu, need/working/idle counters, budget pill (tightest limit, popover with pace)
+├── Sidebar → nav, projects, appearance (limits live in the TopBar budget pill)
 ├── Views (view: list | accounts | skills | prototypes | qa | memory | module:<id>)
 │   ├── TaskList → Lane (sessions that need you, J/K/Enter/R) beside the board: ModuleBanners, StartCard, ProjectBanner, Today list (TaskRow with MemoryPill, DoneRow folded under D)
 │   ├── Accounts → AccountCell, AccountLimits, AddAccountForm, DeviceLoginPanel
@@ -128,8 +128,9 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/components/TaskCard.tsx` — TaskRow (state glyph, state and wait, git status, verb), DoneRow, TypeTile
 - `packages/console/src/components/Lane.tsx` — The need-you lane: cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
 - `packages/console/src/components/ProjectBanner.tsx` — Project info (stack, MCPs, delete)
-- `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters
-- `packages/console/src/components/Sidebar.tsx` — Nav, projects, usage limit meters, appearance switch
+- `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters, budget pill (tightest limit as ten cells, popover with every window and its pace)
+- `packages/console/src/components/Sidebar.tsx` — Nav, projects, appearance switch (no limits any more, see the TopBar pill)
+- `packages/console/src/config/limits.ts` — `windowMs`, `windowPace` (elapsed share, ahead, runs-out time), `tightest` and `warmTone` (`--run`, `--state-wait`, `--state-err`), used by the top bar pill, `UsageMeter` pace marks and the context ring
 - `packages/console/src/components/Key.tsx` — Keycap hint; `hooks/useNow.ts` is the shared clock for live wait counters
 - `packages/console/src/config/lane.ts` — Lane logic (who needs you, order, counters, row verbs), tested with Vitest
 - `packages/ui/src/StateGlyph.tsx` — State glyph (working, waiting, permission, error, idle); the console's `Dot` wraps it
