@@ -1,14 +1,11 @@
 import { type FunctionComponent } from 'preact'
 import { useEffect } from 'preact/hooks'
-import type { UsageWindow } from '@forge-dev/core'
-import { Tabs, ToggleSwitch, showToast, UsageMeter } from '@forge-dev/ui'
-import { getHarnessStyle, usageBars, formatReset } from '../config/types.js'
+import { Tabs, ToggleSwitch, showToast } from '@forge-dev/ui'
 import { theme, setTheme, sidebarOpen } from '../shell.js'
 import { forgeVersion, loadForgeVersion } from '../hooks/useForgeVersion.js'
 import { skills } from '../hooks/useSkills.js'
 import { Dot } from './Dot.js'
 import { ProjectNav, type ProjectNavItem } from './ProjectNav.js'
-import { usage, watchUsage } from '../hooks/useUsage.js'
 import { notificationsSupported, notifySessions, setNotifySessions } from '../state/notifications.js'
 import { addModuleOpen, modules, moduleWarning, sidebarModules } from '../hooks/useModules.js'
 import { moduleCounts } from '../hooks/useModuleNotifications.js'
@@ -122,39 +119,12 @@ const NotifySwitch: FunctionComponent = () => (
   </label>
 )
 
-// thin meters with a mark at 90 %, the point where a limit starts to bite
-const LimitCard: FunctionComponent<{ account: string; harness: string; windows: UsageWindow[]; stale: boolean; onOpen: () => void }> = ({ account, harness, windows, stale, onOpen }) => {
-  const tightest = windows.reduce((worst, w) => (w.percent > worst.percent ? w : worst))
-  const harnessLabel = getHarnessStyle(harness).label
-  return (
-    <button
-      type="button"
-      class="flex flex-col text-left cursor-pointer transition-colors duration-140 hover:bg-elev"
-      style={{ gap: '5px', padding: '7px 9px', borderRadius: 'var(--r-sm)', border: 0, background: 'transparent', color: 'var(--ink)' }}
-      onClick={onOpen}
-      title={`Usage limits for ${account} on ${harnessLabel}`}
-    >
-      <span class="flex items-center w-full" style={{ gap: '6px' }}>
-        <span class="truncate" style={{ fontSize: '12.5px', fontWeight: 600 }}>{account}</span>
-        <span class="flex-1" />
-        <span class="mono truncate" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{harnessLabel}</span>
-      </span>
-      <UsageMeter bars={usageBars(windows)} size="sm" />
-      <span class="mono truncate w-full" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>
-        {stale ? 'last known values' : formatReset(tightest.resetsAt)}
-      </span>
-    </button>
-  )
-}
-
 export const Sidebar: FunctionComponent<SidebarProps> = ({
   view, counts, projects, accounts, selectedProject, need, onNavigate, onSelectProject, onAddProject, onSearch,
 }) => {
   const version = forgeVersion.value
   const nav = NAV.map(n => ({ ...n, count: n.view === 'skills' ? skills.value?.length ?? null : counts[n.view] ?? null }))
-  useEffect(() => watchUsage(), [])
   useEffect(() => { loadForgeVersion().catch(() => {}) }, [])
-  const limits = usage.value?.available ? usage.value.usage.filter(u => u.state === 'ok' && u.windows.some(w => !w.scope)) : []
   return (
   <aside
     class={`forge-sidebar flex flex-col${sidebarOpen.value ? ' open' : ''}`}
@@ -217,21 +187,6 @@ export const Sidebar: FunctionComponent<SidebarProps> = ({
     <ProjectNav projects={projects} accounts={accounts} selected={selectedProject} onSelect={onSelectProject} onAdd={onAddProject} />
 
     <div class="flex flex-col" style={{ marginTop: 'auto', flex: 'none', gap: '8px' }}>
-      {limits.length > 0 && (
-        <div class="flex flex-col sb-section" style={{ gap: '2px' }}>
-          <span style={{ padding: '0 9px' }}><Label>Limits</Label></span>
-          {limits.map(l => (
-            <LimitCard
-              key={`${l.account}/${l.harness}`}
-              account={l.account}
-              harness={l.harness}
-              windows={l.windows.filter(w => !w.scope)}
-              stale={l.stale}
-              onOpen={() => onNavigate('accounts')}
-            />
-          ))}
-        </div>
-      )}
       {notificationsSupported && <div class="sb-section"><NotifySwitch /></div>}
       <div class="sb-section">
         <Tabs

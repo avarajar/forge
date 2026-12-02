@@ -486,6 +486,7 @@ function App() {
         onActivate={tabs.setActiveTabIndex}
         onClose={tabs.closeTab}
         onNewTask={(type) => { handleGoToList(); handleNewTask(type) }}
+        onAccounts={() => navigate('accounts')}
         counts={counts}
         allSessions={activeSessions}
         openTabKeys={tabs.openTabKeys}
