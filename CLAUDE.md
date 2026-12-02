@@ -118,7 +118,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 ### Console
 - `packages/console/src/app.tsx` — Root component, tab/filter/view orchestration, the browser tab title (`docTitle`)
 - `packages/console/src/config/types.ts` — Shared type styles, helpers (single source of truth)
-- `packages/console/src/styles/theme.css` — Design tokens (dark/light), keyframes, responsive rules, reduced-motion guard
+- `packages/console/src/styles/theme.css` — Design tokens (dark/light), keyframes, responsive rules, reduced-motion guard; the look is Aurora+ (night indigo, Bricolage Grotesque display in `--serif`, Onest, DotGothic16 digits in `.led` wells): type colour fills (`--type-*`, `.tblk`, `.tchip`, `TypeStyle.vars`), state outlines and `.sticker`s, projects get `--project-N` from `projectHue(name)`; mockups in `docs/design/visions/vivid/`
 - `packages/console/src/hooks/useTabManager.ts` — Tab state, persistence, keyboard shortcuts
 - `packages/console/src/hooks/useTaskFilters.ts` — Filter state, derived data
 - `packages/console/src/hooks/useHarnesses.ts` — Shared harness store, 3 s polling
@@ -126,14 +126,14 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/hooks/useSessionStates.ts` — Shared session state store, 2 s polling (15 s while hidden), listeners for sessions that start needing the user; `state/notifications.ts` holds the browser notification switch
 - `packages/console/src/components/AccountLimits.tsx` — A harness row's limit meter on the Accounts page
 - `packages/console/src/components/TaskCard.tsx` — TaskRow (state glyph, state and wait, git status, verb), DoneRow, TypeTile
-- `packages/console/src/components/Lane.tsx` — The need-you lane: cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
+- `packages/console/src/components/Lane.tsx` — The need-you lane: `.aurora` behind the header, numbered LED slots, `StateSticker` per card, cards oldest first, live counters on one shared clock (`useNow`), J/K/Enter/R on `window`, ignored while typing (`isTypingTarget`)
 - `packages/console/src/components/ProjectBanner.tsx` — Project info (stack, MCPs, delete)
 - `packages/console/src/components/TopBar.tsx` — Always-visible bar: page pill, session tabs with state glyphs, + menu, need/working/idle counters, budget pill (tightest limit as ten cells, popover with every window and its pace)
 - `packages/console/src/components/Sidebar.tsx` — Nav, projects, appearance switch (no limits any more, see the TopBar pill)
 - `packages/console/src/config/limits.ts` — `windowMs`, `windowPace` (elapsed share, ahead, runs-out time), `tightest` and `warmTone` (`--run`, `--state-wait`, `--state-err`), used by the top bar pill, `UsageMeter` pace marks and the context ring
 - `packages/console/src/components/Key.tsx` — Keycap hint; `hooks/useNow.ts` is the shared clock for live wait counters
 - `packages/console/src/config/lane.ts` — Lane logic (who needs you, order, counters, row verbs), tested with Vitest
-- `packages/ui/src/StateGlyph.tsx` — State glyph (working, waiting, permission, error, idle); the console's `Dot` wraps it
+- `packages/ui/src/StateGlyph.tsx` — State glyph (working, waiting, permission, error, idle, exit); the console's `Dot` wraps it, `components/StateSticker.tsx` puts it in a tilted state tag
 - `packages/console/src/components/StartCard.tsx` — Start card, type inference line (`config/inference.ts`)
 - `packages/console/src/components/CommandPalette.tsx` — ⌘K palette
 - `packages/console/src/hooks/useTerminalMetrics.ts` — Status line parsing for context, tokens and cost

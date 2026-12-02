@@ -2,10 +2,10 @@ import { type FunctionComponent, type ComponentChildren } from 'preact'
 import { useState, useEffect, useRef } from 'preact/hooks'
 import { ActionButton, ForgeTerminal, showToast } from '@forge-dev/ui'
 import type { CWSession, SessionStateEntry } from '@forge-dev/core'
-import { harnessLabel, needsYou, projectOf, sessionDirOf, sessionKey, sessionLabel, stateLabel, stateShape, stateToken, ticketId, ticketLink } from '../config/types.js'
+import { getTypeStyle, harnessLabel, needsYou, projectOf, projectToken, sessionDirOf, sessionKey, sessionLabel, soft, ticketId, ticketLink } from '../config/types.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { StateAge } from '../components/StateAge.js'
-import { Dot } from '../components/Dot.js'
+import { StateSticker } from '../components/StateSticker.js'
 import { reviewSummary, unpushedCount } from '../config/review.js'
 import { copyText, errorText, postJson } from '../config/api.js'
 import { EditorButton, GitHubButton, TicketButton } from '../components/TaskLinks.js'
@@ -27,13 +27,15 @@ interface TaskDetailProps {
   onOpenMemory?: (project: string) => void
 }
 
-// a solid fill that warms only as the context fills up; 80 % is where compacting starts to matter
-// warms from 60 %, red at the 80 % compaction point
-const contextTone = (pct: number): string => `var(${warmTone(pct, 60, 80)})`
+// warms from 60 %, red at the 80 % compaction point; until then it draws in the project's hue
+const contextTone = (pct: number, cool: string): string => {
+  const tone = warmTone(pct, 60, 80)
+  return tone === '--run' ? cool : `var(${tone})`
+}
 
 // the context ring, with a tick at 80 %
 const RING = { size: 64, stroke: 7, radius: 28 }
-const ContextRing: FunctionComponent<{ pct: number | null }> = ({ pct }) => {
+const ContextRing: FunctionComponent<{ pct: number | null; hue: string }> = ({ pct, hue }) => {
   const { size, stroke, radius } = RING
   const c = size / 2
   const circ = 2 * Math.PI * radius
@@ -47,7 +49,7 @@ const ContextRing: FunctionComponent<{ pct: number | null }> = ({ pct }) => {
       <circle cx={c} cy={c} r={radius} fill="none" stroke="var(--well)" stroke-width={stroke} />
       {pct != null && (
         <circle
-          cx={c} cy={c} r={radius} fill="none" stroke={contextTone(value)} stroke-width={stroke} stroke-linecap="round"
+          cx={c} cy={c} r={radius} fill="none" stroke={contextTone(value, hue)} stroke-width={stroke} stroke-linecap="round"
           stroke-dasharray={`${(value / 100) * circ} ${circ}`} transform={`rotate(-90 ${c} ${c})`}
           style={{ transition: 'stroke-dasharray .6s var(--ease)' }}
         />
@@ -79,14 +81,18 @@ const DiffBar: FunctionComponent<{ insertions: number; deletions: number }> = ({
   )
 }
 
-const StateText: FunctionComponent<{ entry: SessionStateEntry }> = ({ entry }) =>
-  needsYou(entry) ? <>{stateLabel(entry)} for <StateAge entry={entry} /></> : <>{stateLabel(entry)}</>
+const StateLine: FunctionComponent<{ entry: SessionStateEntry }> = ({ entry }) => (
+  <div class="sticker-host flex items-center" style={{ gap: '10px' }}>
+    <StateSticker entry={entry} large />
+    {needsYou(entry) && <span class="mono" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>for <StateAge entry={entry} /></span>}
+  </div>
+)
 
 // one titled block of the side panel
 const Side: FunctionComponent<{ title: string; aside?: ComponentChildren; children: ComponentChildren }> = ({ title, aside, children }) => (
   <section>
-    <h2 class="flex items-center" style={{ fontSize: '13px', fontWeight: 500, marginBottom: '8px', gap: '8px' }}>
-      {title}<span class="flex-1" />{aside}
+    <h2 class="flex items-center" style={{ font: '600 14px/1 var(--serif)', letterSpacing: '-0.01em', marginBottom: '10px', gap: '8px' }}>
+      {title}<span class="flex-1" /><span style={{ font: '400 12px/1 var(--font)', letterSpacing: 0 }}>{aside}</span>
     </h2>
     {children}
   </section>
@@ -240,38 +246,43 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
   const pr = state?.pr.status === 'found' ? `PR #${state.pr.number}` : null
   const diff = state?.diff && state.diff.files > 0 ? state.diff : null
   const tokens = metrics?.tokens != null ? tokenParts(metrics.tokens) : null
+  const hueToken = projectToken(projectOf(session) || session.project)
+  const hue = `var(${hueToken})`
+  const type = getTypeStyle(session.type)
 
   return (
     <div class="dt h-full min-w-0" style={{ display: 'grid', gridTemplateColumns: isLogin ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px' }}>
-      <div class="flex flex-col min-w-0 min-h-0" style={{ padding: '0 32px' }}>
-        <div class="flex items-center flex-wrap shrink-0" style={{ padding: '20px 0 16px', gap: '16px 32px' }}>
+      <div class="relative flex flex-col min-w-0 min-h-0" style={{ padding: '0 32px' }}>
+        <span aria-hidden="true" class="absolute pointer-events-none" style={{ left: 0, top: 0, width: '640px', maxWidth: '100%', height: '300px', background: `radial-gradient(60% 70% at 0% 0%, ${soft(hueToken, 22)}, transparent 70%)` }} />
+        <div class="relative flex items-center flex-wrap shrink-0" style={{ padding: '22px 0 18px', gap: '16px 32px' }}>
           <div class="min-w-0" style={{ flex: '1 1 320px' }}>
-            {entry && (
-              <div class="flex items-center" style={{ gap: '8px', fontSize: '14px', fontWeight: 500, color: `var(${stateToken(entry)})` }}>
-                <Dot shape={stateShape(entry)} color={`var(${stateToken(entry)})`} live={entry.state === 'working'} />
-                <StateText entry={entry} />
-              </div>
-            )}
-            <h1 style={{ font: '400 30px/1.15 var(--serif)', letterSpacing: '-0.015em', margin: '8px 0', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h1>
-            <div class="flex flex-wrap" style={{ gap: '4px 16px', fontSize: '13px', color: 'var(--ink-3)' }}>
+            {entry && <StateLine entry={entry} />}
+            <h1 style={{ font: '700 32px/1.1 var(--serif)', letterSpacing: '-0.03em', margin: '8px 0 10px', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h1>
+            <div class="flex flex-wrap items-center" style={{ gap: '6px 14px', fontSize: '12.5px', color: 'var(--ink-3)' }}>
+              <span class="tchip" style={type.vars}><span class={type.icon} aria-hidden="true" />{type.label}</span>
               {ticket && <span class="mono" style={{ color: 'var(--ink-2)' }}>{ticketId(session) ?? ticket.label}</span>}
               {shownBranch && <button type="button" class="mono cursor-pointer hover:text-ink" style={{ border: 0, background: 'none', padding: 0, color: 'var(--ink-2)', fontSize: 'inherit' }} title="Copy branch name" onClick={() => copyText(shownBranch, 'Branch')}>{shownBranch}</button>}
               {pr && <span class="mono" style={{ color: 'var(--ink-2)' }}>{pr}</span>}
-              <span>{where}{projectOf(session) ? ` · ${projectOf(session)}` : ''}</span>
+              <span>{where}</span>
+              {projectOf(session) && (
+                <span class="inline-flex items-center" style={{ gap: '6px' }}>
+                  <span aria-hidden="true" style={{ width: '3px', height: '12px', borderRadius: '2px', background: hue }} />{projectOf(session)}
+                </span>
+              )}
             </div>
           </div>
           {!isLogin && (
             <div class="flex items-center shrink-0" style={{ gap: '24px' }}>
               <div class="flex items-center" style={{ gap: '10px' }} title="Read from the harness status line">
-                <ContextRing pct={metrics?.context ?? null} />
+                <ContextRing pct={metrics?.context ?? null} hue={hue} />
                 <div class="flex flex-col" style={{ gap: '4px', minWidth: 0 }}>
-                  <div class="num" style={{ font: '400 30px/1 var(--serif)', letterSpacing: '-0.02em', color: metrics?.context == null ? 'var(--ink-4)' : 'var(--ink)' }}>
+                  <div class="num" style={{ font: '600 32px/1 var(--serif)', letterSpacing: '-0.03em', color: metrics?.context == null ? 'var(--ink-4)' : 'var(--ink)' }}>
                     {metrics?.context != null ? Math.round(metrics.context) : '—'}
-                    {metrics?.context != null && <small style={{ fontSize: '15px', color: 'var(--ink-3)' }}>%</small>}
+                    {metrics?.context != null && <small style={{ fontSize: '16px', color: 'var(--ink-3)' }}>%</small>}
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--ink-3)' }}>Context · compacts at 80</div>
                   {metrics?.context != null && (
-                    <div class="mono" style={{ fontSize: '11.5px', color: contextTone(metrics.context) }}>
+                    <div class="mono" style={{ fontSize: '11.5px', color: contextTone(metrics.context, 'var(--ink-2)') }}>
                       {metrics.context >= 80 ? 'Compacting soon' : `${Math.round(80 - metrics.context)} % until it compacts`}
                     </div>
                   )}
@@ -290,7 +301,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
 
         <div
           class="task-terminal relative flex-1 min-h-0"
-          style={{ margin: '0 0 24px', minHeight: '280px', borderRadius: 'var(--r-lg)', overflow: 'hidden', background: 'var(--term)', boxShadow: '0 0 0 1px var(--hair)' }}
+          style={{ margin: '0 0 24px', minHeight: '280px', borderRadius: 'var(--r-lg)', overflow: 'hidden', background: 'var(--term)', boxShadow: `0 0 0 1px var(--hair-2), 0 30px 60px -40px ${soft(hueToken, 60)}` }}
         >
           <div class="absolute inset-0 flex flex-col">
             <div class="flex items-center shrink-0" style={{ gap: '7px', padding: '8px 12px 8px 16px', borderBottom: '1px solid var(--hair)' }}>

@@ -1,6 +1,7 @@
 import { type FunctionComponent } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Dot } from './Dot.js'
+import { navOn, projectHue, projectToken, soft } from '../config/types.js'
 
 export interface ProjectNavItem { name: string; account: string; count: number; live: number }
 
@@ -52,15 +53,15 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
   }
 
   return (
-    <div class="flex flex-col sb-section min-h-0" style={{ gap: '6px', flex: '0 1 auto', minHeight: '120px' }}>
-      <div class="flex items-center justify-between shrink-0" style={{ padding: '0 9px' }}>
+    <nav class="flex flex-col min-h-0" aria-label="Projects" style={{ gap: '6px', flex: '0 1 auto', minHeight: '120px' }}>
+      <div class="flex items-center justify-between shrink-0 sb-section" style={{ padding: '0 10px' }}>
         <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>Projects</span>
         <button type="button" aria-label="Add project" title="Add project (P)" class="grid place-items-center cursor-pointer" style={{ border: 0, background: 'none', color: 'var(--ink-3)', padding: '0 2px' }} onClick={onAdd}>
           <span class="i-lucide-plus" style={{ width: '14px', height: '14px' }} />
         </button>
       </div>
 
-      <label class="relative shrink-0 block" style={{ margin: '0 2px' }}>
+      <label class="relative block shrink-0 sb-section" style={{ margin: '0 2px' }}>
         <span class="i-lucide-search absolute pointer-events-none" style={{ left: '9px', top: '8px', width: '12px', height: '12px', color: 'var(--ink-3)' }} />
         <input
           type="search"
@@ -76,7 +77,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
 
       <div class="flex flex-col overflow-y-auto min-h-0" style={{ gap: '8px', overscrollBehavior: 'contain' }}>
         {groups.length === 0 && (
-          <p style={{ padding: '4px 9px', fontSize: '12px', color: 'var(--ink-3)' }}>No project matches “{query.trim()}”.</p>
+          <p class="sb-label" style={{ padding: '4px 9px', fontSize: '12px', color: 'var(--ink-3)' }}>No project matches “{query.trim()}”.</p>
         )}
         {groups.map(g => {
           const open = q !== '' || !collapsed.includes(g.account)
@@ -88,7 +89,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
               <button
                 type="button"
                 aria-expanded={open}
-                class="flex items-center w-full text-left cursor-pointer transition-colors duration-160 hover:bg-elev"
+                class="flex items-center w-full text-left cursor-pointer transition-colors duration-160 hover:bg-elev sb-section"
                 style={{ gap: '7px', height: '26px', padding: '0 7px', borderRadius: 'var(--r-sm)', border: 0, background: 'none', color: 'var(--ink-2)' }}
                 onClick={() => toggleCollapsed(g.account)}
               >
@@ -102,25 +103,34 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
               </button>
 
               {open && (
-                <div class="flex flex-col" style={{ gap: '1px', marginLeft: '13px', paddingLeft: '6px', borderLeft: '1px solid var(--hair)', animation: 'riseIn .24s var(--ease) both' }}>
+                <div class="flex flex-col" style={{ gap: '2px', animation: 'riseIn .24s var(--ease) both' }}>
                   {visible.map(p => {
                     const on = selected === p.name
+                    const color = projectHue(p.name)
+                    const busy = p.count > 0 || p.live > 0
+                    const detail = busy ? `${p.live > 0 ? `${p.live} live · ` : ''}${p.count} active` : ''
                     return (
                       <button
                         key={p.name}
                         type="button"
                         aria-pressed={on}
-                        class="flex items-center w-full text-left shrink-0 cursor-pointer transition-all duration-180 ease-spring hover:bg-elev"
+                        aria-label={detail ? `${p.name}, ${detail}` : p.name}
+                        title={p.name}
+                        class="sb-project flex items-center w-full text-left shrink-0 cursor-pointer transition-colors duration-140 hover:bg-elev"
                         style={{
-                          gap: '8px', height: '32px', padding: '0 8px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--ink)',
-                          border: `1px solid ${on ? 'var(--hair-2)' : 'transparent'}`, background: on ? 'var(--card)' : 'transparent',
+                          gap: '8px', height: '32px', padding: '0 10px 0 24px', borderRadius: 'var(--r-sm)', fontSize: '13px', border: 0,
+                          color: on ? 'var(--ink)' : 'var(--ink-2)',
+                          ...(on ? navOn : { background: 'transparent', boxShadow: 'none' }),
                         }}
                         onClick={() => onSelect(p.name)}
                       >
-                        <Dot size={6} color={p.live > 0 ? 'var(--state-work)' : undefined} shape={p.live > 0 ? 'solid' : 'hollow'} />
-                        <span class="flex-1 truncate" style={{ fontWeight: on ? 600 : 450, opacity: p.count > 0 || p.live > 0 || on ? 1 : 0.62 }}>{p.name}</span>
-                        {(p.count > 0 || p.live > 0) && (
-                          <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${p.live} live · ${p.count} active`}>
+                        <span aria-hidden="true" class="shrink-0" style={{ width: '3px', height: '13px', borderRadius: '2px', background: color, boxShadow: on ? `0 0 0 3px ${soft(projectToken(p.name), 22)}` : 'none' }} />
+                        {/* the first letter stays in the icon rail, beside the bar */}
+                        <span class="truncate" aria-hidden="true" style={{ flex: '0 1 auto', minWidth: 0, fontWeight: on ? 600 : 450, opacity: busy || on ? 1 : 0.62 }}>
+                          {p.name.charAt(0)}<span class="sb-label">{p.name.slice(1)}</span>
+                        </span>
+                        {busy && (
+                          <span class="mono num sb-label" aria-hidden="true" style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--ink-3)' }} title={`${p.live} live · ${p.count} active`}>
                             {p.live > 0 && <><span style={{ color: 'var(--state-work)', fontWeight: 600 }}>{p.live} live</span> · </>}{p.count}
                           </span>
                         )}
@@ -130,7 +140,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                   {g.items.length > PREVIEW && q === '' && (
                     <button
                       type="button"
-                      class="text-left cursor-pointer hover:underline"
+                      class="text-left cursor-pointer hover:underline sb-label"
                       style={{ padding: '3px 8px', border: 0, background: 'none', color: 'var(--ink-2)', fontSize: '11.5px', fontWeight: 500 }}
                       onClick={() => setExpanded(showAll ? expanded.filter(a => a !== g.account) : [...expanded, g.account])}
                     >
@@ -143,6 +153,6 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
           )
         })}
       </div>
-    </div>
+    </nav>
   )
 }

@@ -1,8 +1,8 @@
 import { type FunctionComponent } from 'preact'
 import { useRef, useState } from 'preact/hooks'
-import { ActionButton, Tabs, showToast } from '@forge-dev/ui'
+import { ActionButton, showToast } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, findCell, quickLabel, soft, getHarnessStyle, resolveHarness, type QuickType } from '../config/types.js'
+import { QUICK_TYPES, findCell, getTypeStyle, quickLabel, sessionTypeOf, soft, getHarnessStyle, resolveHarness, type QuickType } from '../config/types.js'
 import { effectiveType, inferTask, startSummary, type StartContext } from '../config/inference.js'
 import { startInput, typeOverride, setStartInput, startProject, startAccount } from '../state/startTask.js'
 import { harnesses, missingTicketToken } from '../hooks/useHarnesses.js'
@@ -32,15 +32,33 @@ export const InferenceLine: FunctionComponent<{ ctx: StartContext; size?: 'md' |
   )
 }
 
-export const TypeSegmented: FunctionComponent<{ fill?: boolean }> = ({ fill }) => (
-  <Tabs
-    fill={fill}
-    label="Task type"
-    tabs={QUICK_TYPES.map(t => ({ id: t.key, label: quickLabel(t.key) }))}
-    active={effectiveType(startInput.value, typeOverride.value)}
-    onChange={(id) => { typeOverride.value = id as QuickType }}
-  />
-)
+// the picked type fills with its hue; the others are tints with their icon
+export const TypeSegmented: FunctionComponent<{ fill?: boolean }> = ({ fill }) => {
+  const active = effectiveType(startInput.value, typeOverride.value)
+  return (
+    <div role="group" aria-label="Task type" class={`type-chips ${fill ? 'flex' : 'inline-flex'} max-w-full`}>
+      {QUICK_TYPES.map(t => {
+        const on = active === t.key
+        const label = quickLabel(t.key)
+        const ts = getTypeStyle(t.sessionType)
+        return (
+          <button
+            key={t.key}
+            type="button"
+            aria-pressed={on}
+            title={label}
+            class={`type-chip lift hop-host cursor-pointer${fill ? ' flex-1 justify-center' : ''}`}
+            style={ts.vars}
+            onClick={() => { typeOverride.value = t.key }}
+          >
+            <span class={`${ts.icon} hop`} aria-hidden="true" />
+            <span class="type-chip-word">{label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 interface StartCardProps {
   projects: ProjectMap
@@ -120,11 +138,8 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
   const strong = { fontWeight: 500, color: 'var(--ink-2)' }
   return (
     // its own layer, so the project list opens over the list below
-    <section style={{ position: 'relative', zIndex: 5 }} aria-label="Start a task">
-      <div
-        class="start-compose flex items-center"
-        style={{ gap: '12px', minHeight: '56px', padding: '8px 8px 8px 16px', borderRadius: '12px', background: 'var(--card)' }}
-      >
+    <section class="start-card" style={{ position: 'relative', zIndex: 5, ...getTypeStyle(sessionTypeOf(type)).vars }} aria-label="Start a task">
+      <div class="start-compose flex items-center" style={{ gap: '10px', minHeight: '48px', padding: '6px 6px 6px 16px', borderRadius: 'var(--r-md)' }}>
         <div class="relative min-w-0 flex-1">
           <input
             ref={inputRef}
@@ -144,13 +159,10 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
             />
           )}
         </div>
-        <TypeSegmented />
         <ActionButton label={isGeneral ? 'Launch' : 'Start'} loading={starting} disabled={disabled} onClick={start} />
       </div>
-      <div class="flex items-center flex-wrap" style={{ gap: '6px 16px', marginTop: '8px', padding: '0 4px 0 16px' }}>
-        <div class="flex-1 min-w-0" style={{ flexBasis: '240px' }}>
-          <InferenceLine ctx={{ type, project, account, harness }} size="sm" />
-        </div>
+      <div class="flex items-center flex-wrap" style={{ gap: '8px 16px', marginTop: '12px' }}>
+        <TypeSegmented />
         <div class="inline-flex items-center flex-wrap shrink-0" style={{ gap: '6px', fontSize: '12px', color: 'var(--ink-3)' }}>
           <span aria-hidden="true">in</span>
           <Combobox
@@ -177,6 +189,9 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
             change
           </button>
         </div>
+      </div>
+      <div style={{ marginTop: '10px', padding: '0 2px' }}>
+        <InferenceLine ctx={{ type, project, account, harness }} size="sm" />
       </div>
     </section>
   )

@@ -1,9 +1,9 @@
-import { type FunctionComponent } from 'preact'
+import { type FunctionComponent, type JSX } from 'preact'
 import { useState } from 'preact/hooks'
 import type { CWSession, SessionStateEntry, TaskReviewState } from '@forge-dev/core'
 import { StateGlyph } from '@forge-dev/ui'
 import {
-  getHarnessStyle, getTypeStyle, needsYou, projectOf, sessionKey, sessionLabel, shortAgo, soft,
+  getHarnessStyle, getTypeStyle, needsYou, projectOf, sessionKey, sessionLabel, shortAgo,
   stateShape, stateToken, ticketId, ticketLink,
 } from '../config/types.js'
 import { rowVerb } from '../config/lane.js'
@@ -21,9 +21,20 @@ export const TypeTile: FunctionComponent<{ type: string; size?: number; radius?:
     <span
       class="grid place-items-center shrink-0"
       title={s.label}
-      style={{ width: `${size}px`, height: `${size}px`, borderRadius: `${radius}px`, background: s.fill, color: s.ink, fontSize: `${font}px`, fontWeight: 700 }}
+      style={{ width: `${size}px`, height: `${size}px`, borderRadius: `${radius}px`, background: s.solid, color: s.on, fontSize: `${font + 1}px`, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.18)' }}
     >
-      {s.glyph}
+      <span class={s.icon} aria-hidden="true" />
+    </span>
+  )
+}
+
+// the row's full-height type block, icon over word; quiet for idle and exited rows
+const TypeBlock: FunctionComponent<{ type: string; quiet: boolean }> = ({ type, quiet }) => {
+  const s = getTypeStyle(type)
+  return (
+    <span class={`tblk${quiet ? ' quiet' : ''}`} style={s.vars} title={s.label}>
+      <span class={`${s.icon} hop`} aria-hidden="true" />
+      <span class="tblk-word">{s.label}</span>
     </span>
   )
 }
@@ -36,7 +47,7 @@ const TicketTag: FunctionComponent<{ session: CWSession }> = ({ session }) => {
   return (
     <a
       class="mono shrink-0 hover:text-ink"
-      style={{ fontSize: '12px', color: 'var(--ink-3)', marginRight: '8px', textDecoration: 'none' }}
+      style={{ fontSize: '11.5px', color: 'var(--ink-3)', textDecoration: 'none' }}
       href={ticket.url}
       target="_blank"
       rel="noopener noreferrer"
@@ -83,10 +94,9 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
   const closes = verb.label === 'Close' && Boolean(onMarkDone)
   const harness = session.harness ?? 'claude'
   const projectNote = showProject ? projectOf(session) || 'no project' : ''
-  const notes = [
-    defaultHarness !== undefined && harness !== defaultHarness ? getHarnessStyle(harness).label : '',
-    getTypeStyle(session.type).label,
-  ].filter(Boolean)
+  const otherHarness = defaultHarness !== undefined && harness !== defaultHarness ? getHarnessStyle(harness) : null
+  // live work keeps the bright block; idle and clean exits go quiet
+  const quiet = !need && (!entry || entry.state === 'idle' || entry.state === 'exited')
   // closing waits for cw --done, so the button stays busy and cannot send a second close
   const markDone = async () => {
     if (!onMarkDone || closing) return
@@ -100,8 +110,8 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
   const stateTone = need || entry?.state === 'working' ? token : null
   return (
     <div
-      class={`task-row group cursor-pointer transition-colors duration-150 hover:bg-card${closes ? ' has-close' : ''}`}
-      style={need ? { background: soft(token, 6), boxShadow: `inset 3px 0 0 var(${token})` } : undefined}
+      class={`task-row lift hop-host group cursor-pointer${need ? ' need' : ''}${quiet ? ' quiet' : ''}${closes ? ' has-close' : ''}`}
+      style={{ '--c': `var(${token})` } as JSX.CSSProperties}
       onClick={onSelect}
       role="button"
       tabIndex={0}
@@ -111,6 +121,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect() }
       }}
     >
+      <TypeBlock type={session.type} quiet={quiet} />
       <span class="grid place-items-center">
         <StateGlyph
           shape={entry ? stateShape(entry) : 'hollow'}
@@ -119,18 +130,24 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
           size={9}
         />
       </span>
-      <div class="flex items-center min-w-0" style={{ fontSize: '14px' }}>
-        <TicketTag session={session} />
-        <span class="truncate">{sessionLabel(session)}</span>
-        <span class="flex items-center min-w-0 shrink-0" style={{ maxWidth: '50%', gap: '8px', marginLeft: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>
-          {projectNote && <span class="truncate">{projectNote}</span>}
+      <div class="flex flex-col justify-center min-w-0" style={{ gap: '3px' }}>
+        <div class="task-title flex items-center min-w-0" style={{ gap: '8px' }}>
+          <span class="truncate">{sessionLabel(session)}</span>
+          {otherHarness && (
+            <span class="shrink-0 inline-flex items-center" style={{ height: '18px', padding: '0 7px', borderRadius: 'var(--r-pill)', fontSize: '11px', fontWeight: 500, color: otherHarness.ink, background: otherHarness.bg }}>
+              {otherHarness.label}
+            </span>
+          )}
+        </div>
+        <div class="flex items-center min-w-0" style={{ gap: '8px', fontSize: '11.5px', color: 'var(--ink-3)' }}>
+          {projectNote && <span class="task-project truncate shrink-0" style={{ maxWidth: '40%', fontSize: '12px', color: 'var(--ink-2)' }}>{projectNote}</span>}
           <MemoryPill project={projectOf(session)} />
-          {notes.length > 0 && <span class="truncate">{notes.join(' · ')}</span>}
-        </span>
+          <TicketTag session={session} />
+          <span class="task-git mono truncate" title={status}>{status}</span>
+        </div>
       </div>
       <StateCell entry={entry} tone={stateTone} />
-      <span class="task-git truncate" style={{ fontSize: '12px', color: 'var(--ink-2)' }} title={status}>{status}</span>
-      <span class="mono num text-right whitespace-nowrap" style={{ fontSize: '12px', color: 'var(--ink-3)' }} title={new Date(session.last_opened).toLocaleString()}>
+      <span class="mono num text-right whitespace-nowrap" style={{ fontSize: '11.5px', color: 'var(--ink-3)' }} title={new Date(session.last_opened).toLocaleString()}>
         {shortAgo(session.last_opened)}
       </span>
       <span class="task-done-cell grid place-items-center">

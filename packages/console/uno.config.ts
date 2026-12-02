@@ -4,7 +4,8 @@ const tokens = ['bg', 'bg-2', 'card', 'card-2', 'elev', 'well', 'hair', 'hair-2'
 
 export default defineConfig({
   // ui is shared through the import map, so its sources are scanned here instead of through the bundle
-  content: { filesystem: ['../ui/src/**/*.tsx'] },
+  // the default pipeline skips plain .ts; config/types.ts is let in for the type icons it names
+  content: { pipeline: { include: [/\.([jt]sx|mdx?|html)($|\?)/, /src\/config\/types\.ts($|\?)/] }, filesystem: ['../ui/src/**/*.tsx'] },
   presets: [
     presetUno(),
     presetIcons({ scale: 1.2 })
@@ -23,7 +24,7 @@ export default defineConfig({
     ['shadow-m', { 'box-shadow': 'var(--shadow-m)' }],
     ['shadow-l', { 'box-shadow': 'var(--shadow-l)' }],
     ['ease-spring', { 'transition-timing-function': 'var(--ease)' }],
-    ['glass', { 'background': 'var(--glass)', 'backdrop-filter': 'blur(22px) saturate(180%)', '-webkit-backdrop-filter': 'blur(22px) saturate(180%)' }],
+    ['glass', { 'background': 'var(--glass)', 'backdrop-filter': 'blur(var(--glass-blur, 22px)) saturate(180%)', '-webkit-backdrop-filter': 'blur(var(--glass-blur, 22px)) saturate(180%)' }],
     ['popover', { 'background': 'var(--glass)', 'backdrop-filter': 'blur(30px) saturate(180%)', '-webkit-backdrop-filter': 'blur(30px) saturate(180%)', 'border': '0', 'box-shadow': 'var(--shadow-l)', 'animation': 'popIn .2s var(--ease) both' }],
     ['shadow-card', { 'box-shadow': 'var(--shadow-card)' }],
     ['shadow-primary', { 'box-shadow': 'var(--shadow-primary)' }],

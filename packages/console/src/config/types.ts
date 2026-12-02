@@ -1,5 +1,6 @@
 import type { CWDoctor, CWDoctorCell, CWSession, SessionState, SessionStateEntry, UsageWindow } from '@forge-dev/core'
 import type { UsageBar } from '@forge-dev/ui'
+import type { JSX } from 'preact'
 import { windowPace } from './limits.js'
 
 // avatar gradients, cycled per account
@@ -13,6 +14,9 @@ export const soft = (token: string, pct?: number): string =>
 
 // text colour for a hue token: its AA ink where one exists, else the token itself
 export const inkOf = (token: string): string => `var(${token}-ink, var(${token}))`
+
+// the selected row of a nav list: a lit card with a faint ring
+export const navOn = { background: 'var(--card-2)', boxShadow: 'var(--lit), 0 0 0 1px var(--ring)' }
 
 // a page's card and its inline notice
 export const pageCard = { borderRadius: 'var(--r-lg)', background: 'var(--card)', boxShadow: 'var(--shadow-card)' }
@@ -40,15 +44,17 @@ export interface TypeStyle {
   icon: string
   token: string
   ink: string
-  fill: string
   solid: string
   on: string
+  // --t, --to and --ti, which .tblk, .tchip, .type-chip and .start-card read
+  vars: JSX.CSSProperties
 }
 
 // each type owns a hue: solid for its block, a tint for quiet places, ink for text on a tint
 const typeStyle = (label: string, glyph: string, icon: string, name: string): TypeStyle => {
   const token = `--type-${name}`
-  return { label, glyph, icon, token, ink: inkOf(token), fill: soft(token), solid: `var(${token})`, on: `var(${token}-on)` }
+  const solid = `var(${token})`, on = `var(${token}-on)`, ink = inkOf(token)
+  return { label, glyph, icon, token, ink, solid, on, vars: { '--t': solid, '--to': on, '--ti': ink } as JSX.CSSProperties }
 }
 
 export const TYPE_STYLES: Record<string, TypeStyle> = {
@@ -119,6 +125,15 @@ export const sessionKey = (s: CWSession) =>
 
 // a general session outside any project carries CW's placeholder project name
 export const projectOf = (s: Pick<CWSession, 'project'>): string => s.project === '__general' ? '' : s.project
+
+// a stable identity hue per project name, so the sidebar, rows and detail agree
+export const projectToken = (name: string): string => {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return `--project-${(h % 6) + 1}`
+}
+
+export const projectHue = (name: string): string => `var(${projectToken(name)})`
 
 export const sessionDirOf = (s: CWSession): string =>
   s.sessionDir ?? (s.type === 'review' ? `review-pr-${s.pr}` : s.type === 'loop' ? `loop-${s.task}` : `task-${s.task}`)
