@@ -53,7 +53,7 @@ const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry;
         boxShadow: selected ? '0 0 0 1px var(--hair-2), 0 12px 32px -24px rgba(40,30,20,.45)' : '0 0 0 1px var(--hair)',
         transition: 'box-shadow .15s var(--ease)',
       }}
-      onClick={onSelect}
+      onClick={() => { onSelect(); onOpen() }}
     >
       <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: '12px', bottom: '12px', width: selected ? '4px' : '3px', borderRadius: '0 2px 2px 0', background: tone }} />
       <div class="flex items-center" style={{ gap: '8px', fontSize: '12px', fontWeight: 500, color: tone }}>
