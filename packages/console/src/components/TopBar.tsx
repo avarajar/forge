@@ -1,7 +1,7 @@
 import { type FunctionComponent } from 'preact'
 import { useState, useRef, useEffect, useCallback } from 'preact/hooks'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, projectOf, quickLabel, sessionKey, sessionLabel, stateLabel, stateShape, stateToken } from '../config/types.js'
+import { QUICK_TYPES, type DotShape, projectOf, quickLabel, sessionKey, sessionLabel, stateLabel, stateShape, stateToken } from '../config/types.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { TypeTile } from './TaskCard.js'
 import { Dot } from './Dot.js'
@@ -18,9 +18,9 @@ export interface TopBarProps {
   onNewTask: (type?: string) => void
   counts: { need: number; working: number; idle: number }
   // closed sessions the + menu offers to resume
-  allSessions?: CWSession[]
-  openTabKeys?: Set<string>
-  onOpenSession?: (session: CWSession) => void
+  allSessions: CWSession[]
+  openTabKeys: Set<string>
+  onOpenSession: (session: CWSession) => void
 }
 
 const menuItem = 'flex items-center w-full text-left cursor-pointer transition-colors duration-140 hover:bg-elev'
@@ -30,7 +30,7 @@ const menuHead = { fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)' }
 const AddMenu: FunctionComponent<{
   sessions: CWSession[]
   openTabKeys: Set<string>
-  onOpenSession?: (s: CWSession) => void
+  onOpenSession: (s: CWSession) => void
   onNewTask: (type?: string) => void
   onClose: () => void
   position: { top: number; left: number }
@@ -45,7 +45,7 @@ const AddMenu: FunctionComponent<{
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [onClose])
 
-  const closed = onOpenSession ? sessions.filter(s => !openTabKeys.has(sessionKey(s))) : []
+  const closed = sessions.filter(s => !openTabKeys.has(sessionKey(s)))
 
   return (
     <div
@@ -64,7 +64,7 @@ const AddMenu: FunctionComponent<{
         <>
           <div style={{ padding: '9px 10px 3px', ...menuHead }}>Resume</div>
           {closed.map(s => (
-            <button key={sessionKey(s)} type="button" class={menuItem} style={menuText} onClick={() => { onOpenSession?.(s); onClose() }}>
+            <button key={sessionKey(s)} type="button" class={menuItem} style={menuText} onClick={() => { onOpenSession(s); onClose() }}>
               <TypeTile type={s.type} size={22} radius={7} font={10} />
               <span class="flex-1 truncate">{sessionLabel(s)}</span>
               <span class="mono truncate" style={{ fontSize: '11px', color: 'var(--ink-3)', maxWidth: '110px' }}>{projectOf(s)}</span>
@@ -84,7 +84,7 @@ const pill = (on: boolean) => ({
   fontWeight: on ? 600 : 500,
 })
 
-const Counter: FunctionComponent<{ n: number; label: string; shape: 'diamond' | 'solid' | 'hollow'; token: string; strong?: boolean }> = ({ n, label, shape, token, strong }) => (
+const Counter: FunctionComponent<{ n: number; label: string; shape: DotShape; token: string; strong?: boolean }> = ({ n, label, shape, token, strong }) => (
   <span class="flex items-center shrink-0 whitespace-nowrap" style={{ gap: '6px', fontSize: '12.5px', color: 'var(--ink-2)' }}>
     <Dot size={7} shape={shape} color={`var(${token})`} />
     <span class="mono num" style={{ fontWeight: 600, color: strong && n > 0 ? `var(${token})` : 'var(--ink)' }}>{n}</span>
@@ -93,19 +93,17 @@ const Counter: FunctionComponent<{ n: number; label: string; shape: 'diamond' | 
 )
 
 export const TopBar: FunctionComponent<TopBarProps> = ({
-  pageLabel, tabs, activeIndex, detailShown, onPage, onActivate, onClose, onNewTask, counts, allSessions = [], openTabKeys = new Set(), onOpenSession,
+  pageLabel, tabs, activeIndex, detailShown, onPage, onActivate, onClose, onNewTask, counts, allSessions, openTabKeys, onOpenSession,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false)
+  // where the + menu sits while it is open
+  const [menu, setMenu] = useState<{ top: number; left: number } | null>(null)
   const addBtnRef = useRef<HTMLButtonElement>(null)
-  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   const toggleMenu = () => {
-    if (!menuOpen && addBtnRef.current) {
-      const rect = addBtnRef.current.getBoundingClientRect()
-      setMenuPos({ top: rect.bottom + 6, left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)) })
-    }
-    setMenuOpen(!menuOpen)
+    if (menu || !addBtnRef.current) return setMenu(null)
+    const rect = addBtnRef.current.getBoundingClientRect()
+    setMenu({ top: rect.bottom + 6, left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)) })
   }
 
   // the menu renders outside the bar so a scrolling tab strip cannot clip it
@@ -156,7 +154,7 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
             class="grid place-items-center shrink-0 cursor-pointer text-ink2 hover:text-ink hover:bg-elev"
             style={{ width: '28px', height: '28px', borderRadius: 'var(--r-sm)', border: 0, background: 'none' }}
             onClick={toggleMenu}
-            aria-expanded={menuOpen}
+            aria-expanded={menu !== null}
             title="Open or create a tab"
             aria-label="Open or create a tab"
           >
@@ -169,8 +167,8 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
           <Counter n={counts.idle} label="idle" shape="hollow" token="--state-idle" />
         </div>
       </div>
-      {menuOpen && (
-        <AddMenu sessions={allSessions} openTabKeys={openTabKeys} onOpenSession={onOpenSession} onNewTask={onNewTask} onClose={closeMenu} position={menuPos} />
+      {menu && (
+        <AddMenu sessions={allSessions} openTabKeys={openTabKeys} onOpenSession={onOpenSession} onNewTask={onNewTask} onClose={closeMenu} position={menu} />
       )}
     </>
   )

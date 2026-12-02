@@ -1,17 +1,16 @@
 import { type FunctionComponent } from 'preact'
 import { useState } from 'preact/hooks'
-import type { CWSession, TaskReviewState } from '@forge-dev/core'
+import type { CWSession, SessionStateEntry, TaskReviewState } from '@forge-dev/core'
 import { StateGlyph } from '@forge-dev/ui'
 import {
   getHarnessStyle, getTypeStyle, needsYou, projectOf, sessionKey, sessionLabel, shortAgo, soft,
-  stateLabel, stateShape, stateToken, ticketId, ticketLink,
+  stateShape, stateToken, ticketId, ticketLink,
 } from '../config/types.js'
-import { formatWait, rowVerb } from '../config/lane.js'
+import { rowVerb } from '../config/lane.js'
 import { rowStatus } from '../config/review.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { useTaskReview } from '../hooks/useTaskReview.js'
-import { Key } from './Key.js'
-import { useNow } from '../hooks/useNow.js'
+import { StateAge } from './StateAge.js'
 import { MemoryPill } from './MemoryPill.js'
 
 /* ── Small pieces ── */
@@ -55,15 +54,11 @@ const plainStatus = (s: CWSession): string =>
   : `${s.opens} session${s.opens === 1 ? '' : 's'}`
 
 // the state label and how long it has held; a session without a terminal is idle
-const StateCell: FunctionComponent<{ sessionKeyed: string; tone: string | null }> = ({ sessionKeyed, tone }) => {
-  const current = useNow()
-  const entry = sessionStates.value[sessionKeyed]
-  return (
-    <span class="task-state truncate" style={{ fontSize: '12px', color: tone ? `var(${tone})` : 'var(--ink-3)' }}>
-      {entry ? <>{stateLabel(entry)} <span class="mono num">{formatWait(current - entry.since)}</span></> : 'Idle'}
-    </span>
-  )
-}
+const StateCell: FunctionComponent<{ entry: SessionStateEntry | undefined; tone: string | null }> = ({ entry, tone }) => (
+  <span class="task-state truncate" style={{ fontSize: '12px', color: tone ? `var(${tone})` : 'var(--ink-3)' }}>
+    {entry ? <StateAge entry={entry} withLabel /> : 'Idle'}
+  </span>
+)
 
 /* ── Active task row ── */
 
@@ -101,7 +96,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
       setClosing(false)
     }
   }
-  const stateTone = need ? token : entry?.state === 'working' ? '--state-work' : null
+  const stateTone = need || entry?.state === 'working' ? token : null
   return (
     <div
       class="task-row group cursor-pointer transition-colors duration-150 hover:bg-card"
@@ -132,7 +127,7 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
           {notes.length > 0 && <span class="truncate">{notes.join(' · ')}</span>}
         </span>
       </div>
-      <StateCell sessionKeyed={key} tone={stateTone} />
+      <StateCell entry={entry} tone={stateTone} />
       <span class="task-git truncate" style={{ fontSize: '12px', color: 'var(--ink-2)' }} title={status}>{status}</span>
       <span class="mono num text-right whitespace-nowrap" style={{ fontSize: '12px', color: 'var(--ink-3)' }} title={new Date(session.last_opened).toLocaleString()}>
         {shortAgo(session.last_opened)}
@@ -145,32 +140,17 @@ const RowView: FunctionComponent<TaskRowProps & { review: TaskReviewState | null
             style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid var(--hair-2)', background: 'var(--card)', color: 'var(--ink-2)' }}
             onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
             disabled={closing}
-            title={closing ? 'Closing…' : 'Mark done'}
-            aria-label="Mark done"
+            title={closing ? 'Closing…' : verb.label === 'Close' ? 'Close' : 'Mark done'}
+            aria-label={verb.label === 'Close' ? 'Close' : 'Mark done'}
           >
             <span class={closing ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-check'} style={{ width: '13px', height: '13px' }} />
           </button>
         )}
       </span>
-      {verb.label === 'Close' && onMarkDone
-        ? (
-          <button
-            type="button"
-            class="justify-self-end inline-flex items-center cursor-pointer hover:text-ink"
-            style={{ gap: '8px', padding: 0, border: 0, background: 'transparent', fontSize: '12px', fontWeight: 500, color: 'var(--ink-2)' }}
-            onClick={(e: Event) => { e.stopPropagation(); void markDone() }}
-            disabled={closing}
-          >
-            Close
-          </button>
-        )
-        : (
-          // decorative: the row itself is the button
-          <span class="justify-self-end inline-flex items-center whitespace-nowrap" aria-hidden="true" style={{ gap: '8px', fontSize: '12px', fontWeight: 500, color: need ? `var(${token})` : 'var(--ink-2)' }}>
-            {verb.label}
-            {verb.key && <Key>{verb.key}</Key>}
-          </span>
-        )}
+      {/* decorative: the row itself is the button */}
+      <span class="justify-self-end inline-flex items-center whitespace-nowrap" aria-hidden="true" style={{ fontSize: '12px', fontWeight: 500, color: need ? `var(${token})` : 'var(--ink-2)' }}>
+        {verb.label}
+      </span>
     </div>
   )
 }

@@ -7,12 +7,9 @@ type States = Record<string, SessionStateEntry>
 export function laneSessions(spaces: CWSession[], states: States, project?: string | null): CWSession[] {
   return spaces
     .filter(s => needsYou(states[sessionKey(s)]) && (project == null || projectOf(s) === project))
-    .sort((x, y) => {
-      const dx = states[sessionKey(x)]!.since - states[sessionKey(y)]!.since
-      if (dx !== 0) return dx
-      const kx = sessionKey(x), ky = sessionKey(y)
-      return kx < ky ? -1 : kx > ky ? 1 : 0
-    })
+    .map(session => ({ session, key: sessionKey(session), since: states[sessionKey(session)]!.since }))
+    .sort((x, y) => (x.since - y.since) || (x.key < y.key ? -1 : x.key > y.key ? 1 : 0))
+    .map(d => d.session)
 }
 
 export function stateCounts(spaces: CWSession[], states: States): { need: number; working: number; idle: number } {
@@ -27,7 +24,7 @@ export function stateCounts(spaces: CWSession[], states: States): { need: number
 }
 
 // the one action a row offers, by what the session is doing
-export function rowVerb(entry: SessionStateEntry | undefined, review?: TaskReviewState | null): { label: string; key?: string } {
+export function rowVerb(entry: SessionStateEntry | undefined, review?: TaskReviewState | null): { label: string } {
   if (entry?.state === 'permission') return { label: 'Open' }
   if (entry?.state === 'waiting') return { label: 'Reply' }
   if (entry && (entry.state === 'error' || entry.state === 'working' || (entry.state === 'exited' && (entry.exitCode ?? 0) !== 0))) {
@@ -57,3 +54,7 @@ export function isTypingTarget(el: EventTarget | null): boolean {
   if ((node as { isContentEditable?: boolean }).isContentEditable) return true
   return Boolean(node.closest?.('.xterm'))
 }
+
+// a key press the shortcuts leave alone: handled, modified or typed into a field
+export const shortcutBlocked = (e: KeyboardEvent): boolean =>
+  e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)

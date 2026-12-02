@@ -1,9 +1,9 @@
 import { type FunctionComponent } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useMemo, useState } from 'preact/hooks'
 import { ActionButton, Tabs } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, getHarnessStyle, projectOf, quickLabel, sessionKey, sessionTypeOf, type QuickType } from '../config/types.js'
-import { isTypingTarget } from '../config/lane.js'
+import { QUICK_TYPES, getHarnessStyle, projectOf, quickLabel, sessionKey, type QuickType } from '../config/types.js'
+import { modalOpen, useShortcut } from '../hooks/useShortcut.js'
 import { TaskRow, DoneRow } from '../components/TaskCard.js'
 import { ProjectBanner } from '../components/ProjectBanner.js'
 import { StartCard, type ProjectMap } from '../components/StartCard.js'
@@ -15,6 +15,7 @@ import { stackParts, useProjectStack } from '../hooks/useProjectStack.js'
 interface TaskListProps {
   spaces: CWSession[]
   allSpaces: CWSession[]
+  matchesFilters: (s: CWSession, ignoreType?: boolean) => boolean
   projects: ProjectMap
   accountNames: string[]
   filterAccount: string | null
@@ -92,7 +93,7 @@ const GroupHead: FunctionComponent<{ project: string; account: string; count: nu
 }
 
 export const TaskList: FunctionComponent<TaskListProps> = ({
-  spaces, allSpaces, projects, accountNames, filterAccount, filterProject, onFilterProject,
+  spaces, allSpaces, matchesFilters, projects, accountNames, filterAccount, filterProject, onFilterProject,
   filterType, onFilterType, harnessNames, filterHarness, onFilterHarness, showDone, onShowDone,
   onSelectTask, onMarkDone, onNewTask, onRefresh, onStarted,
 }) => {
@@ -104,39 +105,35 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
 
   // spaces arrive most recently opened first
   const active = useMemo(() => spaces.filter(s => s.status === 'active'), [spaces])
-  // done tasks under the same filters as the active list; spaces drops them while the fold is closed
-  const done = useMemo(() => allSpaces.filter(s =>
-    s.status === 'done'
-    && (!filterAccount || s.account === filterAccount)
-    && (!filterProject || s.project === filterProject)
-    && (!filterHarness || (s.harness ?? 'claude') === filterHarness)
-    && (!filterType || s.type === sessionTypeOf(filterType))
-  ), [allSpaces, filterAccount, filterProject, filterHarness, filterType])
-  const allActive = useMemo(() => allSpaces.filter(s => s.status === 'active'), [allSpaces])
-
-  // counts ignore the type filter so every choice shows what it would reveal
-  const scoped = useMemo(() => allSpaces.filter(s =>
-    (!filterAccount || s.account === filterAccount)
-    && (!filterProject || s.project === filterProject)
-  ), [allSpaces, filterAccount, filterProject])
-  const scopedActive = useMemo(() => scoped.filter(s => s.status === 'active' && (!filterHarness || (s.harness ?? 'claude') === filterHarness)), [scoped, filterHarness])
+  // one pass over every task: done and active lists, and the type counts, which ignore the type filter
+  const { done, allActive, scopedActive, typeCounts } = useMemo(() => {
+    const done: CWSession[] = []
+    const allActive: CWSession[] = []
+    const scopedActive: CWSession[] = []
+    const typeCounts = new Map<string, number>()
+    for (const s of allSpaces) {
+      if (s.status === 'done') {
+        // spaces drops done tasks while the fold is closed, so they come from here
+        if (matchesFilters(s)) done.push(s)
+      } else if (s.status === 'active') {
+        allActive.push(s)
+        if (matchesFilters(s, true)) {
+          scopedActive.push(s)
+          typeCounts.set(s.type, (typeCounts.get(s.type) ?? 0) + 1)
+        }
+      }
+    }
+    return { done, allActive, scopedActive, typeCounts }
+  }, [allSpaces, matchesFilters])
   const today = new Date()
-  const doneToday = done.filter(s => sameDay(s.closed, today)).length
+  const doneToday = useMemo(() => done.filter(s => sameDay(s.closed, new Date())).length, [done])
 
   // D folds the done tasks, never while typing or behind a dialog
-  const toggleDone = useRef(() => {})
-  toggleDone.current = () => onShowDone(!showDone)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
-      if (document.querySelector('[aria-modal="true"]')) return
-      if (e.key.toLowerCase() !== 'd') return
-      e.preventDefault()
-      toggleDone.current()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useShortcut((e) => {
+    if (e.key.toLowerCase() !== 'd' || modalOpen()) return
+    e.preventDefault()
+    onShowDone(!showDone)
+  })
 
   const groups = useMemo(() => {
     const byProject = new Map<string, CWSession[]>()
@@ -164,7 +161,7 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
   )
 
   return (
-    <div class="tasks-grid">
+    <div class="tasks-grid page-fill">
       <Lane spaces={allActive} project={filterProject} onOpen={onSelectTask} />
 
       <div class="task-board">
@@ -200,7 +197,7 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
                 onChange={(v) => onFilterType(v === 'all' ? null : v as QuickType)}
                 options={[
                   { value: 'all', label: `All types ${scopedActive.length}` },
-                  ...QUICK_TYPES.map(t => ({ value: t.key, label: `${quickLabel(t.key)} ${scopedActive.filter(s => s.type === t.sessionType).length}` })),
+                  ...QUICK_TYPES.map(t => ({ value: t.key, label: `${quickLabel(t.key)} ${typeCounts.get(t.sessionType) ?? 0}` })),
                 ]}
               />
               {harnessNames.length > 1 && (

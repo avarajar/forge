@@ -458,7 +458,7 @@ export const Skills: FunctionComponent<SkillsProps> = ({ accounts, projects, onC
   const selectedId = pane.kind === 'editor' ? skillId(pane.skill) : null
 
   return (
-    <main class="skills-page grid min-w-0" style={{ gridTemplateColumns: '292px minmax(0,1fr)', height: 'calc(100vh - var(--topbar-h))' }}>
+    <main class="skills-page page-fill grid min-w-0" style={{ gridTemplateColumns: '292px minmax(0,1fr)' }}>
       <div class="skills-rail flex flex-col min-h-0 overflow-hidden" style={{ background: 'var(--bg)', boxShadow: 'inset -1px 0 0 var(--hair-soft)' }}>
         <div class="flex flex-col shrink-0" style={{ padding: '12px 14px', boxShadow: 'inset 0 -1px 0 var(--hair-soft)', gap: '10px' }}>
           <div class="flex items-center" style={{ gap: '10px' }}>

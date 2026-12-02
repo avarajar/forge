@@ -1,12 +1,13 @@
 import type { FunctionComponent } from 'preact'
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useMemo, useRef } from 'preact/hooks'
 import { useSignal } from '@preact/signals'
 import type { CWSession, SessionStateEntry } from '@forge-dev/core'
 import { StateGlyph } from '@forge-dev/ui'
 import { getHarnessStyle, projectOf, sessionKey, sessionLabel, stateLabel, stateShape, stateToken, ticketId } from '../config/types.js'
-import { formatWait, isTypingTarget, laneSessions } from '../config/lane.js'
+import { laneSessions, rowVerb } from '../config/lane.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
-import { useNow } from '../hooks/useNow.js'
+import { modalOpen, useShortcut } from '../hooks/useShortcut.js'
+import { StateAge } from './StateAge.js'
 import { Key } from './Key.js'
 
 /* ── Cards ── */
@@ -16,6 +17,9 @@ const BODY: Partial<Record<SessionStateEntry['state'], string>> = {
   waiting: 'Waiting for your reply',
   error: 'Open it to see what failed',
 }
+
+// the key that answers a card, when it has one
+const KEYCAP: Partial<Record<SessionStateEntry['state'], string>> = { permission: '↵', waiting: 'R' }
 
 const LaneButton: FunctionComponent<{ label: string; keycap?: string; solid?: boolean; onClick: () => void }> = ({ label, keycap, solid, onClick }) => (
   <button
@@ -37,7 +41,6 @@ const LaneButton: FunctionComponent<{ label: string; keycap?: string; solid?: bo
 const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry; selected: boolean; onSelect: () => void; onOpen: () => void }> = ({
   session, entry, selected, onSelect, onOpen,
 }) => {
-  const current = useNow()
   const tone = `var(${stateToken(entry)})`
   const where = [projectOf(session) || 'No project', getHarnessStyle(session.harness).label, ticketId(session)].filter(Boolean).join(' · ')
   return (
@@ -56,15 +59,13 @@ const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry;
       <div class="flex items-center" style={{ gap: '8px', fontSize: '12px', fontWeight: 500, color: tone }}>
         <StateGlyph shape={stateShape(entry)} color={tone} size={9} />
         <span class="truncate">{stateLabel(entry)}</span>
-        <span class="mono num" style={{ marginLeft: 'auto', fontWeight: 400, color: 'var(--ink-3)' }}>{formatWait(current - entry.since)}</span>
+        <span style={{ marginLeft: 'auto', fontWeight: 400, color: 'var(--ink-3)' }}><StateAge entry={entry} /></span>
       </div>
       <h3 style={{ font: '400 18px/1.25 var(--serif)', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h3>
       <div class="truncate" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{where}</div>
       <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-2)' }}>{BODY[entry.state] ?? 'Open it to see what happened'}</p>
       <div class="flex flex-wrap" style={{ gap: '8px', opacity: selected ? 1 : 0.72 }}>
-        {entry.state === 'permission' && <LaneButton label="Open" keycap="↵" solid onClick={onOpen} />}
-        {entry.state === 'waiting' && <LaneButton label="Reply" keycap="R" onClick={onOpen} />}
-        {entry.state !== 'permission' && entry.state !== 'waiting' && <LaneButton label="Open" onClick={onOpen} />}
+        <LaneButton label={rowVerb(entry).label} keycap={KEYCAP[entry.state]} solid={entry.state === 'permission'} onClick={onOpen} />
       </div>
     </div>
   )
@@ -78,38 +79,25 @@ const ownsEnter = (el: EventTarget | null): boolean =>
 
 export const Lane: FunctionComponent<{ spaces: CWSession[]; project: string | null; onOpen: (s: CWSession) => void }> = ({ spaces, project, onOpen }) => {
   const states = sessionStates.value
-  const asks = laneSessions(spaces, states, project)
+  const asks = useMemo(() => laneSessions(spaces, states, project), [spaces, states, project])
   const chosen = useSignal<string | null>(null)
   const selectedKey = asks.some(s => sessionKey(s) === chosen.value) ? chosen.value : asks[0] ? sessionKey(asks[0]) : null
   const listRef = useRef<HTMLDivElement>(null)
 
-  // the key handler reads the latest render without re-registering
-  const latest = useRef({ asks, selectedKey, states, onOpen })
-  latest.current = { asks, selectedKey, states, onOpen }
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
-      if (document.querySelector('[aria-modal="true"]')) return
-      const { asks: list, selectedKey: key, states: st, onOpen: open } = latest.current
-      if (list.length === 0) return
-      const at = Math.max(0, list.findIndex(s => sessionKey(s) === key))
-      const k = e.key.toLowerCase()
-      if (k === 'j' || k === 'k') {
-        e.preventDefault()
-        const next = list[Math.min(list.length - 1, Math.max(0, at + (k === 'j' ? 1 : -1)))]
-        chosen.value = sessionKey(next)
-      } else if (e.key === 'Enter' && !ownsEnter(e.target)) {
-        e.preventDefault()
-        open(list[at])
-      } else if (k === 'r' && st[sessionKey(list[at])]?.state === 'waiting') {
-        e.preventDefault()
-        open(list[at])
-      }
+  useShortcut((e) => {
+    const k = e.key.toLowerCase()
+    const move = k === 'j' || k === 'k'
+    const wantsOpen = (e.key === 'Enter' && !ownsEnter(e.target)) || k === 'r'
+    if ((!move && !wantsOpen) || asks.length === 0 || modalOpen()) return
+    const at = Math.max(0, asks.findIndex(s => sessionKey(s) === selectedKey))
+    if (move) {
+      e.preventDefault()
+      chosen.value = sessionKey(asks[Math.min(asks.length - 1, Math.max(0, at + (k === 'j' ? 1 : -1)))])
+    } else if (k !== 'r' || states[sessionKey(asks[at])]?.state === 'waiting') {
+      e.preventDefault()
+      onOpen(asks[at])
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  })
 
   useEffect(() => {
     if (!selectedKey) return

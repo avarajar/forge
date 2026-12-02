@@ -1,7 +1,7 @@
 import { type FunctionComponent } from 'preact'
 import { useEffect } from 'preact/hooks'
 import type { UsageWindow } from '@forge-dev/core'
-import { Tabs, ToggleSwitch, showToast, usageFillToken } from '@forge-dev/ui'
+import { Tabs, ToggleSwitch, showToast, UsageMeter } from '@forge-dev/ui'
 import { getHarnessStyle, usageBars, formatReset } from '../config/types.js'
 import { theme, setTheme, sidebarOpen } from '../shell.js'
 import { forgeVersion, loadForgeVersion } from '../hooks/useForgeVersion.js'
@@ -139,19 +139,7 @@ const LimitCard: FunctionComponent<{ account: string; harness: string; windows: 
         <span class="flex-1" />
         <span class="mono truncate" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{harnessLabel}</span>
       </span>
-      {usageBars(windows).map((bar, i) => {
-        const width = Math.max(0, Math.min(100, bar.percent))
-        return (
-          <span key={i} class="flex items-center w-full" style={{ gap: '6px' }}>
-            <span class="mono num shrink-0" style={{ width: '30px', fontSize: '11px', color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{bar.label}</span>
-            <span class="relative block flex-1" style={{ height: '3px', borderRadius: '99px', background: 'var(--well)' }}>
-              <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: `var(${usageFillToken(bar)})`, transition: 'width .6s var(--ease)' }} />
-              <span aria-hidden="true" style={{ position: 'absolute', left: '90%', top: '-2px', bottom: '-2px', width: '1px', background: 'var(--ink-4)' }} />
-            </span>
-            <span class="mono num shrink-0 text-right" style={{ width: '30px', fontSize: '11px', color: 'var(--ink-2)' }}>{Math.round(bar.percent)}%</span>
-          </span>
-        )
-      })}
+      <UsageMeter bars={usageBars(windows)} size="sm" />
       <span class="mono truncate w-full" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>
         {stale ? 'last known values' : formatReset(tightest.resetsAt)}
       </span>

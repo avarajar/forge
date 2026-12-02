@@ -3,9 +3,8 @@ import { useState, useEffect, useRef } from 'preact/hooks'
 import { ActionButton, ForgeTerminal, showToast } from '@forge-dev/ui'
 import type { CWSession, SessionStateEntry } from '@forge-dev/core'
 import { harnessLabel, needsYou, projectOf, sessionDirOf, sessionKey, sessionLabel, stateLabel, stateShape, stateToken, ticketId, ticketLink } from '../config/types.js'
-import { formatWait } from '../config/lane.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
-import { useNow } from '../hooks/useNow.js'
+import { StateAge } from '../components/StateAge.js'
 import { Dot } from '../components/Dot.js'
 import { reviewSummary, unpushedCount } from '../config/review.js'
 import { copyText, errorText, postJson } from '../config/api.js'
@@ -65,11 +64,8 @@ const Fig: FunctionComponent<{ label: string; title?: string; empty?: boolean; u
   </div>
 )
 
-// the clock ticks only while the session needs you, so other tabs do not re-render each second
-const WaitFor: FunctionComponent<{ since: number }> = ({ since }) => <>{formatWait(useNow() - since)}</>
-
 const StateText: FunctionComponent<{ entry: SessionStateEntry }> = ({ entry }) =>
-  needsYou(entry) ? <>{stateLabel(entry)} for <WaitFor since={entry.since} /></> : <>{stateLabel(entry)}</>
+  needsYou(entry) ? <>{stateLabel(entry)} for <StateAge entry={entry} /></> : <>{stateLabel(entry)}</>
 
 // one titled block of the side panel
 const Side: FunctionComponent<{ title: string; aside?: ComponentChildren; children: ComponentChildren }> = ({ title, aside, children }) => (

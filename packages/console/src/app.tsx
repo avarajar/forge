@@ -26,7 +26,7 @@ import { CloseTaskDialog, type CloseRequest } from './components/CloseTaskDialog
 import { EmptyState, showToast } from '@forge-dev/ui'
 import type { CWSession, SkillEntry, PluginEntry } from '@forge-dev/core'
 import { QUICK_TYPES, projectOf, sessionKey, sessionLabel, stateLabel } from './config/types.js'
-import { docTitle, stateCounts } from './config/lane.js'
+import { docTitle, isTypingTarget, stateCounts } from './config/lane.js'
 import { activeSessionKey, sessionStates, watchSessionStates } from './hooks/useSessionStates.js'
 import { notify } from './state/notifications.js'
 import { buildProposeDescription, proposeTaskName } from './config/plugins.js'
@@ -200,9 +200,7 @@ function App() {
         else openPalette()
         return
       }
-      const target = e.target as HTMLElement | null
-      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
-      if (typing || mod || e.altKey || paletteOpen || newTaskOpen || showCreateProject) return
+      if (isTypingTarget(e.target) || mod || e.altKey || paletteOpen || newTaskOpen || showCreateProject) return
       if (e.key === '/') { e.preventDefault(); openPalette() }
       else if (key === 'n') { e.preventDefault(); setNewTaskOpen(true) }
       else if (key === 'p') { e.preventDefault(); setShowCreateProject(true) }
@@ -363,7 +361,7 @@ function App() {
     })
   }, [])
 
-  const counts = stateCounts(activeSessions, sessionStates.value)
+  const counts = useMemo(() => stateCounts(activeSessions, sessionStates.value), [activeSessions, sessionStates.value])
   useEffect(() => { document.title = docTitle(counts.need) }, [counts.need])
 
   // every registered project, plus projects that only appear in sessions
@@ -434,6 +432,7 @@ function App() {
     <TaskList
       spaces={filters.filteredSpaces}
       allSpaces={spaces}
+      matchesFilters={filters.matchesFilters}
       projects={projects}
       accountNames={filters.accountNames}
       filterAccount={filters.filterAccount}
@@ -496,10 +495,10 @@ function App() {
 
       {tabs.openTabs.length > 0 && (
         <div
-          class="flex flex-col"
+          class={`flex flex-col${detailShown ? ' page-fill' : ''}`}
           aria-hidden={!detailShown}
           style={detailShown
-            ? { height: 'calc(100vh - var(--topbar-h))' }
+            ? undefined
             : { position: 'absolute', top: 0, left: 0, right: 0, height: '100vh', visibility: 'hidden', pointerEvents: 'none', zIndex: -1 }}
         >
           <div class="flex-1 min-h-0 relative">

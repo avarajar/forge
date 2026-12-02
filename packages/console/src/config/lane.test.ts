@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CWSession, SessionState, SessionStateEntry, TaskReviewState } from '@forge-dev/core'
-import { docTitle, formatWait, isTypingTarget, laneSessions, rowVerb, stateCounts } from './lane.js'
+import { docTitle, formatWait, isTypingTarget, laneSessions, rowVerb, shortcutBlocked, stateCounts } from './lane.js'
 
 const s = (project: string, sessionDir: string) => ({ project, sessionDir, type: 'task' } as CWSession)
 const e = (state: SessionState, since: number, exitCode?: number) =>
@@ -90,5 +90,19 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(el({ closest: (sel: string) => (sel === '.xterm' ? {} : null) }))).toBe(true)
     expect(isTypingTarget(el({ tagName: 'BUTTON' }))).toBe(false)
     expect(isTypingTarget(null)).toBe(false)
+  })
+})
+
+describe('shortcutBlocked', () => {
+  const key = (over: Record<string, unknown>) =>
+    ({ defaultPrevented: false, metaKey: false, ctrlKey: false, altKey: false, target: null, ...over }) as unknown as KeyboardEvent
+
+  it('blocks handled, modified and typed keys', () => {
+    expect(shortcutBlocked(key({}))).toBe(false)
+    expect(shortcutBlocked(key({ defaultPrevented: true }))).toBe(true)
+    expect(shortcutBlocked(key({ metaKey: true }))).toBe(true)
+    expect(shortcutBlocked(key({ ctrlKey: true }))).toBe(true)
+    expect(shortcutBlocked(key({ altKey: true }))).toBe(true)
+    expect(shortcutBlocked(key({ target: { tagName: 'INPUT', closest: () => null } }))).toBe(true)
   })
 })

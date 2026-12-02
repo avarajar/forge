@@ -21,9 +21,6 @@ const TOKEN: Record<Severity, string> = { normal: '--ink-2', warning: '--state-p
 const fillSeverity = (bar: UsageBar): Severity =>
   bar.severity !== 'normal' ? bar.severity : bar.percent >= 90 ? 'critical' : bar.percent > 75 ? 'warning' : 'normal'
 
-// the fill token for a bar, shared with the sidebar's limit cards
-export const usageFillToken = (bar: UsageBar): string => TOKEN[fillSeverity(bar)]
-
 const Bar: FunctionComponent<{ bar: UsageBar; size: 'sm' | 'md' }> = ({ bar, size }) => {
   const severity = fillSeverity(bar)
   const token = TOKEN[severity]
@@ -33,7 +30,7 @@ const Bar: FunctionComponent<{ bar: UsageBar; size: 'sm' | 'md' }> = ({ bar, siz
   return (
     <span class="flex items-center w-full" style={{ gap: small ? '6px' : '9px' }}>
       <span class="mono num shrink-0 text-right" style={{ width: small ? '28px' : '32px', fontSize: '11px', color: 'var(--ink-3)' }}>{bar.label}</span>
-      <span class="relative block flex-1 overflow-hidden" style={{ height: '4px', borderRadius: '99px', background: 'var(--well)' }}>
+      <span class="relative block flex-1 overflow-hidden" style={{ height: small ? '3px' : '4px', borderRadius: '99px', background: 'var(--well)' }}>
         <span class="block h-full" style={{ width: `${width}%`, borderRadius: '99px', background: color, transition: 'width .6s var(--ease)' }} />
         <span class="absolute block" style={{ left: '90%', top: 0, bottom: 0, width: '1px', background: 'var(--ink-3)', opacity: 0.6 }} aria-hidden="true" />
       </span>

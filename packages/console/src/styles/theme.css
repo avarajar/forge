@@ -212,7 +212,8 @@ select.field { padding-right: 28px; }
 .num { font-variant-numeric: tabular-nums; }
 
 /* task list: lane beside the board, each scrolling on its own */
-.tasks-grid { display: grid; grid-template-columns: 360px minmax(0,1fr); height: calc(100vh - var(--topbar-h)); }
+.page-fill { height: calc(100dvh - var(--topbar-h)); }
+.tasks-grid { display: grid; grid-template-columns: 360px minmax(0,1fr); }
 .task-board { min-width: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; }
 .task-list { container-type: inline-size; }
 
