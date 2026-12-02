@@ -80,7 +80,7 @@ export const SplitPane: FunctionComponent<SplitPaneProps> = ({
 
       {/* Drag handle */}
       <div
-        class="shrink-0 w-1 cursor-col-resize transition-colors hover:bg-blue"
+        class="shrink-0 w-1 cursor-col-resize transition-colors hover:bg-ink3"
         style={{ backgroundColor: 'var(--hair)' }}
         onMouseDown={onMouseDown}
       />

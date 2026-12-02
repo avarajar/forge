@@ -90,16 +90,18 @@ export const ProjectBanner: FunctionComponent<{
 
   if (!mcps) return null
 
-  const panel = { padding: '12px 15px', borderTop: '1px solid var(--hair)', display: 'flex', flexDirection: 'column' as const, gap: '10px' }
+  const panel = { padding: '12px 16px', borderTop: '1px solid var(--hair)', display: 'flex', flexDirection: 'column' as const, gap: '10px' }
   const smallBtn = (tone: 'ink' | 'red', on: boolean) => ({
-    padding: '5px 11px', borderRadius: '9px', border: '1px solid var(--hair)', fontSize: '12.5px', fontWeight: 500,
-    background: on ? 'var(--elev)' : 'var(--card)', color: tone === 'red' ? 'var(--red)' : 'var(--ink)', boxShadow: 'var(--shadow-s)',
+    height: '28px', padding: '0 8px', borderRadius: '8px', border: '1px solid var(--hair-2)', fontSize: '12px', fontWeight: 500,
+    background: on ? 'var(--well)' : 'var(--card)', color: tone === 'red' ? 'var(--state-err)' : 'var(--ink)',
   })
 
   return (
-    <section style={{ borderRadius: '16px', background: 'var(--card)', border: '1px solid var(--hair)', boxShadow: 'var(--shadow-s)', overflow: 'hidden' }} aria-label="Project settings">
-      <div class="flex items-center flex-wrap" style={{ padding: '10px 15px', gap: '8px 12px' }}>
-        <div class="flex-1 min-w-0 flex flex-col" style={{ gap: '2px', fontSize: '12.5px', color: 'var(--ink-2)' }}>
+    <section style={{ borderRadius: '12px', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--hair)', overflow: 'hidden' }} aria-label="Project settings">
+      <div class="flex items-start flex-wrap" style={{ padding: '16px', gap: '8px 16px' }}>
+        <div class="flex-1 min-w-0 flex flex-col" style={{ gap: '4px', fontSize: '12px', color: 'var(--ink-3)' }}>
+          <h3 class="truncate" style={{ font: '400 22px/1.2 var(--serif)', color: 'var(--ink)' }}>{project}</h3>
+          {account && <span>{account}</span>}
           {allMcps.length > 0 && <span class="truncate" title={allMcps.join(', ')}>MCP · {allMcps.join(', ')}</span>}
           {plugins.length > 0 && <span class="truncate" title={plugins.join(', ')}>Plugins · {plugins.join(', ')}</span>}
           {allMcps.length === 0 && plugins.length === 0 && <span>No MCPs or plugins for this project</span>}
@@ -146,7 +148,7 @@ export const ProjectBanner: FunctionComponent<{
             Also delete project files from disk
           </label>
           {deleteFiles && (
-            <p style={{ fontSize: '12.5px', color: 'var(--red)' }}>This permanently deletes all files. It cannot be undone.</p>
+            <p style={{ fontSize: '12.5px', color: 'var(--state-err)' }}>This permanently deletes all files. It cannot be undone.</p>
           )}
           <div class="flex" style={{ gap: '8px' }}>
             <ActionButton label={deleting ? 'Deleting…' : deleteFiles ? 'Delete project and files' : 'Unregister project'} variant="destructive" size="sm" loading={deleting} onClick={handleDelete} />

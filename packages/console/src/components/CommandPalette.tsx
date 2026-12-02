@@ -2,14 +2,13 @@ import { type FunctionComponent } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { CWSession } from '@forge-dev/core'
 import { useAutoFocus } from '../hooks/useAutoFocus.js'
-import { getTypeStyle, projectOf, sessionKey, sessionLabel, soft } from '../config/types.js'
+import { getTypeStyle, projectOf, sessionKey, sessionLabel } from '../config/types.js'
 
 export interface PaletteItem {
   id: string
   label: string
   hint: string
   glyph: string
-  token: string | null
   run: () => void
 }
 
@@ -25,7 +24,7 @@ interface CommandPaletteProps {
 
 const sessionItem = (s: CWSession, hint: string, onOpen: (s: CWSession) => void): PaletteItem => {
   const style = getTypeStyle(s.type)
-  return { id: sessionKey(s), label: projectOf(s) ? `${sessionLabel(s)} · ${projectOf(s)}` : sessionLabel(s), hint, glyph: style.glyph, token: style.token, run: () => onOpen(s) }
+  return { id: sessionKey(s), label: projectOf(s) ? `${sessionLabel(s)} · ${projectOf(s)}` : sessionLabel(s), hint, glyph: style.glyph, run: () => onOpen(s) }
 }
 
 export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
@@ -42,7 +41,7 @@ export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
     const openKeys = new Set(openTabs.map(sessionKey))
     const live = openTabs.map((s, i) => sessionItem(s, i < 5 ? `⌘${i + 1}` : 'open', onOpenSession))
     const tasks = sessions.filter(s => s.status === 'active' && !openKeys.has(sessionKey(s))).map(s => sessionItem(s, 'resume', onOpenSession))
-    const projectItems = q ? projects.map(p => ({ id: `project:${p}`, label: p, hint: 'project', glyph: 'P', token: '--green', run: () => onSelectProject(p) })) : []
+    const projectItems = q ? projects.map(p => ({ id: `project:${p}`, label: p, hint: 'project', glyph: 'P', run: () => onSelectProject(p) })) : []
     return [
       { name: 'Live now', items: live.filter(match) },
       { name: 'Tasks', items: tasks.filter(match).slice(0, q ? 12 : 6) },
@@ -117,7 +116,7 @@ export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
           {flat.length === 0 && <p style={{ padding: '14px 10px', fontSize: '13px', color: 'var(--ink-2)' }}>Nothing matches “{query}”.</p>}
           {groups.map(g => (
             <div key={g.name} role="group" aria-label={g.name}>
-              <div style={{ padding: '7px 10px 3px', fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)' }}>{g.name}</div>
+              <div style={{ padding: '8px 10px 4px', fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>{g.name}</div>
               {g.items.map(item => {
                 index += 1
                 const i = index
@@ -136,7 +135,7 @@ export const CommandPalette: FunctionComponent<CommandPaletteProps> = ({
                     onMouseMove={() => { if (!on) setHighlight(i) }}
                     onClick={() => activate(item)}
                   >
-                    <span class="grid place-items-center shrink-0" style={{ width: '22px', height: '22px', borderRadius: '7px', fontSize: '10px', fontWeight: 700, background: item.token ? soft(item.token) : 'var(--elev)', color: item.token ? `var(${item.token})` : 'var(--ink-2)' }}>
+                    <span class="grid place-items-center shrink-0" style={{ width: '22px', height: '22px', borderRadius: '7px', fontSize: '10px', fontWeight: 700, background: 'var(--elev)', color: 'var(--ink-2)' }}>
                       {item.glyph}
                     </span>
                     <span class="flex-1 min-w-0 truncate">{item.label}</span>

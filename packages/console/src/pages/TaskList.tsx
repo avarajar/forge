@@ -2,19 +2,20 @@ import { type FunctionComponent } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { ActionButton, Tabs } from '@forge-dev/ui'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, getHarnessStyle, pageCard, projectOf, quickLabel, sessionKey, type QuickType } from '../config/types.js'
+import { QUICK_TYPES, getHarnessStyle, projectOf, quickLabel, sessionKey, type QuickType } from '../config/types.js'
+import { modalOpen, useShortcut } from '../hooks/useShortcut.js'
 import { TaskRow, DoneRow } from '../components/TaskCard.js'
 import { ProjectBanner } from '../components/ProjectBanner.js'
 import { StartCard, type ProjectMap } from '../components/StartCard.js'
 import { ModuleBanners } from '../components/ModuleBanners.js'
-import { PageHeader } from '../components/PageHeader.js'
-import { Dot } from '../components/Dot.js'
-import { HarnessBadge } from '../components/HarnessBadge.js'
+import { Lane } from '../components/Lane.js'
+import { Key } from '../components/Key.js'
 import { stackParts, useProjectStack } from '../hooks/useProjectStack.js'
 
 interface TaskListProps {
   spaces: CWSession[]
   allSpaces: CWSession[]
+  matchesFilters: (s: CWSession, ignoreType?: boolean) => boolean
   projects: ProjectMap
   accountNames: string[]
   filterAccount: string | null
@@ -27,11 +28,9 @@ interface TaskListProps {
   onFilterHarness: (h: string | null) => void
   showDone: boolean
   onShowDone: (v: boolean) => void
-  openTabKeys: Set<string>
   onSelectTask: (session: CWSession) => void
   onMarkDone: (session: CWSession) => void | Promise<void>
   onNewTask: () => void
-  onCreateProject: () => void
   onRefresh: () => void
   onStarted: (session?: CWSession) => void
 }
@@ -49,10 +48,7 @@ const readLayout = (): Layout => {
   }
 }
 
-const listCard = { ...pageCard, overflow: 'hidden' }
-const listHeader = { padding: '11px 15px', boxShadow: 'inset 0 -1px 0 var(--hair-soft)' }
-
-// the harness most of a card's tasks run on; ties go to the first one seen
+// the harness most of a list's tasks run on; ties go to the first one seen
 const commonHarness = (list: CWSession[]): string => {
   const counts = new Map<string, number>()
   for (const s of list) {
@@ -65,58 +61,41 @@ const commonHarness = (list: CWSession[]): string => {
   return best
 }
 
-// names the common harness once in the header, only when more than one harness is in play
-const DefaultHarness: FunctionComponent<{ harness: string; sessions: CWSession[]; harnessNames: string[] }> = ({ harness, sessions, harnessNames }) =>
-  harnessNames.length > 1 || sessions.some(s => (s.harness ?? 'claude') !== harness)
-    ? (
-      <>
-        <HarnessBadge quiet session={{ harness }} />
-        <span style={{ fontSize: '12px', color: 'var(--ink-3)' }}>by default</span>
-      </>
-    )
-    : null
+const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
-const GroupCard: FunctionComponent<{
-  project: string
-  account: string
-  sessions: CWSession[]
-  index: number
-  harnessNames: string[]
-  openTabKeys: Set<string>
-  onSelectTask: (session: CWSession) => void
-  onMarkDone: (session: CWSession) => void | Promise<void>
-}> = ({ project, account, sessions, index, harnessNames, openTabKeys, onSelectTask, onMarkDone }) => {
+const sameDay = (iso: string | undefined, day: Date): boolean => {
+  if (!iso) return false
+  const d = new Date(iso)
+  return d.getFullYear() === day.getFullYear() && d.getMonth() === day.getMonth() && d.getDate() === day.getDate()
+}
+
+// a quiet button look over the existing choices
+const QuietSelect: FunctionComponent<{ label: string; value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }> }> = ({ label, value, onChange, options }) => (
+  <select
+    class="cursor-pointer bg-transparent hover:bg-well transition-colors duration-150"
+    aria-label={label}
+    value={value}
+    onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
+    style={{ height: '28px', padding: '0 26px 0 8px', borderRadius: '8px', border: 0, color: 'var(--ink-2)', fontSize: '12px', fontWeight: 500 }}
+  >
+    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+  </select>
+)
+
+const GroupHead: FunctionComponent<{ project: string; account: string; count: number }> = ({ project, account, count }) => {
   const stack = stackParts(useProjectStack(project))
-  const def = commonHarness(sessions)
-  const live = sessions.some(s => openTabKeys.has(sessionKey(s)))
   return (
-    <section style={{ ...listCard, animation: `riseIn .4s var(--ease) ${index * 70}ms both` }} aria-label={project || 'No project'}>
-      <div class="flex items-center flex-wrap" style={{ ...listHeader, gap: '10px' }}>
-        <Dot size={9} live={live} />
-        <span style={{ fontSize: '14px', fontWeight: 650, letterSpacing: '-0.01em' }}>{project || 'No project'}</span>
-        <span class="truncate" style={{ fontSize: '12.5px', color: 'var(--ink-2)' }}>{[account, stack.join(' · ')].filter(Boolean).join(' · ')}</span>
-        <span class="flex-1" />
-        <DefaultHarness harness={def} sessions={sessions} harnessNames={harnessNames} />
-        <span class="mono num" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{sessions.length} task{sessions.length === 1 ? '' : 's'}</span>
-      </div>
-      {sessions.map(s => (
-        <TaskRow
-          key={sessionKey(s)}
-          session={s}
-          defaultHarness={def}
-          isOpenInTab={openTabKeys.has(sessionKey(s))}
-          onSelect={() => onSelectTask(s)}
-          onMarkDone={s.type === 'login' ? undefined : () => onMarkDone(s)}
-        />
-      ))}
-    </section>
+    <div class="flex items-baseline min-w-0" style={{ gap: '12px', padding: '16px 8px 8px', fontSize: '14px', fontWeight: 500 }}>
+      <span class="shrink-0">{project || 'No project'}</span>
+      <span class="truncate" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--ink-3)' }}>{[account, stack.join(' · '), String(count)].filter(Boolean).join(' · ')}</span>
+    </div>
   )
 }
 
 export const TaskList: FunctionComponent<TaskListProps> = ({
-  spaces, allSpaces, projects, accountNames, filterAccount, filterProject, onFilterProject,
+  spaces, allSpaces, matchesFilters, projects, accountNames, filterAccount, filterProject, onFilterProject,
   filterType, onFilterType, harnessNames, filterHarness, onFilterHarness, showDone, onShowDone,
-  openTabKeys, onSelectTask, onMarkDone, onNewTask, onCreateProject, onRefresh, onStarted,
+  onSelectTask, onMarkDone, onNewTask, onRefresh, onStarted,
 }) => {
   const [layout, setLayout] = useState<Layout>(readLayout)
   const changeLayout = (next: Layout) => {
@@ -126,19 +105,35 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
 
   // spaces arrive most recently opened first
   const active = useMemo(() => spaces.filter(s => s.status === 'active'), [spaces])
-  const done = useMemo(() => spaces.filter(s => s.status === 'done'), [spaces])
+  // one pass over every task: done and active lists, and the type counts, which ignore the type filter
+  const { done, allActive, scopedActive, typeCounts } = useMemo(() => {
+    const done: CWSession[] = []
+    const allActive: CWSession[] = []
+    const scopedActive: CWSession[] = []
+    const typeCounts = new Map<string, number>()
+    for (const s of allSpaces) {
+      if (s.status === 'done') {
+        // spaces drops done tasks while the fold is closed, so they come from here
+        if (matchesFilters(s)) done.push(s)
+      } else if (s.status === 'active') {
+        allActive.push(s)
+        if (matchesFilters(s, true)) {
+          scopedActive.push(s)
+          typeCounts.set(s.type, (typeCounts.get(s.type) ?? 0) + 1)
+        }
+      }
+    }
+    return { done, allActive, scopedActive, typeCounts }
+  }, [allSpaces, matchesFilters])
+  const today = new Date()
+  const doneToday = useMemo(() => done.filter(s => sameDay(s.closed, new Date())).length, [done])
 
-  const totalActive = useMemo(() => allSpaces.filter(s => s.status === 'active').length, [allSpaces])
-  const totalDone = useMemo(() => allSpaces.filter(s => s.status === 'done').length, [allSpaces])
-  const working = useMemo(() => allSpaces.filter(s => s.status === 'active' && openTabKeys.has(sessionKey(s))).length, [allSpaces, openTabKeys])
-
-  // counts ignore the type filter so every segment shows what it would reveal
-  const scoped = useMemo(() => allSpaces.filter(s =>
-    s.status === 'active'
-    && (!filterAccount || s.account === filterAccount)
-    && (!filterProject || s.project === filterProject)
-    && (!filterHarness || (s.harness ?? 'claude') === filterHarness)
-  ), [allSpaces, filterAccount, filterProject, filterHarness])
+  // D folds the done tasks, never while typing or behind a dialog
+  useShortcut((e) => {
+    if (e.key.toLowerCase() !== 'd' || modalOpen()) return
+    e.preventDefault()
+    onShowDone(!showDone)
+  })
 
   const groups = useMemo(() => {
     const byProject = new Map<string, CWSession[]>()
@@ -151,144 +146,120 @@ export const TaskList: FunctionComponent<TaskListProps> = ({
     return Array.from(byProject, ([project, sessions]) => ({ project, sessions }))
   }, [active])
 
-  const recentHarness = useMemo(() => commonHarness(active), [active])
-
+  const defaultHarness = useMemo(() => commonHarness(active), [active])
   const projectAccount = filterProject ? projects[filterProject]?.account ?? active[0]?.account : undefined
 
-  const subtitle = filterProject
-    ? `${projectAccount ? `${projectAccount} · ` : ''}${scoped.length} active`
-    : `${totalActive} active · ${totalDone} done · ${working} agent${working === 1 ? '' : 's'} working`
+  const row = (s: CWSession, showProject: boolean) => (
+    <TaskRow
+      key={sessionKey(s)}
+      session={s}
+      defaultHarness={defaultHarness}
+      showProject={showProject}
+      onSelect={() => onSelectTask(s)}
+      onMarkDone={s.type === 'login' ? undefined : () => onMarkDone(s)}
+    />
+  )
 
   return (
-    <>
-      <PageHeader title={filterProject ?? 'Tasks'} subtitle={subtitle}>
-        <ActionButton label="Add project" variant="secondary" onClick={onCreateProject} />
-        <ActionButton label="New task" variant="primary" onClick={onNewTask} />
-      </PageHeader>
+    <div class="tasks-grid page-fill">
+      <Lane spaces={allActive} project={filterProject} onOpen={onSelectTask} />
 
-      <div class="flex flex-col w-full" style={{ padding: '18px 22px 40px', gap: '16px', maxWidth: '1180px' }}>
-        <ModuleBanners />
-        <StartCard projects={projects} accounts={accountNames} onStarted={onStarted} onOpenDrawer={onNewTask} />
-
-        <div class="flex items-center flex-wrap" style={{ gap: '10px' }}>
-          <Tabs
-            label="Filter by type"
-            tabs={[
-              { id: 'all', label: 'All', count: scoped.length },
-              ...QUICK_TYPES.map(t => ({ id: t.key, label: quickLabel(t.key), count: scoped.filter(s => s.type === t.sessionType).length })),
-            ]}
-            active={filterType ?? 'all'}
-            onChange={(id) => onFilterType(id === 'all' ? null : id as QuickType)}
-          />
-          {harnessNames.length > 1 && (
-            <select
-              class="cursor-pointer bg-transparent hover:bg-elev transition-colors duration-160"
-              aria-label="Filter by harness"
-              value={filterHarness ?? 'all'}
-              onChange={(e) => { const v = (e.target as HTMLSelectElement).value; onFilterHarness(v === 'all' ? null : v) }}
-              style={{ height: '30px', padding: '0 26px 0 10px', borderRadius: 'var(--r-sm)', border: 0, color: 'var(--ink-2)', fontSize: '12.5px', fontWeight: 500 }}
-            >
-              <option value="all">Any harness</option>
-              {harnessNames.map(h => <option key={h} value={h}>{getHarnessStyle(h).label}</option>)}
-            </select>
-          )}
-          <span class="flex-1" />
-          <button
-            type="button"
-            aria-pressed={showDone}
-            class={`cursor-pointer transition-all duration-180 ease-spring${showDone ? '' : ' bg-transparent hover:bg-elev'}`}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '30px', padding: '0 10px', borderRadius: 'var(--r-sm)', border: 0, background: showDone ? 'var(--card)' : undefined, boxShadow: showDone ? 'var(--shadow-s)' : 'none', color: showDone ? 'var(--ink)' : 'var(--ink-2)', fontSize: '12.5px', fontWeight: 500 }}
-            onClick={() => onShowDone(!showDone)}
-          >
-            <span class={showDone ? 'i-lucide-square-check' : 'i-lucide-square'} aria-hidden="true" style={{ width: '13px', height: '13px' }} />
-            Done
-          </button>
-          {!filterProject && (
-            <Tabs
-              size="xs"
-              label="Order tasks"
-              tabs={[{ id: 'recent', label: 'Recent', icon: 'i-lucide-clock' }, { id: 'project', label: 'By project', icon: 'i-lucide-folder' }]}
-              active={layout}
-              onChange={(id) => changeLayout(id === 'project' ? 'project' : 'recent')}
-            />
-          )}
+      <div class="task-board">
+        <div class="flex flex-col" style={{ padding: '16px 24px 0', gap: '12px' }}>
+          <ModuleBanners />
+          <StartCard projects={projects} accounts={accountNames} onStarted={onStarted} onOpenDrawer={onNewTask} />
         </div>
 
         {filterProject && (
-          <ProjectBanner
-            project={filterProject}
-            account={projectAccount}
-            accounts={accountNames}
-            onDeleted={() => { onFilterProject(null); onRefresh() }}
-            onMoved={onRefresh}
-          />
+          <div style={{ padding: '16px 24px 0' }}>
+            <ProjectBanner
+              project={filterProject}
+              account={projectAccount}
+              accounts={accountNames}
+              onDeleted={() => { onFilterProject(null); onRefresh() }}
+              onMoved={onRefresh}
+            />
+          </div>
         )}
 
-        {layout === 'recent' && !filterProject && active.length > 0 && (
-          <section style={{ ...listCard, animation: 'riseIn .4s var(--ease) both' }} aria-label="Recently opened">
-            <div class="flex items-center" style={{ ...listHeader, gap: '10px' }}>
-              <span class="i-lucide-clock shrink-0" style={{ width: '14px', height: '14px', color: 'var(--ink-2)' }} />
-              <span style={{ fontSize: '14px', fontWeight: 650, letterSpacing: '-0.01em' }}>Recently opened</span>
-              <span class="flex-1" />
-              <DefaultHarness harness={recentHarness} sessions={active} harnessNames={harnessNames} />
-              <span class="mono num" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{active.length} task{active.length === 1 ? '' : 's'}</span>
-            </div>
-            {active.map(s => (
-              <TaskRow
-                key={sessionKey(s)}
-                session={s}
-                defaultHarness={recentHarness}
-                showProject
-                isOpenInTab={openTabKeys.has(sessionKey(s))}
-                onSelect={() => onSelectTask(s)}
-                onMarkDone={s.type === 'login' ? undefined : () => onMarkDone(s)}
+        <section class="task-list" style={{ padding: '20px 24px 32px' }} aria-label="Today">
+          <div class="flex items-center flex-wrap justify-between" style={{ gap: '8px 16px', marginBottom: '8px' }}>
+            <h2 class="flex items-baseline flex-wrap" style={{ gap: '4px 12px', font: '400 20px/1.2 var(--serif)' }}>
+              Today
+              <span style={{ font: '400 13px var(--font)', color: 'var(--ink-3)' }}>
+                {active.length} session{active.length === 1 ? '' : 's'} · {doneToday} done · {DAY.format(today).replace(',', '')}
+              </span>
+            </h2>
+            <div class="flex items-center flex-wrap" style={{ gap: '8px' }}>
+              <QuietSelect
+                label="Filter by type"
+                value={filterType ?? 'all'}
+                onChange={(v) => onFilterType(v === 'all' ? null : v as QuickType)}
+                options={[
+                  { value: 'all', label: `All types ${scopedActive.length}` },
+                  ...QUICK_TYPES.map(t => ({ value: t.key, label: `${quickLabel(t.key)} ${typeCounts.get(t.sessionType) ?? 0}` })),
+                ]}
               />
-            ))}
-          </section>
-        )}
+              {harnessNames.length > 1 && (
+                <QuietSelect
+                  label="Filter by harness"
+                  value={filterHarness ?? 'all'}
+                  onChange={(v) => onFilterHarness(v === 'all' ? null : v)}
+                  options={[{ value: 'all', label: 'Any harness' }, ...harnessNames.map(h => ({ value: h, label: getHarnessStyle(h).label }))]}
+                />
+              )}
+              {!filterProject && (
+                <Tabs
+                  size="sm"
+                  label="Order tasks"
+                  tabs={[{ id: 'recent', label: 'Recent' }, { id: 'project', label: 'By project' }]}
+                  active={layout}
+                  onChange={(id) => changeLayout(id === 'project' ? 'project' : 'recent')}
+                />
+              )}
+            </div>
+          </div>
 
-        {(layout === 'project' || filterProject) && groups.map((g, i) => (
-          <GroupCard
-            key={g.project}
-            project={g.project}
-            account={projects[g.project]?.account ?? g.sessions[0].account}
-            sessions={g.sessions}
-            index={i}
-            harnessNames={harnessNames}
-            openTabKeys={openTabKeys}
-            onSelectTask={onSelectTask}
-            onMarkDone={onMarkDone}
-          />
-        ))}
+          {layout === 'recent' && !filterProject && active.map(s => row(s, true))}
 
-        {groups.length === 0 && (
-          <section style={{ ...listCard, animation: 'riseIn .4s var(--ease) both' }}>
-            {filterProject && (
-              <div class="flex items-center" style={{ ...listHeader, gap: '10px' }}>
-                <Dot size={9} />
-                <span style={{ fontSize: '14px', fontWeight: 650, letterSpacing: '-0.01em' }}>{filterProject}</span>
-              </div>
-            )}
-            <div class="flex flex-col items-center text-center" style={{ padding: '28px 16px', gap: '12px' }}>
+          {(layout === 'project' || filterProject) && groups.map(g => (
+            <div key={g.project}>
+              {!filterProject && <GroupHead project={g.project} account={projects[g.project]?.account ?? g.sessions[0].account} count={g.sessions.length} />}
+              {g.sessions.map(s => row(s, false))}
+            </div>
+          ))}
+
+          {active.length === 0 && (
+            <div class="flex flex-col items-center text-center" style={{ padding: '28px 16px', gap: '12px', borderTop: '1px solid var(--hair)' }}>
               <p style={{ fontSize: '13px', color: 'var(--ink-2)' }}>
                 {filterType || filterHarness ? 'No active tasks match these filters.' : filterProject ? `No active tasks on ${filterProject}.` : 'No active tasks. Start something new.'}
               </p>
               <ActionButton label="New task" variant="primary" onClick={onNewTask} />
             </div>
-          </section>
-        )}
+          )}
 
-        {showDone && done.length > 0 && (
-          <section style={{ ...listCard, boxShadow: 'var(--shadow-s)' }} aria-label="Done">
-            <div style={{ ...listHeader, padding: '10px 15px', fontSize: '13px', fontWeight: 600, color: 'var(--ink-2)' }}>
-              Done · last {Math.min(DONE_LIMIT, done.length)} of {done.length}
-            </div>
-            {done.slice(0, DONE_LIMIT).map(s => (
-              <DoneRow key={sessionKey(s)} session={s} onSelect={() => onSelectTask(s)} />
-            ))}
-          </section>
-        )}
+          {done.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showDone}
+              class="flex items-center w-full text-left cursor-pointer hover:text-ink2"
+              style={{ minHeight: '40px', padding: '0 8px', border: 0, borderTop: '1px solid var(--hair)', background: 'transparent', fontSize: '13px', color: 'var(--ink-3)' }}
+              onClick={() => onShowDone(!showDone)}
+            >
+              <span class="inline-flex items-center" style={{ gap: '6px' }}>
+                <span><b style={{ fontWeight: 500, color: 'var(--ink-2)' }}>{done.length} done</b> · {showDone ? 'hide' : 'show'}</span>
+                <Key>D</Key>
+              </span>
+            </button>
+          )}
+          {showDone && done.slice(0, DONE_LIMIT).map(s => (
+            <DoneRow key={sessionKey(s)} session={s} onSelect={() => onSelectTask(s)} />
+          ))}
+          {showDone && done.length > DONE_LIMIT && (
+            <p style={{ padding: '8px', fontSize: '12px', color: 'var(--ink-3)' }}>Last {DONE_LIMIT} of {done.length}</p>
+          )}
+        </section>
       </div>
-    </>
+    </div>
   )
 }

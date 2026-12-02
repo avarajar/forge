@@ -89,7 +89,7 @@ const SearchList: FunctionComponent<{
                 onClick={() => onPick(o.value)}
               >
                 <span class="flex-1 truncate" style={{ fontWeight: selected ? 600 : 400, color: o.value ? 'var(--ink)' : 'var(--ink-2)' }}>{o.label}</span>
-                {selected && <span class="i-lucide-check shrink-0" style={{ width: '13px', height: '13px', color: 'var(--blue)' }} />}
+                {selected && <span class="i-lucide-check shrink-0" style={{ width: '13px', height: '13px', color: 'var(--ink)' }} />}
               </button>
             </div>
           )

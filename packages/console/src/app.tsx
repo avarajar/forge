@@ -20,12 +20,13 @@ import { addModuleOpen, modules, sidebarModules, watchModules } from './hooks/us
 import { watchModuleNotifications } from './hooks/useModuleNotifications.js'
 import { CreateProjectModal } from './pages/CreateProjectModal.js'
 import { Accounts } from './pages/Accounts.js'
-import { TabBar } from './components/TabBar.js'
+import { TopBar } from './components/TopBar.js'
 import type { ProjectMap } from './components/StartCard.js'
 import { CloseTaskDialog, type CloseRequest } from './components/CloseTaskDialog.js'
 import { EmptyState, showToast } from '@forge-dev/ui'
 import type { CWSession, SkillEntry, PluginEntry } from '@forge-dev/core'
-import { QUICK_TYPES, projectOf, sessionKey, sessionLabel, needsYou, stateLabel } from './config/types.js'
+import { QUICK_TYPES, projectOf, sessionKey, sessionLabel, stateLabel } from './config/types.js'
+import { docTitle, isTypingTarget, stateCounts } from './config/lane.js'
 import { activeSessionKey, sessionStates, watchSessionStates } from './hooks/useSessionStates.js'
 import { notify } from './state/notifications.js'
 import { buildProposeDescription, proposeTaskName } from './config/plugins.js'
@@ -199,9 +200,7 @@ function App() {
         else openPalette()
         return
       }
-      const target = e.target as HTMLElement | null
-      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
-      if (typing || mod || e.altKey || paletteOpen || newTaskOpen || showCreateProject) return
+      if (isTypingTarget(e.target) || mod || e.altKey || paletteOpen || newTaskOpen || showCreateProject) return
       if (e.key === '/') { e.preventDefault(); openPalette() }
       else if (key === 'n') { e.preventDefault(); setNewTaskOpen(true) }
       else if (key === 'p') { e.preventDefault(); setShowCreateProject(true) }
@@ -362,10 +361,8 @@ function App() {
     })
   }, [])
 
-  const waitingCount = Object.values(sessionStates.value).filter(needsYou).length
-  useEffect(() => {
-    document.title = waitingCount > 0 ? `(${waitingCount}) Forge Console` : 'Forge Console'
-  }, [waitingCount])
+  const counts = useMemo(() => stateCounts(activeSessions, sessionStates.value), [activeSessions, sessionStates.value])
+  useEffect(() => { document.title = docTitle(counts.need) }, [counts.need])
 
   // every registered project, plus projects that only appear in sessions
   const sidebarProjects = useMemo(() => {
@@ -375,7 +372,7 @@ function App() {
       name,
       account: account || 'unassigned',
       count: activeSessions.filter(s => s.project === name).length,
-      live: live.some(l => l.session.project === name),
+      live: live.filter(l => l.session.project === name).length,
     }))
   }, [projects, spaces, activeSessions, live])
 
@@ -392,14 +389,17 @@ function App() {
   }, [filters.setFilterProject, navigate])
 
   const sidebarView: View = detailShown ? 'list' : view
+  const pageLabel = view.startsWith('module:')
+    ? modules.value.find(m => m.id === view.slice('module:'.length))?.displayName ?? 'Module'
+    : NAV.find(n => n.view === view)?.label ?? 'Tasks'
 
   const paletteCommands = useMemo<PaletteItem[]>(() => [
-    { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', token: '--blue', run: () => handleNewTask() },
-    { id: 'add-project', label: 'Add project', hint: 'P', glyph: 'P', token: '--green', run: () => setShowCreateProject(true) },
-    ...NAV.map(n => ({ id: n.view, label: n.label, hint: n.view === 'list' ? '⌘L' : '', glyph: n.glyph, token: n.token, run: () => navigate(n.view) })),
-    ...sidebarModules(modules.value).map(m => ({ id: `module:${m.id}`, label: m.displayName, hint: '', glyph: m.displayName.charAt(0).toUpperCase(), token: null, run: () => navigate(`module:${m.id}`) })),
-    { id: 'add-module', label: 'Add a module', hint: '', glyph: '+', token: null, run: () => { addModuleOpen.value = true } },
-    { id: 'appearance', label: 'Toggle appearance', hint: '⌘J', glyph: '◐', token: null, run: toggleTheme },
+    { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', run: () => handleNewTask() },
+    { id: 'add-project', label: 'Add project', hint: 'P', glyph: 'P', run: () => setShowCreateProject(true) },
+    ...NAV.map(n => ({ id: n.view, label: n.label, hint: n.view === 'list' ? '⌘L' : '', glyph: n.glyph, run: () => navigate(n.view) })),
+    ...sidebarModules(modules.value).map(m => ({ id: `module:${m.id}`, label: m.displayName, hint: '', glyph: m.displayName.charAt(0).toUpperCase(), run: () => navigate(`module:${m.id}`) })),
+    { id: 'add-module', label: 'Add a module', hint: '', glyph: '+', run: () => { addModuleOpen.value = true } },
+    { id: 'appearance', label: 'Toggle appearance', hint: '⌘J', glyph: '◐', run: toggleTheme },
   ], [navigate, modules.value])
 
   const sidebar = (
@@ -409,11 +409,10 @@ function App() {
       projects={sidebarProjects}
       accounts={filters.accountNames}
       selectedProject={filters.filterProject}
-      live={live}
+      need={counts.need}
       onNavigate={navigate}
       onSelectProject={selectProject}
       onAddProject={() => { sidebarOpen.value = false; setShowCreateProject(true) }}
-      onOpenLive={openSession}
       onSearch={openPalette}
     />
   )
@@ -433,6 +432,7 @@ function App() {
     <TaskList
       spaces={filters.filteredSpaces}
       allSpaces={spaces}
+      matchesFilters={filters.matchesFilters}
       projects={projects}
       accountNames={filters.accountNames}
       filterAccount={filters.filterAccount}
@@ -445,11 +445,9 @@ function App() {
       onFilterHarness={filters.setFilterHarness}
       showDone={filters.showDone}
       onShowDone={filters.setShowDone}
-      openTabKeys={tabs.openTabKeys}
       onSelectTask={openSession}
       onMarkDone={requestClose}
       onNewTask={() => handleNewTask()}
-      onCreateProject={() => setShowCreateProject(true)}
       onRefresh={() => fetchData()}
       onStarted={(session) => { if (session) openSession(session); refreshAfterAction() }}
     />
@@ -479,27 +477,30 @@ function App() {
 
   return (
     <Shell sidebar={sidebar}>
+      <TopBar
+        pageLabel={pageLabel}
+        tabs={tabs.openTabs}
+        activeIndex={tabs.activeTabIndex}
+        detailShown={detailShown}
+        onPage={() => { if (!tabs.showList) tabs.goToList() }}
+        onActivate={tabs.setActiveTabIndex}
+        onClose={tabs.closeTab}
+        onNewTask={(type) => { handleGoToList(); handleNewTask(type) }}
+        counts={counts}
+        allSessions={activeSessions}
+        openTabKeys={tabs.openTabKeys}
+        onOpenSession={openSession}
+      />
       {!detailShown && page}
 
       {tabs.openTabs.length > 0 && (
         <div
-          class="flex flex-col"
+          class={`flex flex-col${detailShown ? ' page-fill' : ''}`}
           aria-hidden={!detailShown}
           style={detailShown
-            ? { height: '100vh' }
+            ? undefined
             : { position: 'absolute', top: 0, left: 0, right: 0, height: '100vh', visibility: 'hidden', pointerEvents: 'none', zIndex: -1 }}
         >
-          <TabBar
-            tabs={tabs.openTabs}
-            activeIndex={tabs.activeTabIndex}
-            onActivate={tabs.setActiveTabIndex}
-            onClose={tabs.closeTab}
-            onBack={handleGoToList}
-            allSessions={activeSessions}
-            openTabKeys={tabs.openTabKeys}
-            onOpenSession={openSession}
-            onNewTask={(type) => { handleGoToList(); handleNewTask(type) }}
-          />
           <div class="flex-1 min-h-0 relative">
             {tabs.openTabs.map((session, i) => {
               const isActive = i === tabs.activeTabIndex

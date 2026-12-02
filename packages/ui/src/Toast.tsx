@@ -20,7 +20,7 @@ export function showToast(message: string, type: ToastMessage['type'] = 'info') 
 const DOT = {
   success: 'var(--green)',
   error: 'var(--red)',
-  info: 'var(--blue)'
+  info: 'var(--ink-3)'
 }
 
 export const ToastContainer: FunctionComponent = () => {

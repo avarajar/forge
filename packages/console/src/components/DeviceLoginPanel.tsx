@@ -162,7 +162,7 @@ export const DeviceLoginPanel: FunctionComponent<DeviceLoginPanelProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center gap-1 transition-all duration-180 ease-spring hover:-translate-y-px hover:brightness-106"
-                style={{ padding: '6px 14px', borderRadius: '9px', background: 'linear-gradient(180deg, var(--blue-2), var(--blue))', color: '#fff', fontSize: '12.5px', fontWeight: 600, boxShadow: 'var(--shadow-m)' }}
+                style={{ padding: '6px 14px', borderRadius: '9px', background: 'var(--ink)', color: 'var(--on-accent)', fontSize: '12.5px', fontWeight: 600, boxShadow: 'var(--shadow-m)', textDecoration: 'none' }}
               >
                 Open login <span class="i-lucide-external-link" style={{ width: '12px', height: '12px' }} />
               </a>

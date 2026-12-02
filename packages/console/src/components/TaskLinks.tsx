@@ -8,7 +8,7 @@ import { ticketLink } from '../config/types.js'
 
 export const secondaryButton = {
   padding: '6px 12px', borderRadius: 'var(--r-sm)', border: 0, background: 'var(--card)',
-  color: 'var(--ink)', fontSize: '12.5px', fontWeight: 500, boxShadow: 'var(--shadow-s)', whiteSpace: 'nowrap' as const,
+  color: 'var(--ink)', fontSize: '12.5px', fontWeight: 500, boxShadow: 'var(--shadow-s)', whiteSpace: 'nowrap' as const, textDecoration: 'none',
 }
 export const secondaryClass = 'inline-flex items-center gap-1 cursor-pointer transition-all duration-180 ease-spring hover:-translate-y-px hover:shadow-m hover:text-ink'
 

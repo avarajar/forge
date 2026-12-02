@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'preact/hooks'
+import { useState, useMemo, useCallback } from 'preact/hooks'
 import type { CWSession } from '@forge-dev/core'
 import { projectOf, sessionTypeOf, type QuickType } from '../config/types.js'
 
@@ -50,16 +50,18 @@ export function useTaskFilters({ spaces, accounts, projects }: UseTaskFiltersOpt
     }
   }
 
-  const filteredSpaces = useMemo(() => {
-    return spaces.filter(s => {
-      if (filterAccount && s.account !== filterAccount) return false
-      if (filterProject && s.project !== filterProject) return false
-      if (filterHarness && (s.harness ?? 'claude') !== filterHarness) return false
-      if (filterType && s.type !== sessionTypeOf(filterType)) return false
-      if (!showDone && s.status === 'done') return false
-      return true
-    })
-  }, [spaces, filterAccount, filterProject, filterType, filterHarness, showDone])
+  // the account, project, harness and type choices; counts leave the type out
+  const matchesFilters = useCallback((s: CWSession, ignoreType = false): boolean => {
+    if (filterAccount && s.account !== filterAccount) return false
+    if (filterProject && s.project !== filterProject) return false
+    if (filterHarness && (s.harness ?? 'claude') !== filterHarness) return false
+    return ignoreType || !filterType || s.type === sessionTypeOf(filterType)
+  }, [filterAccount, filterProject, filterType, filterHarness])
+
+  const filteredSpaces = useMemo(
+    () => spaces.filter(s => matchesFilters(s) && (showDone || s.status !== 'done')),
+    [spaces, matchesFilters, showDone]
+  )
 
   return {
     filterAccount,
@@ -76,5 +78,6 @@ export function useTaskFilters({ spaces, accounts, projects }: UseTaskFiltersOpt
     projectNames,
     harnessNames,
     filteredSpaces,
+    matchesFilters,
   }
 }

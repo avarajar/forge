@@ -181,7 +181,6 @@ export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disab
           background: recording ? `color-mix(in srgb, ${RED} 22%, transparent)` : 'transparent',
           color: recording ? RED : chrome,
           opacity: disabled ? 0.4 : status && !status.ready && !recording ? 0.6 : 1,
-          animation: recording ? 'breathe 1.4s var(--ease) infinite' : undefined,
         }}
       >
         <span class={phase === 'opening' || phase === 'transcribing' ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-mic'} style={{ width: '13px', height: '13px' }} />

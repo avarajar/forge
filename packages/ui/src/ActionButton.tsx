@@ -23,13 +23,13 @@ const SIZES: Record<Size, { pad: string; primaryPad: string; font: string; radiu
 }
 
 const VARIANTS: Record<Variant, Record<string, string>> = {
-  primary: { background: 'linear-gradient(180deg, var(--accent-top), var(--accent-bot))', color: 'var(--on-accent)', border: '0', boxShadow: 'var(--shadow-primary)', fontWeight: '600' },
+  primary: { background: 'var(--accent-top)', color: 'var(--on-accent)', border: '0', boxShadow: 'var(--shadow-primary)', fontWeight: '500' },
   secondary: { background: 'var(--card)', color: 'var(--ink)', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '500' },
   // a quiet secondary with red ink, for deletes that sit next to other actions
   danger: { background: 'var(--card)', color: 'var(--red-ink, var(--red))', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '500' },
-  destructive: { background: 'var(--red-fill, var(--red))', color: '#fff', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '600' },
+  destructive: { background: 'var(--red-fill, var(--red))', color: '#fff', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '500' },
   // text only, for a third action that should not compete
-  ghost: { background: 'transparent', color: 'var(--blue-ink)', border: '0', boxShadow: 'none', fontWeight: '600' },
+  ghost: { background: 'transparent', color: 'var(--ink-2)', border: '0', boxShadow: 'none', fontWeight: '500' },
 }
 
 const DISABLED = { background: 'var(--well)', color: 'var(--ink-4)', border: '0', boxShadow: 'var(--inset-s)', opacity: '1' }
@@ -53,7 +53,7 @@ export const ActionButton: FunctionComponent<ActionButtonProps> = ({
 
   const s = SIZES[size]
   const filled = variant === 'primary' || variant === 'destructive'
-  const hover = variant === 'ghost' ? 'hover:bg-elev' : `hover:-translate-y-px ${filled ? 'hover:brightness-106' : 'hover:shadow-m'}`
+  const hover = variant === 'ghost' ? 'hover:bg-elev hover:text-ink' : `hover:-translate-y-px ${filled ? 'hover:brightness-106' : 'hover:shadow-m'}`
   const look = disabled && !loading ? { ...VARIANTS[variant], ...DISABLED } : VARIANTS[variant]
 
   return (

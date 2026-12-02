@@ -1,9 +1,8 @@
 import { type FunctionComponent } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
-import { avatarPair } from '../config/types.js'
 import { Dot } from './Dot.js'
 
-export interface ProjectNavItem { name: string; account: string; count: number; live: boolean }
+export interface ProjectNavItem { name: string; account: string; count: number; live: number }
 
 interface ProjectNavProps {
   projects: ProjectNavItem[]
@@ -27,7 +26,7 @@ const readCollapsed = (): string[] => {
 
 // live projects first, then the busiest, then by name
 const byActivity = (a: ProjectNavItem, b: ProjectNavItem) =>
-  Number(b.live) - Number(a.live) || b.count - a.count || a.name.localeCompare(b.name)
+  b.live - a.live || b.count - a.count || a.name.localeCompare(b.name)
 
 export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accounts, selected, onSelect, onAdd }) => {
   const [query, setQuery] = useState('')
@@ -38,9 +37,8 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
   const groups = useMemo(() => {
     const order = [...accounts, ...projects.map(p => p.account).filter(a => !accounts.includes(a))]
     return Array.from(new Set(order))
-      .map((account, index) => ({
+      .map((account) => ({
         account,
-        index,
         items: projects.filter(p => p.account === account && (!q || p.name.toLowerCase().includes(q))).sort(byActivity),
         active: projects.filter(p => p.account === account).reduce((n, p) => n + p.count, 0),
       }))
@@ -56,8 +54,8 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
   return (
     <div class="flex flex-col sb-section min-h-0" style={{ gap: '6px', flex: '0 1 auto', minHeight: '120px' }}>
       <div class="flex items-center justify-between shrink-0" style={{ padding: '0 9px' }}>
-        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)', letterSpacing: '.02em' }}>Projects</span>
-        <button type="button" aria-label="Add project" title="Add project (P)" class="grid place-items-center cursor-pointer" style={{ border: 0, background: 'none', color: 'var(--blue)', padding: '0 2px' }} onClick={onAdd}>
+        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>Projects</span>
+        <button type="button" aria-label="Add project" title="Add project (P)" class="grid place-items-center cursor-pointer" style={{ border: 0, background: 'none', color: 'var(--ink-3)', padding: '0 2px' }} onClick={onAdd}>
           <span class="i-lucide-plus" style={{ width: '14px', height: '14px' }} />
         </button>
       </div>
@@ -84,8 +82,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
           const open = q !== '' || !collapsed.includes(g.account)
           const showAll = q !== '' || expanded.includes(g.account) || g.items.some((p, i) => i >= PREVIEW && p.name === selected)
           const visible = showAll ? g.items : g.items.slice(0, PREVIEW)
-          const [c1, c2] = avatarPair(g.index)
-          const live = g.items.some(p => p.live)
+          const live = g.items.some(p => p.live > 0)
           return (
             <div key={g.account} class="flex flex-col shrink-0" style={{ gap: '1px' }}>
               <button
@@ -96,11 +93,11 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                 onClick={() => toggleCollapsed(g.account)}
               >
                 <span class="i-lucide-chevron-right shrink-0" style={{ width: '11px', height: '11px', color: 'var(--ink-3)', transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .2s var(--ease)' }} />
-                <span class="grid place-items-center shrink-0" style={{ width: '16px', height: '16px', borderRadius: 'var(--r-xs)', background: `linear-gradient(160deg, var(${c1}), var(${c2}))`, color: '#fff', fontSize: '10px', fontWeight: 700 }}>
+                <span class="grid place-items-center shrink-0" style={{ width: '16px', height: '16px', borderRadius: 'var(--r-xs)', background: 'var(--elev)', color: 'var(--ink-2)', fontSize: '10px', fontWeight: 700 }}>
                   {g.account.charAt(0).toUpperCase()}
                 </span>
                 <span class="flex-1 truncate" style={{ fontSize: '12px', fontWeight: 600 }}>{g.account}</span>
-                {live && <Dot size={5} live glow={false} />}
+                {live && <Dot size={5} color="var(--state-work)" />}
                 <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${g.items.length} projects · ${g.active} active tasks`}>{g.items.length}</span>
               </button>
 
@@ -115,15 +112,18 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                         aria-pressed={on}
                         class="flex items-center w-full text-left shrink-0 cursor-pointer transition-all duration-180 ease-spring hover:bg-elev"
                         style={{
-                          gap: '8px', height: '27px', padding: '0 8px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--ink)',
-                          border: `1px solid ${on ? 'var(--hair)' : 'transparent'}`, background: on ? 'var(--card)' : 'transparent',
-                          boxShadow: on ? 'var(--shadow-s)' : 'none',
+                          gap: '8px', height: '32px', padding: '0 8px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--ink)',
+                          border: `1px solid ${on ? 'var(--hair-2)' : 'transparent'}`, background: on ? 'var(--card)' : 'transparent',
                         }}
                         onClick={() => onSelect(p.name)}
                       >
-                        <Dot size={6} live={p.live} />
-                        <span class="flex-1 truncate" style={{ fontWeight: on ? 600 : 450, opacity: p.count > 0 || p.live || on ? 1 : 0.62 }}>{p.name}</span>
-                        {p.count > 0 && <span class="mono" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{p.count}</span>}
+                        <Dot size={6} color={p.live > 0 ? 'var(--state-work)' : undefined} shape={p.live > 0 ? 'solid' : 'hollow'} />
+                        <span class="flex-1 truncate" style={{ fontWeight: on ? 600 : 450, opacity: p.count > 0 || p.live > 0 || on ? 1 : 0.62 }}>{p.name}</span>
+                        {(p.count > 0 || p.live > 0) && (
+                          <span class="mono num" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${p.live} live · ${p.count} active`}>
+                            {p.live > 0 && <><span style={{ color: 'var(--state-work)', fontWeight: 600 }}>{p.live} live</span> · </>}{p.count}
+                          </span>
+                        )}
                       </button>
                     )
                   })}
@@ -131,7 +131,7 @@ export const ProjectNav: FunctionComponent<ProjectNavProps> = ({ projects, accou
                     <button
                       type="button"
                       class="text-left cursor-pointer hover:underline"
-                      style={{ padding: '3px 8px', border: 0, background: 'none', color: 'var(--blue)', fontSize: '11.5px', fontWeight: 500 }}
+                      style={{ padding: '3px 8px', border: 0, background: 'none', color: 'var(--ink-2)', fontSize: '11.5px', fontWeight: 500 }}
                       onClick={() => setExpanded(showAll ? expanded.filter(a => a !== g.account) : [...expanded, g.account])}
                     >
                       {showAll ? 'Show less' : `Show all ${g.items.length}`}

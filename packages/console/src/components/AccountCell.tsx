@@ -76,7 +76,7 @@ export const AccountCell: FunctionComponent<{
     case 'connecting':
       return (
         <span class="inline-flex items-center shrink-0" style={{ gap: '8px' }}>
-          <Pill token="--blue" label="Connecting…" />
+          <Pill token="--ink-2" label="Connecting…" />
           <button type="button" class="cursor-pointer hover:text-ink" style={{ border: 0, background: 'none', color: 'var(--ink-2)', fontSize: '12px' }} onClick={onCancel}>Cancel</button>
         </span>
       )

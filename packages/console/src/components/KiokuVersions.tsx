@@ -9,7 +9,7 @@ import { pluginPath, runPluginCommand } from '../hooks/usePlugins.js'
 import { RunCommand } from './RunCommand.js'
 import { Command } from './Command.js'
 
-const heading = { fontSize: '11px', fontWeight: 600, letterSpacing: '.02em', color: 'var(--ink-3)' }
+const heading = { fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }
 const row = { gap: '10px', padding: '9px 16px', borderTop: '1px solid var(--hair)', fontSize: '12.5px' }
 const small = { fontSize: '11.5px', color: 'var(--ink-3)' }
 const STATUS_TOKEN: Record<string, string> = { updated: '--green', current: '--ink-3' }
@@ -33,7 +33,7 @@ const ReleaseRow: FunctionComponent<{ release: KiokuRelease; label: string; acti
       <span class="shrink-0" style={{ ...small, width: '70px' }}>{label}</span>
       <span class="mono" style={{ fontWeight: 600 }}>{release.version}</span>
       {release.date && <span style={small}>{shortAgo(release.date)}</span>}
-      <a href={release.notesUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11.5px', color: 'var(--blue)' }}>Notes ↗</a>
+      <a href={release.notesUrl} target="_blank" rel="noreferrer" style={{ fontSize: '11.5px', color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: '2px' }}>Notes ↗</a>
       <span class="flex-1" />
       {action && <ActionButton label={action} variant={release.prerelease ? 'primary' : 'secondary'} size="sm" onClick={() => onTry(release.version)} />}
     </div>
@@ -58,7 +58,7 @@ export const KiokuVersions: FunctionComponent<{ onTry: (version: string) => void
     </>
   )
   return (
-    <Card title="KIOKU VERSION" aside={aside} command={releases.command}>
+    <Card title="Kioku version" aside={aside} command={releases.command}>
       {releases.error && <p style={{ ...note, margin: '0 16px 10px', background: soft('--orange') }}>{releases.error}</p>}
       {stable && <ReleaseRow release={stable} label="Stable" action={stableAction === 'back' ? 'Back to stable' : stableAction === 'update' ? `Update to ${stable.version}` : undefined} onTry={onTry} />}
       {prereleases.map(r => <ReleaseRow key={r.version} release={r} label="Pre-release" action={`Try ${r.version}`} onTry={onTry} />)}
@@ -109,7 +109,7 @@ export const TryVersion: FunctionComponent<{ version: string; onClose: () => voi
         {shown && (
           <div class="flex items-center" style={{ gap: '10px' }}>
             <span class="mono" style={{ fontSize: '16px', fontWeight: 600 }}>{shown.was ?? '?'} → {shown.version ?? version}</span>
-            <Badge label={shown.status} color={`var(${STATUS_TOKEN[shown.status] ?? '--blue'})`} />
+            <Badge label={shown.status} color={`var(${STATUS_TOKEN[shown.status] ?? '--ink-2'})`} />
           </div>
         )}
         {check?.status === 'current' && !done && <p style={small}>This version is already installed.</p>}
@@ -117,7 +117,7 @@ export const TryVersion: FunctionComponent<{ version: string; onClose: () => voi
         {!done && check?.install && <Command text={check.install} />}
         {done && done.agents.length > 0 && (
           <div class="flex flex-col" style={{ gap: '4px' }}>
-            <h3 style={heading}>AGENT PLUGINS</h3>
+            <h3 style={heading}>Agent plugins</h3>
             {done.agents.map(a => (
               <div key={`${a.host}:${a.name}`} class="flex items-center" style={{ gap: '8px', fontSize: '12.5px' }}>
                 <span style={{ fontWeight: 500 }}>{a.host}</span>
@@ -220,7 +220,7 @@ export const KiokuLabs: FunctionComponent = () => {
   const labs = kiokuLabs.value
   if (!labs?.labs?.length) return null
   return (
-    <Card title={`LABS · ${kiokuReleases.value?.installed ?? ''}`} aside={<span style={small}>off by default, may change in any version</span>} command={labs.command}>
+    <Card title={`Labs · ${kiokuReleases.value?.installed ?? ''}`} aside={<span style={small}>off by default, may change in any version</span>} command={labs.command}>
       {labs.labs.map(lab => <LabCard key={lab.name} lab={lab} />)}
     </Card>
   )

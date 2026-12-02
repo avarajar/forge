@@ -6,7 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary.js'
 import { createPanelClient, importPanel } from '../config/moduleClient.js'
 
 const BannerError: FunctionComponent<{ name: string; message: string }> = ({ name, message }) => (
-  <div class="mono" style={{ padding: '8px 12px', borderRadius: '10px', fontSize: '11.5px', color: 'var(--red)', background: 'var(--card)', border: '1px solid color-mix(in srgb, var(--red) 45%, var(--hair))' }}>
+  <div class="mono" style={{ padding: '8px 12px', borderRadius: '10px', fontSize: '11.5px', color: 'var(--state-err)', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--state-err) 45%, var(--hair))' }}>
     {name} banner did not load: {message}
   </div>
 )
