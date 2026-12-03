@@ -19,6 +19,7 @@ import { StateTracker, remoteClassifierFromEnv } from './session-state.js'
 import { createStateLog } from './state-log.js'
 import { ClaudeHooks, HOOK_PATH, SESSION_HEADER, TOKEN_HEADER } from './claude-hooks.js'
 import type { HookEvent } from './session-state.js'
+import { SubagentTracker, readSubagentTranscript, toolTarget } from './subagents.js'
 import { createTerminalWss } from './pty-routes.js'
 import { LoginManager } from './login-manager.js'
 import { GeneralSessions } from './general-sessions.js'
@@ -54,10 +55,13 @@ interface ServerOptions {
   version?: string
 }
 
-// An event carries tool input and output, which can be megabytes after a large Read. Forge keeps four short
+// An event carries tool input and output, which can be megabytes after a large Read. Forge keeps a few short
 // fields; past this size it reads them from the head of the JSON, where Claude Code writes them.
 const HOOK_BODY_MAX = 256 * 1024
 const HOOK_FIELD_MAX = 200
+const HOOK_PATH_MAX = 1024
+const PROMPT_WORDS_MAX = 90
+const HOOK_HEAD_FIELDS = ['hook_event_name', 'session_id', 'source', 'notification_type', 'agent_id', 'agent_type', 'tool_name', 'transcript_path'] as const
 
 export function parseHookEvent(raw: string): HookEvent | null {
   let body: Record<string, unknown> = {}
@@ -71,15 +75,38 @@ export function parseHookEvent(raw: string): HookEvent | null {
     }
   } else {
     const head = raw.slice(0, 8192)
-    for (const field of ['hook_event_name', 'session_id', 'source', 'notification_type']) {
-      const m = new RegExp(`"${field}"\\s*:\\s*"([^"\\\\]{1,${HOOK_FIELD_MAX}})"`).exec(head)
+    for (const field of HOOK_HEAD_FIELDS) {
+      const m = new RegExp(`"${field}"\\s*:\\s*"([^"\\\\]{1,${HOOK_PATH_MAX}})"`).exec(head)
       if (m) body[field] = m[1]
     }
   }
-  const text = (value: unknown) => (typeof value === 'string' && value.length > 0 && value.length <= HOOK_FIELD_MAX ? value : undefined)
+  const text = (value: unknown, max = HOOK_FIELD_MAX) => (typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined)
   const name = text(body.hook_event_name)
   if (!name) return null
-  return { name, sessionId: text(body.session_id), source: text(body.source), notificationType: text(body.notification_type) }
+  const event: HookEvent = { name, sessionId: text(body.session_id), source: text(body.source), notificationType: text(body.notification_type) }
+  const extra: Partial<HookEvent> = {
+    agentId: text(body.agent_id),
+    agentType: text(body.agent_type),
+    toolName: text(body.tool_name),
+    transcriptPath: text(body.transcript_path, HOOK_PATH_MAX),
+    agentTranscriptPath: text(body.agent_transcript_path, HOOK_PATH_MAX),
+  }
+  if (extra.toolName && body.tool_input) {
+    extra.toolTarget = toolTarget(extra.toolName, body.tool_input)
+    const input = body.tool_input as Record<string, unknown>
+    const description = text(input.description)
+    if ((extra.toolName === 'Agent' || extra.toolName === 'Task') && description) extra.task = { description, subagentType: text(input.subagent_type) }
+  }
+  if (name === 'UserPromptSubmit' && typeof body.prompt === 'string') {
+    const line = body.prompt.replace(/\s+/g, ' ').trim()
+    if (line) extra.prompt = line.length > PROMPT_WORDS_MAX ? `${line.slice(0, PROMPT_WORDS_MAX - 1)}…` : line
+  }
+  if (name === 'SubagentStop' && extra.agentId && Array.isArray(body.background_tasks)) {
+    const mine = (body.background_tasks as Array<Record<string, unknown>>).find(t => t && t.id === extra.agentId)
+    extra.description = text(mine?.description)
+  }
+  for (const [k, v] of Object.entries(extra)) if (v !== undefined) (event as unknown as Record<string, unknown>)[k] = v
+  return event
 }
 
 export function createForgeServer(options: ServerOptions) {
@@ -131,6 +158,7 @@ export function createForgeServer(options: ServerOptions) {
       lastStateError = err.message
     },
   })
+  const subagents = new SubagentTracker()
   const hooks = new ClaudeHooks({ dir: join(dataDir, 'hooks'), cwHome: cwReader.cwHome, warn: (message) => console.warn(message) })
   const ptyManager = new PTYManager(states, hooks, join(dataDir, 'general'))
   const terminalWss = createTerminalWss(ptyManager, cwReader, { localOnly, authToken, general: generalSessions })
@@ -202,6 +230,17 @@ export function createForgeServer(options: ServerOptions) {
   // states only, never terminal text
   app.get('/api/cw/session-states', (c) => c.json({ classifier: states.remoteName ?? 'local', shadow: states.isShadow, states: states.snapshot() }))
 
+  // a Claude Code session's subagents, from its hooks: task, state, current tool; never their output
+  app.get('/api/cw/subagents/:project/:sessionDir', (c) => c.json(subagents.view(`${c.req.param('project')}::${c.req.param('sessionDir')}`)))
+
+  // one subagent's transcript, read from the path its own hooks gave; the client names only the agent id
+  app.get('/api/cw/subagents/:project/:sessionDir/:agentId', async (c) => {
+    const path = subagents.transcriptPath(`${c.req.param('project')}::${c.req.param('sessionDir')}`, c.req.param('agentId'))
+    const transcript = path ? await readSubagentTranscript(path) : null
+    if (!transcript) return c.json({ error: path ? 'The subagent has not written its transcript yet' : 'Unknown subagent' }, 404)
+    return c.json(transcript)
+  })
+
   // Claude Code's own hooks report here with the token Forge gave that one session, never FORGE_AUTH_TOKEN
   app.post(HOOK_PATH, async (c) => {
     let key = ''
@@ -210,7 +249,10 @@ export function createForgeServer(options: ServerOptions) {
     const raw = await c.req.text()
     const event = parseHookEvent(raw)
     if (!event) return c.json({ error: 'A JSON object with hook_event_name is required' }, 400)
-    states.hookEvent(key, event)
+    if (states.hookEvent(key, event)) {
+      subagents.event(key, event)
+      generalSessions.noteHook(key, event)
+    }
     // an empty answer leaves every decision, a permission included, to Claude Code
     return c.body(null, 204)
   })
@@ -218,8 +260,8 @@ export function createForgeServer(options: ServerOptions) {
   app.post('/api/cw/terminal/kill', async (c) => {
     const { project, sessionDir } = await c.req.json<{ project: string; sessionDir: string }>()
     const sessionId = `${project}::${sessionDir}`
+    // a general session stays listed, so it can be resumed; Mark done (/api/cw/done) is what forgets it
     ptyManager.kill(sessionId)
-    generalSessions.forget(sessionId)
     return c.json({ ok: true })
   })
 
@@ -421,6 +463,8 @@ export function createForgeServer(options: ServerOptions) {
     // the hook settings carry the port, so they are written once the server listens
     listening: (port: number, host?: string) => hooks.listen(port, host),
     hooks,
+    // tests start tracking a key as a terminal would
+    states,
     modulesReady,
     close: () => { moduleHost.close(); ptyManager.dispose(); states.dispose(); loginManager.dispose(); kioku.dispose(); db.close() }
   }

@@ -75,6 +75,14 @@ describe('buildLaunch', () => {
     expect(launch.env.CW_HARNESS).toBe('claude')
   })
 
+  it('resumes a General session\'s Claude conversation by its id, and only a well-formed id', () => {
+    const id = '21e10a6c-4497-446f-84a0-dc20e9db464a'
+    expect(buildLaunch(session({ type: 'general', harness: 'claude', harness_session_id: id }), true).command).toBe(`cw launch 'work' --resume '${id}'`)
+    expect(buildLaunch(session({ type: 'general', harness_session_id: id }), true).command).toBe(`cw launch 'work' --resume '${id}'`)
+    expect(buildLaunch(session({ type: 'general', harness_session_id: "x'; rm -rf ~" }), true).command).toBe("cw launch 'work'")
+    expect(buildLaunch(session({ type: 'general', harness: 'codex', harness_session_id: id }), true).command).toBe("cw launch 'work'")
+  })
+
   it('drops an inherited CW_HARNESS from every launch', () => {
     process.env.CW_HARNESS = 'pi'
     expect(buildLaunch(session({}), false).env.CW_HARNESS).toBeUndefined()

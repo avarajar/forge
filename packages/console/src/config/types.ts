@@ -140,7 +140,8 @@ export const sessionDirOf = (s: CWSession): string =>
 
 export const sessionLabel = (s: CWSession) =>
   s.type === 'review' ? `PR #${s.pr}`
-  : s.type === 'general' ? (s.task ?? `General (${s.account})`)
+  // a general session without a name reads by what it was first asked, so several stay apart
+  : s.type === 'general' ? (s.task ?? s.firstPrompt ?? `General (${s.account})`)
   : s.type === 'create' ? `Create: ${s.task ?? 'project'}`
   : s.type === 'loop' ? `Loop: ${s.task ?? 'loop'}`
   : s.type === 'login' ? `Login: ${s.account} · ${getHarnessStyle(s.harness).label}`

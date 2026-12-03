@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agent rooms · Isometric rooms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D22;--bg-2:#0F1230;--card:#161A3D;--card-2:#1C2049;--elev:rgba(178,188,255,.055);
+  --hair:rgba(178,188,255,.10);--hair-2:rgba(178,188,255,.18);--ring:rgba(178,188,255,.09);
+  --ink:#EEF0FF;--ink-2:#B7BCE6;--ink-3:#8C92C6;--ink-4:#4B5183;--well:#0A0C1F;
+  --blue:#86A4FF;--on-accent:#0B0D22;--glass:rgba(15,18,48,.72);--lit:inset 0 1px 0 rgba(214,220,255,.06);
+  --shadow-m:0 0 0 1px var(--ring),0 2px 6px rgba(3,4,16,.35);--shadow-l:0 0 0 1px var(--hair-2),0 24px 48px -16px rgba(3,4,16,.7);
+  --term:#080A1C;--term-ink:#DCE0FF;--term-chrome:#8C92C6;
+  --claude:#E9997A;
+  --state-work:#4FE0A0;--state-wait:#FFC75F;--state-perm:#FF8A4C;--state-err:#FF6680;
+  --font:'Onest',-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--serif:'Bricolage Grotesque','Onest',sans-serif;--pixel:'Doto',var(--mono);
+  --ease:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --type-feature:#86A4FF;--led-bg:#06071A;
+  --role-explore:#47D3E3;--role-general:#AD95FF;--role-review:#E585EC;--role-guide:#C6E465;--role-plan:#6DB9FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* state glyphs, same grammar as the console */
+.g{position:relative;display:inline-block;flex:none;width:10px;height:10px;color:var(--c)}
+.g.solid{border-radius:50%;background:currentColor}
+.g.live{animation:breathe 2.4s var(--ease) infinite}
+.g.ring{border-radius:50%;box-shadow:inset 0 0 0 2.2px currentColor}
+.g.diamond{width:9px;height:9px;margin:0 .5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg)}
+.g.cross::before,.g.cross::after{content:"";position:absolute;left:4px;top:-1px;width:2.4px;height:12px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.g.cross::after{transform:rotate(-45deg)}
+.g.check{width:11px;height:11px}
+.g.check::before{content:"";position:absolute;left:2px;top:1px;width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.s-work{--c:var(--state-work)}.s-wait{--c:var(--state-wait)}.s-perm{--c:var(--state-perm)}.s-err{--c:var(--state-err)}.s-done{--c:var(--ink-3)}
+@keyframes breathe{50%{opacity:.45;transform:scale(.82)}}
+
+/* shell */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;
+  background:radial-gradient(900px 500px at 100% -10%,color-mix(in srgb,#AD95FF 7%,transparent),transparent 70%),var(--bg)}
+.tb{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--hair)}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:99px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-weight:600}
+.pill i{width:20px;height:20px;border-radius:99px;background:var(--blue)}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:10px;color:var(--ink-2);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--lit),0 0 0 1px var(--hair-2)}
+.tb .sp{flex:1}
+.tb .cnt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+
+.dt{display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 32px}
+.left::before{content:"";position:absolute;left:0;top:0;width:640px;height:300px;background:radial-gradient(60% 70% at 0 0,color-mix(in srgb,var(--type-feature) 22%,transparent),transparent 70%);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:16px 32px;padding:22px 0 18px}
+.sticker{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:7px;background:var(--state-work);color:var(--on-accent);font:600 12px/1 var(--serif);transform:rotate(-2deg)}
+.sticker .g{--c:var(--on-accent)}
+h1{font:700 32px/1.1 var(--serif);letter-spacing:-.03em;margin:8px 0 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--ink-3)}
+.tchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;background:var(--type-feature);color:var(--on-accent);font:600 11.5px/1 var(--serif);transform:rotate(-2deg)}
+.figs{display:flex;gap:24px}
+.fig b{display:block;font:600 32px/1 var(--serif);letter-spacing:-.03em}
+.fig b small{font-size:16px;color:var(--ink-3)}
+.fig span{font-size:12px;color:var(--ink-3)}
+.term{position:relative;flex:1;min-height:280px;margin:0 0 24px;border-radius:18px;overflow:hidden;background:var(--term);box-shadow:0 0 0 1px var(--hair-2),0 30px 60px -40px color-mix(in srgb,var(--type-feature) 60%,transparent);display:flex;flex-direction:column}
+.term .bar{display:flex;gap:7px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--hair);font:11px var(--mono);color:var(--term-chrome)}
+.term .bar .sp{flex:1}
+.term pre{margin:0;padding:14px 16px;font:12.5px/19px var(--mono);color:var(--term-ink);white-space:pre-wrap;overflow:hidden}
+.term .dim{color:#5D6399}.term .acc{color:var(--claude)}.term .ok{color:var(--state-work)}.term .sub{color:var(--role-explore)}
+
+/* right column */
+.side{display:flex;flex-direction:column;gap:20px;min-height:0;overflow:auto;padding:18px 20px 76px;border-left:1px solid var(--hair)}
+.side h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:600 13px/1 var(--serif);color:var(--ink-2);letter-spacing:.01em}
+.side h4 .sp{flex:1}
+.side h4 small{font:400 12px var(--font);color:var(--ink-3)}
+.side h4 small b{font-weight:600;color:var(--state-perm)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--elev);color:var(--ink-2);font-size:12.5px;text-align:left}
+.fold:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fold .sp{flex:1}.fold .chev{color:var(--ink-3)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-size:12.5px}
+.btn:hover{background:color-mix(in srgb,var(--card-2) 80%,var(--ink))}
+.btn.primary{width:100%;justify-content:center;background:var(--blue);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #4E5F94}
+
+/* ===== the building ===== */
+.bld{position:relative;width:400px;height:322px;margin:0 auto;border-radius:18px;
+  background:radial-gradient(70% 60% at 50% 62%,rgba(134,164,255,.10),transparent 70%),linear-gradient(180deg,#0D1030,#0B0D24);
+  box-shadow:0 0 0 1px var(--hair),inset 0 1px 0 rgba(214,220,255,.05);overflow:hidden}
+.bld svg{position:absolute;inset:0;display:block;overflow:visible}
+.led-sign{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:9px}
+.led{display:grid;place-items:center;height:30px;min-width:46px;padding:0 7px;border-radius:8px;background:var(--led-bg);font:900 20px/1 var(--pixel);color:var(--state-work);text-shadow:0 0 9px color-mix(in srgb,var(--state-work) 65%,transparent);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 0 1px var(--hair)}
+.led-sign span{font:500 11.5px/14px var(--font);color:var(--ink-3)}
+.led-sign span b{display:block;font:600 12.5px/15px var(--serif);color:var(--ink-2)}
+.legend{position:absolute;right:14px;top:12px;display:grid;grid-template-columns:auto auto;gap:3px 7px;align-items:center;font:500 11px/14px var(--font);color:var(--ink-3)}
+.legend .g{transform:scale(.85)}
+.caption{position:absolute;left:50%;top:112px;transform:translateX(-50%) rotate(-1.5deg);padding:6px 11px;border-radius:9px;background:var(--card-2);box-shadow:var(--shadow-l);font:500 12px/16px var(--font);color:var(--ink-2);white-space:nowrap;opacity:0;transition:opacity .5s var(--ease);pointer-events:none}
+.caption b{font:600 12.5px var(--serif);color:var(--ink)}
+.solo .caption{opacity:1}
+
+/* svg pieces */
+.slot{--lc:var(--state-work)}
+.slot[data-state="perm"]{--lc:var(--state-perm)}
+.slot[data-state="wait"]{--lc:var(--state-wait)}
+.slot[data-state="err"]{--lc:var(--state-err)}
+.slot[data-state="done"]{--lc:#8C92C6}
+.pool,.wash,.glow,.lidglow{transition:opacity 1s var(--ease)}
+.slot[data-state="done"] .pool,.slot[data-state="done"] .wash,.slot[data-state="done"] .glow,.slot[data-state="done"] .lidglow{opacity:0}
+.slot[data-state="perm"] .pool,.slot[data-state="perm"] .wash{animation:alarm 1.3s ease-in-out infinite alternate}
+.slot[data-state="err"] .pool{animation:flicker 2.2s steps(1) infinite}
+@keyframes alarm{from{opacity:.55}to{opacity:1}}
+@keyframes flicker{0%,40%,46%,100%{opacity:1}42%,48%{opacity:.25}}
+.bulb{transition:fill 1s var(--ease)}
+.slot[data-state="done"] .bulb{fill:#3A3F78}
+.dark{opacity:0;transition:opacity 1.1s var(--ease);pointer-events:none}
+.slot[data-state="done"] .dark{opacity:.62}
+.propsin{transition:filter 1.1s var(--ease)}
+.slot[data-state="done"] .propsin{filter:brightness(.45) saturate(.5)}
+.edge{fill:none;stroke:var(--lc);stroke-width:1.6;opacity:0;transition:opacity .3s}
+.slot[data-state="perm"] .edge{opacity:.9}
+.slot.hl .edge,.slot.hl[data-state="perm"] .edge{opacity:1;stroke:var(--ink)}
+.check{transform:scale(0);transform-box:fill-box;transform-origin:center;transition:transform .5s var(--bounce) .6s}
+.slot[data-state="done"] .check{transform:scale(1)}
+.bubble{display:none}
+.slot[data-state="perm"] .b-perm,.slot[data-state="wait"] .b-wait,.slot[data-state="err"] .b-err{display:inline}
+.bob{animation:bob 1.1s var(--bounce) infinite alternate}
+@keyframes bob{to{transform:translateY(-3px)}}
+.hot{cursor:pointer}
+
+/* characters */
+.toy .arm{transform-box:fill-box;transform-origin:50% 0}
+.slot[data-state="work"] .toy .arm-l{animation:tap .3s ease-in-out infinite alternate}
+.slot[data-state="work"] .toy .arm-r{animation:tap .3s ease-in-out infinite alternate .15s}
+@keyframes tap{to{transform:translateY(-2.2px)}}
+.slot[data-state="perm"] .toy .arm-r{transform-origin:20% 80%;animation:wave .55s ease-in-out infinite alternate}
+@keyframes wave{from{transform:translate(3px,-11px) rotate(-30deg)}to{transform:translate(3px,-11px) rotate(-5deg)}}
+.slot[data-state="err"] .toy .bodyg{animation:shake .45s ease-in-out infinite}
+@keyframes shake{25%{transform:translateX(-1.4px)}75%{transform:translateX(1.4px)}}
+.slot[data-state="wait"] .toy .headg{transform-box:fill-box;transform-origin:50% 100%;transform:rotate(-8deg)}
+.toy .shut{display:none}
+.slot[data-state="done"] .toy .open{display:none}
+.slot[data-state="done"] .toy .shut{display:inline}
+.toy .bodyg{transition:transform 1s var(--ease)}
+.slot[data-state="done"] .toy .bodyg{transform:translateY(2px)}
+.blink{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.slot[data-state="work"] .lid{animation:glowflick 1.2s steps(2) infinite}
+@keyframes glowflick{50%{opacity:.8}}
+
+/* building up */
+.rise .wallseg{transform-box:fill-box;transform-origin:50% 100%;animation:rise .75s var(--bounce) both}
+.rise .floorin{animation:drop .5s var(--ease) both}
+.rise .propsin{transform-box:fill-box;transform-origin:50% 100%;animation:popin .6s var(--bounce) .5s both}
+.rise .puff{animation:puff .9s ease-out .35s both}
+.puff{opacity:0}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes drop{from{opacity:0;transform:translateY(-14px)}}
+@keyframes popin{from{opacity:0;transform:scale(.3)}}
+@keyframes puff{0%{opacity:.7;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+
+/* hover card */
+.hcard{position:absolute;z-index:4;width:226px;padding:10px 12px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);opacity:0;transform:translateY(4px) scale(.97);transition:opacity .15s,transform .2s var(--bounce);pointer-events:none}
+.hcard.on{opacity:1;transform:none}
+.hcard .r1{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+.hcard .r1 .when{margin-left:auto;font:11px var(--mono);color:var(--ink-3)}
+.hcard p{margin:5px 0 0;font-size:12.5px;line-height:17px;color:var(--ink)}
+.hcard .tool{margin-top:4px;font:11px/15px var(--mono);color:var(--ink-3)}
+.hcard .tool b{font-weight:500;color:var(--ink-2)}
+.hcard .hint{margin-top:6px;font-size:11px;color:var(--ink-3)}
+
+/* the plain list under the building */
+.role{flex:none;white-space:nowrap;height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--serif);color:var(--rc);background:color-mix(in srgb,var(--rc) 15%,transparent)}
+.harn{flex:none;height:18px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:500;color:var(--claude);background:color-mix(in srgb,var(--claude) 14%,transparent);line-height:18px}
+.list{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.row{display:grid;grid-template-columns:12px 12px minmax(0,auto) minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:7px 9px;border-radius:10px;cursor:pointer;font-size:12.5px;color:var(--ink-2);outline:none}
+.row:hover,.row:focus-visible,.row.hl{background:var(--elev);color:var(--ink)}
+.row:focus-visible{box-shadow:0 0 0 1.5px var(--blue)}
+.row .sw{width:12px;height:12px;border-radius:4px;background:var(--rc);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.3)}
+.row .when{justify-self:end;white-space:nowrap;font:11.5px var(--mono);color:var(--ink-3)}
+.row .line2{grid-column:3 / -1;margin-top:3px;font:11.5px/16px var(--mono);color:var(--ink-3)}
+.row .line2 b{font-weight:500;color:var(--ink-2)}
+.row.main{padding:9px 9px 9px;background:var(--card);box-shadow:var(--lit),var(--shadow-m);margin-bottom:6px}
+.row.main .nm{font:600 13px/18px var(--font);color:var(--ink)}
+.row.need{background:color-mix(in srgb,var(--state-perm) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--state-perm) 40%,transparent);color:var(--ink)}
+.row.need.err{background:color-mix(in srgb,var(--state-err) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--state-err) 40%,transparent)}
+.row.need.wait{background:color-mix(in srgb,var(--state-wait) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--state-wait) 38%,transparent)}
+.row.need .act{grid-column:3 / -1;display:flex;align-items:center;gap:8px;margin-top:7px}
+.row.need .act .btn{height:26px;font-size:12px}
+.row.need .act span{font-size:11.5px;color:var(--ink-3)}
+.row.off{color:var(--ink-3)}
+.row.off:hover{color:var(--ink-2)}
+.row.off .sw{opacity:.45}
+.row.fresh{animation:rowin .5s var(--bounce) both}
+@keyframes rowin{from{opacity:0;transform:translateY(-4px)}}
+.sec{display:flex;align-items:center;gap:7px;margin:8px 9px 2px;font:600 11.5px/16px var(--serif);color:var(--ink-3)}
+.sec .ln{flex:1;height:1px;background:var(--hair)}
+.sec .mono{font:400 11px var(--mono)}
+.empty{margin-top:2px;padding:11px 13px;border-radius:12px;border:1px dashed var(--hair-2);color:var(--ink-3);font-size:12.5px;line-height:18px}
+.empty b{color:var(--ink-2);font-weight:500}
+
+.toast{position:fixed;right:24px;bottom:68px;z-index:30;padding:9px 13px;border-radius:11px;background:var(--card-2);box-shadow:var(--shadow-l);font-size:12.5px;color:var(--ink-2);opacity:0;transform:translateY(6px);transition:opacity .2s,transform .25s var(--bounce);pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.toast b{color:var(--ink);font-weight:600}
+
+/* demo controls */
+.mock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow-l);font-size:12px}
+.mock button{height:28px;padding:0 12px;border-radius:99px;color:var(--ink-2)}
+.mock button[aria-pressed="true"]{background:var(--blue);color:var(--on-accent);font-weight:600}
+.mock .sep{width:1px;height:18px;background:var(--hair-2);margin:0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="tb">
+    <div class="pill"><i></i>Session</div>
+    <div class="tab" aria-selected="true"><span class="g solid live s-work"></span>Agent rooms in the session page</div>
+    <div class="tab"><span class="g diamond s-perm"></span>Kioku labs toggle</div>
+    <div class="tab"><span class="g ring s-wait"></span>Fix budget pill reset</div>
+    <span class="sp"></span>
+    <span class="cnt"><span class="g diamond s-perm"></span>1 need you</span>
+    <span class="cnt"><span class="g solid s-work"></span>3 working</span>
+  </header>
+
+  <div class="dt" id="dt">
+    <section class="left">
+      <div class="head">
+        <div style="flex:1 1 320px;min-width:0">
+          <span class="sticker"><span class="g solid"></span>Working · <span class="mono" data-t="252">4m 12s</span></span>
+          <h1>Agent rooms in the session page</h1>
+          <div class="meta">
+            <span class="tchip">Feature</span>
+            <span class="mono" style="color:var(--ink-2)">feat/agent-rooms</span>
+            <span>worktree · orky</span>
+          </div>
+        </div>
+        <div class="figs">
+          <div class="fig"><b>38<small>%</small></b><span>Context · compacts at 80</span></div>
+          <div class="fig"><b>212<small>k</small></b><span>Tokens</span></div>
+          <div class="fig"><b>$3.40</b><span>Cost</span></div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="bar"><span>feat/agent-rooms — claude</span><span class="sp"></span><span style="color:var(--state-work)">connected</span></div>
+<pre><span class="acc">●</span> I'll split this into three parallel jobs.
+
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">Explore</span>: Find where hook events reach StateTracker)
+  <span class="dim">⎿  Grep "hookEvent" · 14 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">general-purpose</span>: Draft SubagentStart handling)
+  <span class="dim">⎿  Edit packages/core/src/claude-hooks.ts · 31 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">code-review</span>: Review the room panel diff)
+  <span class="dim">⎿  Waiting for permission: Bash(pnpm test)</span>
+
+<span class="dim">  ⎿  Explore (Map TaskDetail layout) </span><span class="ok">done · 1m 12s</span>
+<span class="dim">  ⎿  claude-code-guide (Which hooks cover subagents) </span><span class="ok">done · 2m 05s</span>
+
+<span class="acc">●</span> Editing packages/console/src/pages/TaskDetail.tsx<span class="dim">…</span>
+</pre>
+      </div>
+    </section>
+
+    <aside class="side" id="side">
+      <div>
+        <h4>Agents<span class="sp"></span><small id="agSum"></small></h4>
+        <div class="bld" id="bld">
+          <svg id="iso" viewBox="0 0 400 322" width="400" height="322" role="img" aria-label="The session's agents drawn as rooms in a small building; the list below says the same in text"></svg>
+          <div class="led-sign"><span class="led" id="led">04</span><span><b id="ledWord">lights on</b>main + rooms</span></div>
+          <div class="legend" aria-hidden="true">
+            <span class="g solid s-work"></span><span>working</span>
+            <span class="g diamond s-perm"></span><span>needs you</span>
+            <span class="g cross s-err"></span><span>failed</span>
+            <span class="g check s-done"></span><span>lights off · done</span>
+          </div>
+          <div class="caption"><b>Empty lots</b> · each subagent gets a room here</div>
+          <div class="hcard" id="hcard"></div>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+      <div><h4>Links</h4><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn">GitHub</button><button class="btn">Open in editor</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="fold"><span>Session facts</span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">+214 −38 · 5 MCP</span><span class="chev">›</span></button>
+        <button class="fold"><span>Memory</span><span class="sp"></span><span style="font-size:11.5px;color:var(--ink-3)">orky · 42 pages</span><span class="chev">›</span></button>
+      </div>
+      <span style="flex:1"></span>
+      <button class="btn primary">Mark done</button>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="mock" role="group" aria-label="Mockup controls">
+  <button data-s="busy" aria-pressed="true">With subagents</button>
+  <button data-s="solo" aria-pressed="false">Main only</button>
+  <span class="sep"></span>
+  <button id="replay">Replay</button>
+</div>
+
+<script>
+/* ---------------- data ---------------- */
+const ROLES = { Explore:'--role-explore', 'general-purpose':'--role-general', 'code-review':'--role-review', 'claude-code-guide':'--role-guide', Plan:'--role-plan' }
+const STATE = {
+  work:{ cls:'s-work', glyph:'solid live', word:'Working' },
+  perm:{ cls:'s-perm', glyph:'diamond', word:'Needs approval' },
+  wait:{ cls:'s-wait', glyph:'ring', word:'Waiting' },
+  err: { cls:'s-err',  glyph:'cross', word:'Failed' },
+  done:{ cls:'s-done', glyph:'check', word:'Done' },
+}
+let scene = 'busy', t0 = Date.now(), timers = [], data
+
+function seed(){
+  return {
+    main:{ id:'main', state:'work', since:252, doing:['Edit','packages/console/src/pages/TaskDetail.tsx'] },
+    subs: scene === 'solo' ? [] : [
+      { id:'s1', role:'Explore', desc:'Find where hook events reach StateTracker', state:'work', since:52, tool:['Grep','"hookEvent"'], uses:14, slot:'A' },
+      { id:'s2', role:'general-purpose', desc:'Draft SubagentStart handling in claude-hooks.ts', state:'work', since:130, tool:['Edit','claude-hooks.ts'], uses:31, slot:'B' },
+      { id:'s3', role:'code-review', desc:'Review the room panel diff', state:'perm', since:18, tool:['Bash','pnpm test'], uses:6, slot:'C' },
+      { id:'d1', role:'Explore', desc:'Map TaskDetail layout', state:'done', took:72, ended:1, slot:'D' },
+      { id:'d2', role:'claude-code-guide', desc:'Which hook events cover subagents', state:'done', took:125, ended:2, slot:'E' },
+    ],
+  }
+}
+
+const fmt = (s) => s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s`
+const elapsed = () => Math.floor((Date.now() - t0) / 1000)
+const glyph = (st) => `<span class="g ${STATE[st].glyph} ${STATE[st].cls}"></span>`
+const T = (base) => `<span data-t="${base}">${fmt(Math.max(0, base + elapsed()))}</span>`
+const rcVar = (role) => `var(${ROLES[role] || '--role-general'})`
+const live = (a) => a.state !== 'done'
+const needs = (a) => a.state === 'perm' || a.state === 'wait' || a.state === 'err'
+
+/* ---------------- isometric geometry ---------------- */
+const C = 60, CO = C * .866, SI = C * .5, OX = 175, OY = 92, H = 52, PH = 9, TK = .07
+const P = (x, y, z = 0) => [OX + (x - y) * CO, OY + (x + y) * SI - z]
+const pts = (...ps) => ps.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
+const quad = (x0, y0, x1, y1, z = 0) => pts(P(x0,y0,z), P(x1,y0,z), P(x1,y1,z), P(x0,y1,z))
+const wY = (y, x0, x1, z0, z1) => pts(P(x0,y,z0), P(x1,y,z0), P(x1,y,z1), P(x0,y,z1))
+const wX = (x, y0, y1, z0, z1) => pts(P(x,y0,z0), P(x,y1,z0), P(x,y1,z1), P(x,y0,z1))
+const poly = (p, attrs = '') => `<polygon points="${p}" ${attrs}/>`
+function box(x0, y0, x1, y1, z, top, l, r, z0 = 0){
+  return poly(quad(x0,y0,x1,y1,z), `fill="${top}"`)
+    + poly(pts(P(x0,y1,z), P(x1,y1,z), P(x1,y1,z0), P(x0,y1,z0)), `fill="${l}"`)
+    + poly(pts(P(x1,y0,z), P(x1,y1,z), P(x1,y1,z0), P(x1,y0,z0)), `fill="${r}"`)
+}
+
+/* six rooms in an L along the tall back walls; the main room is the big one in front */
+const SLOTS = [
+  { id:'D', x:0, y:0, wall:'y', corner:true },
+  { id:'A', x:1, y:0, wall:'y' },
+  { id:'B', x:2, y:0, wall:'y' },
+  { id:'E', x:3, y:0, wall:'y' },
+  { id:'C', x:0, y:1, wall:'x' },
+  { id:'F', x:0, y:2, wall:'x' },
+]
+const SPAWN_ORDER = ['A','B','C','F','E','D']
+
+/* ---------------- the toy ---------------- */
+function hat(role){
+  switch(role){
+    case 'Explore': return `<line x1="0" y1="-43" x2="1.5" y2="-50" stroke="#14173A" stroke-width="1.5" stroke-linecap="round"/><circle cx="1.8" cy="-51.5" r="2.8" fill="#EEF0FF"/>`
+    case 'general-purpose': return `<path d="M-12.6 -34 Q-13 -46.5 0 -46.5 Q13 -46.5 12.6 -34 Q0 -37 -12.6 -34Z" style="fill:color-mix(in srgb,var(--rc) 55%,#14173A)"/><path d="M-12.6 -34 Q0 -37 12.6 -34" stroke="#EEF0FF" stroke-width="2" fill="none" opacity=".8"/><circle cx="0" cy="-47.5" r="3.3" fill="#EEF0FF"/>`
+    case 'code-review': return `<g fill="rgba(238,240,255,.22)" stroke="#14173A" stroke-width="1.3"><circle cx="-4.6" cy="-31" r="3.8"/><circle cx="4.6" cy="-31" r="3.8"/></g><path d="M-0.8 -31.4 h1.6" stroke="#14173A" stroke-width="1.3"/>`
+    case 'claude-code-guide': return `<path d="M-13 -42 L0 -47.5 L13 -42 L0 -36.5Z" fill="#14173A"/><path d="M-7 -40 v3.6 q7 3.4 14 0 v-3.6" fill="#14173A"/><path d="M0 -42 L10 -40 L10.5 -34" stroke="var(--state-wait)" stroke-width="1.1" fill="none"/><circle cx="10.5" cy="-33.5" r="1.4" fill="var(--state-wait)"/>`
+    case 'Plan': return `<path d="M-13.5 -35 Q-13 -47.5 0 -47.5 Q13 -47.5 13.5 -35Z" fill="#F2EEE2"/><path d="M-16 -35 h32" stroke="#F2EEE2" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -47.5 v12" stroke="#CFC8B2" stroke-width="2"/>`
+    case 'main': return `<path d="M-14.5 -31 C-14.5 -51 14.5 -51 14.5 -31" stroke="#EEF0FF" stroke-width="2.4" fill="none"/><rect x="-17.5" y="-36" width="6" height="10" rx="3" fill="#14173A"/><rect x="11.5" y="-36" width="6" height="10" rx="3" fill="#14173A"/><path d="M14.5 -27 q-1 6 -8 6.5" stroke="#14173A" stroke-width="1.2" fill="none"/><circle cx="6" cy="-20.5" r="1.4" fill="#14173A"/>`
+  }
+  return ''
+}
+function toy(role){
+  return `<g class="toy">
+    <ellipse cx="0" cy="0" rx="14" ry="3.6" fill="rgba(3,4,16,.45)"/>
+    <g class="bodyg">
+      <rect x="-11.5" y="-25" width="23" height="25" rx="10.5" fill="var(--rc)"/>
+      <rect x="-11.5" y="-25" width="23" height="25" rx="10.5" fill="url(#clayLo)"/>
+      <rect x="-11.5" y="-25" width="23" height="25" rx="10.5" fill="url(#clayHi)"/>
+      <ellipse class="arm arm-l" cx="-11" cy="-15" rx="4.2" ry="5.4" fill="var(--rc)" style="filter:brightness(.82)"/>
+      <ellipse class="arm arm-r" cx="11" cy="-15" rx="4.2" ry="5.4" fill="var(--rc)" style="filter:brightness(.82)"/>
+      <g class="headg">
+        <circle cx="0" cy="-31" r="13.2" fill="var(--rc)"/>
+        <circle cx="0" cy="-31" r="13.2" fill="url(#clayLo)"/>
+        <circle cx="0" cy="-31" r="13.2" fill="url(#clayHi)"/>
+        <g class="open"><g class="blink"><ellipse cx="-4.6" cy="-31" rx="1.8" ry="2.4" fill="#14173A"/><ellipse cx="4.6" cy="-31" rx="1.8" ry="2.4" fill="#14173A"/><circle cx="-4" cy="-31.9" r=".7" fill="#fff"/><circle cx="5.2" cy="-31.9" r=".7" fill="#fff"/></g>
+          <path d="M-2.2 -26.3 Q0 -24.6 2.2 -26.3" stroke="#14173A" stroke-width="1.2" fill="none" stroke-linecap="round"/></g>
+        <g class="shut" stroke="#14173A" stroke-width="1.3" fill="none" stroke-linecap="round"><path d="M-6.4 -30.6 q1.8 1.6 3.6 0"/><path d="M2.8 -30.6 q1.8 1.6 3.6 0"/><path d="M-1.6 -26 h3.2"/></g>
+        <ellipse cx="-8.2" cy="-27" rx="2.5" ry="1.5" fill="#FF8FA3" opacity=".55"/><ellipse cx="8.2" cy="-27" rx="2.5" ry="1.5" fill="#FF8FA3" opacity=".55"/>
+        ${hat(role)}
+      </g>
+    </g>
+  </g>`
+}
+function bubble(x, y, s){
+  const b = (cls, color, txt) => `<g class="bubble ${cls}"><g class="bob"><path d="M0 0 h20 a7.5 7.5 0 0 1 0 15 h-12 l-6 4.5 l1.2 -4.6 a7.5 7.5 0 0 1 -3.2 -14.9z" transform="translate(-2 0)" fill="${color}"/><text x="10" y="11.6" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="700" font-size="12" fill="#0B0D22">${txt}</text></g></g>`
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">${b('b-perm','var(--state-perm)','!')}${b('b-wait','var(--state-wait)','?')}${b('b-err','var(--state-err)','×')}</g>`
+}
+/* desk + laptop + toy, positioned in cell coordinates */
+function workstation(ax, ay, d, scale, role, flip){
+  const [cx, cy] = P(ax, ay)
+  const dz = 13 * scale
+  const desk = box(ax + .08, ay + .08, ax + .08 + d, ay + .08 + d, dz, '#5B63B9', '#3B4292', '#2F357C')
+  const [lx, ly] = P(ax + .08 + d * .38, ay + .08 + d * .38, dz)
+  const lw = 14 * scale, lh = 9.5 * scale
+  const bx = cx - 11.5 * scale
+  return `
+    <g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${scale})">${toy(role)}</g>
+    ${desk}
+    <circle class="lidglow" cx="${lx.toFixed(1)}" cy="${(ly - lh * .6).toFixed(1)}" r="${(13 * scale).toFixed(1)}" fill="var(--lc)" opacity=".38" filter="url(#soft)"/>
+    <g transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)})">
+      <rect class="lid" x="${(-lw/2).toFixed(1)}" y="${(-lh).toFixed(1)}" width="${lw.toFixed(1)}" height="${lh.toFixed(1)}" rx="1.8" fill="#C7CCF4"/>
+      <rect x="${(-lw/2).toFixed(1)}" y="${(-lh).toFixed(1)}" width="${lw.toFixed(1)}" height="1.6" rx=".8" fill="var(--lc)" opacity=".9" class="lidglow"/>
+      <circle cx="0" cy="${(-lh/2).toFixed(1)}" r="1.6" fill="#8E95D2"/>
+      <rect x="${(-lw/2 - 2).toFixed(1)}" y="-1" width="${(lw + 4).toFixed(1)}" height="2.2" rx="1.1" fill="#A3A9E2"/>
+    </g>
+    ${bubble(bx, cy - 71 * scale, scale)}`
+}
+
+/* ---------------- one room ---------------- */
+function roomParts(s, a){
+  const { x, y, id } = s
+  const cx = x + .5, cy = y + .5, [mx, my] = P(cx, cy)
+  const floorPts = quad(x, y, x + 1, y + 1)
+  // tall wall segment
+  let wall, door, lamp, ends, cap, win = ''
+  if (s.wall === 'y'){
+    wall = wY(0, x, x + 1, 0, H)
+    cap = pts(P(x,0,H), P(x+1,0,H), P(x+1,-TK,H), P(x,-TK,H))
+    ends = pts(P(x+1,-TK,0), P(x+1,0,0), P(x+1,0,H), P(x+1,-TK,H))
+    door = { face: wY(0, x + .39, x + .61, 0, 25), knob: P(x + .57, 0, 12), badge: P(x + .5, 0, 14), lamp: P(x + .5, 0, 35) }
+  } else {
+    wall = wX(0, y, y + 1, 0, H)
+    cap = pts(P(0,y,H), P(0,y+1,H), P(-TK,y+1,H), P(-TK,y,H))
+    ends = pts(P(-TK,y+1,0), P(0,y+1,0), P(0,y+1,H), P(-TK,y+1,H))
+    door = { face: wX(0, y + .39, y + .61, 0, 25), knob: P(0, y + .57, 12), badge: P(0, y + .5, 14), lamp: P(0, y + .5, 35) }
+  }
+  const xwall = s.corner ? {
+    face: wX(0, 0, 1, 0, H), cap: pts(P(0,0,H), P(0,1,H), P(-TK,1,H), P(-TK,-TK,H), P(0,-TK,H)),
+    end: pts(P(-TK,1,0), P(0,1,0), P(0,1,H), P(-TK,1,H)),
+  } : null
+  if (s.corner){
+    win = `<polygon points="${wX(0, .22, .62, 21, 41)}" fill="#070920" stroke="#3A4090" stroke-width="2.5"/>
+      <circle cx="${P(0,.34,34)[0]}" cy="${P(0,.34,34)[1]}" r=".9" fill="#fff"/><circle cx="${P(0,.5,27)[0]}" cy="${P(0,.5,27)[1]}" r=".7" fill="#CDD3FF"/>
+      <circle cx="${P(0,.47,36)[0]}" cy="${P(0,.47,36)[1]}" r="3.4" fill="#F5F1D8" opacity=".85"/>
+      <polygon points="${wX(0, .42, .42, 21, 41)}" stroke="#3A4090" stroke-width="2"/>`
+  }
+  const wallFill = s.wall === 'y' ? '#2B3173' : '#232860'
+  if (!a){
+    // empty lot: a dashed plot and the outline of a wall that is not built yet
+    return {
+      floor: `<polygon points="${floorPts}" fill="rgba(178,188,255,.025)" stroke="rgba(178,188,255,.22)" stroke-width="1" stroke-dasharray="3 3"/>
+        <circle cx="${mx}" cy="${my}" r="2" fill="rgba(178,188,255,.25)"/>`,
+      wall: `<polygon points="${wall}" fill="none" stroke="rgba(178,188,255,.14)" stroke-dasharray="3 4"/>${xwall ? `<polygon points="${xwall.face}" fill="none" stroke="rgba(178,188,255,.14)" stroke-dasharray="3 4"/>` : ''}`,
+      props: '',
+    }
+  }
+  const role = a.role
+  const planks = [1,2,3].map(k => `<line x1="${P(x + k/4, y)[0]}" y1="${P(x + k/4, y)[1]}" x2="${P(x + k/4, y + 1)[0]}" y2="${P(x + k/4, y + 1)[1]}"/>`).join('')
+  const floor = `
+    <defs><clipPath id="cl-${id}"><polygon points="${floorPts}"/></clipPath>
+      <radialGradient id="lp-${id}"><stop offset="0" style="stop-color:var(--lc);stop-opacity:.85"/><stop offset=".55" style="stop-color:var(--lc);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--lc);stop-opacity:0"/></radialGradient></defs>
+    <g class="floorin">
+      <polygon points="${floorPts}" fill="#2D3277"/>
+      <g stroke="rgba(214,220,255,.05)" stroke-width="1" clip-path="url(#cl-${id})">${planks}</g>
+      <g clip-path="url(#cl-${id})"><ellipse class="pool" cx="${mx}" cy="${my + 2}" rx="54" ry="31" fill="url(#lp-${id})"/></g>
+      <polygon class="dark" points="${floorPts}" fill="#03041A"/>
+      <polygon class="edge" points="${quad(x + .03, y + .03, x + .97, y + .97)}"/>
+    </g>
+    <g class="puff" style="transform-box:fill-box;transform-origin:center">
+      <ellipse cx="${mx - 20}" cy="${my + 6}" rx="10" ry="5" fill="rgba(214,220,255,.35)"/><ellipse cx="${mx + 18}" cy="${my + 8}" rx="9" ry="4.5" fill="rgba(214,220,255,.3)"/><ellipse cx="${mx}" cy="${my + 14}" rx="11" ry="5" fill="rgba(214,220,255,.3)"/>
+    </g>`
+  const [lpx, lpy] = door.lamp, [bgx, bgy] = door.badge
+  const wallG = `
+    <defs><radialGradient id="ww-${id}" gradientUnits="userSpaceOnUse" cx="${lpx}" cy="${lpy}" r="46"><stop offset="0" style="stop-color:var(--lc);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--lc);stop-opacity:0"/></radialGradient></defs>
+    <g class="wallseg">
+      ${xwall ? `<polygon points="${xwall.face}" fill="#232860"/><polygon points="${wX(0,0,1,0,6)}" fill="rgba(0,0,0,.22)"/>${win}<polygon points="${xwall.cap}" fill="#4A51A3"/><polygon points="${xwall.end}" fill="#191D4C"/><polygon class="dark" points="${xwall.face}" fill="#03041A"/>` : ''}
+      <polygon points="${wall}" fill="${wallFill}"/>
+      <polygon points="${s.wall === 'y' ? wY(0, x, x + 1, 0, 6) : wX(0, y, y + 1, 0, 6)}" fill="rgba(0,0,0,.22)"/>
+      <polygon class="wash" points="${wall}" fill="url(#ww-${id})"/>
+      <polygon points="${door.face}" style="fill:color-mix(in srgb,var(--rc) 62%,#14173A)" stroke="#14173A" stroke-width="1.4"/>
+      <circle cx="${door.knob[0]}" cy="${door.knob[1]}" r="1.3" fill="#EEF0FF"/>
+      <polygon points="${cap}" fill="#4A51A3"/>
+      <polygon points="${ends}" fill="#191D4C"/>
+      <polygon class="dark" points="${wall}" fill="#03041A"/>
+      <circle class="glow" cx="${lpx}" cy="${lpy}" r="9" fill="var(--lc)" opacity=".75" filter="url(#soft)"/>
+      <ellipse class="bulb" cx="${lpx}" cy="${lpy}" rx="4.2" ry="2.6" style="fill:color-mix(in srgb,var(--lc) 45%,#fff)"/>
+      <g transform="translate(${bgx} ${bgy})"><g class="check"><circle r="6.4" fill="#EEF0FF" stroke="#0B0D22" stroke-width="1.2"/><path d="M-2.6 0.2 l1.9 1.9 l3.4 -3.6" stroke="#0B0D22" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    </g>`
+  const props = `<g class="propsin">${workstation(x + .34, y + .34, .4, 1, role, s.wall === 'x')}</g>`
+  return { floor, wall: wallG, props }
+}
+
+/* ---------------- static scene ---------------- */
+function scene0(){
+  const svg = document.getElementById('iso')
+  const m = .12
+  const plate = poly(quad(-m, -m, 4 + m, 3 + m), 'fill="#181C48"')
+    + poly(pts(P(-m,3+m,0), P(4+m,3+m,0), P(4+m,3+m,-12), P(-m,3+m,-12)), 'fill="#11143A"')
+    + poly(pts(P(4+m,-m,0), P(4+m,3+m,0), P(4+m,3+m,-12), P(4+m,-m,-12)), 'fill="#0D1031"')
+    + `<polyline points="${pts(P(-m,3+m,0), P(4+m,3+m,0), P(4+m,-m,0))}" fill="none" stroke="rgba(214,220,255,.12)"/>`
+  // low partitions with doorways into the main room
+  const partY = (k, x0, x1) => poly(pts(P(x0,k,0),P(x1,k,0),P(x1,k,PH),P(x0,k,PH)), 'fill="#363C88"') + poly(pts(P(x0,k,PH),P(x1,k,PH),P(x1,k-TK,PH),P(x0,k-TK,PH)), 'fill="#5058AC"')
+  const partX = (k, y0, y1) => poly(wX(k,y0,y1,0,PH), 'fill="#2C3277"') + poly(pts(P(k,y0,PH),P(k,y1,PH),P(k-TK,y1,PH),P(k-TK,y0,PH)), 'fill="#5058AC"')
+  const parts = partX(1,0,1) + partX(2,0,1) + partX(3,0,1) + partY(1,0,1) + partY(2,0,1)
+    + partY(1,1,1.3) + partY(1,1.7,2.3) + partY(1,2.7,3.3) + partY(1,3.7,4)
+    + partX(1,1,1.3) + partX(1,1.7,2.3) + partX(1,2.7,3)
+  // main room floor
+  const mPlanks = Array.from({ length: 11 }, (_, k) => { const xx = 1 + (k + 1) / 4; return `<line x1="${P(xx,1)[0]}" y1="${P(xx,1)[1]}" x2="${P(xx,3)[0]}" y2="${P(xx,3)[1]}"/>` }).join('')
+  const [mcx, mcy] = P(2.7, 2.1)
+  const mainFloor = `
+    <defs><clipPath id="cl-main"><polygon points="${quad(1,1,4,3)}"/></clipPath>
+      <radialGradient id="lp-main"><stop offset="0" style="stop-color:var(--lc);stop-opacity:.5"/><stop offset=".6" style="stop-color:var(--lc);stop-opacity:.14"/><stop offset="1" style="stop-color:var(--lc);stop-opacity:0"/></radialGradient></defs>
+    <polygon points="${quad(1,1,4,3)}" fill="#30357C"/>
+    <g stroke="rgba(214,220,255,.05)" clip-path="url(#cl-main)">${mPlanks}</g>
+    <polygon points="${quad(1.75,1.45,3.55,2.75)}" style="fill:color-mix(in srgb,var(--claude) 20%,#30357C)" stroke="color-mix(in srgb,var(--claude) 45%,transparent)" stroke-width="1.5" stroke-dasharray="1 3.5" stroke-linecap="round"/>
+    <g clip-path="url(#cl-main)"><ellipse class="pool" cx="${mcx}" cy="${mcy}" rx="120" ry="66" fill="url(#lp-main)"/></g>
+    <polygon class="edge" points="${quad(1.03,1.03,3.97,2.97)}"/>`
+  // plant and a floor lamp in the main room
+  const pot = box(3.55, 1.18, 3.8, 1.43, 11, '#C77CCF', '#9E5AA8', '#874A91')
+  const [px, py] = P(3.675, 1.305, 11)
+  const plant = `${pot}<g transform="translate(${px} ${py})"><ellipse cx="-6" cy="-9" rx="6" ry="9" fill="#2FA77A" transform="rotate(-25 -6 -9)"/><ellipse cx="6" cy="-10" rx="6" ry="10" fill="#3CC28C" transform="rotate(22 6 -10)"/><ellipse cx="0" cy="-15" rx="6" ry="11" fill="#6FE6B0"/></g>`
+  const [fx, fy] = P(1.35, 2.62)
+  const lamp = `<ellipse cx="${fx}" cy="${fy}" rx="7" ry="3" fill="#14173A"/><rect x="${fx - 1}" y="${fy - 40}" width="2" height="40" fill="#8E95D2"/>
+    <circle class="glow" cx="${fx}" cy="${fy - 42}" r="12" fill="var(--lc)" opacity=".55" filter="url(#soft)"/>
+    <path d="M${fx - 8} ${fy - 38} L${fx - 4.5} ${fy - 48} L${fx + 4.5} ${fy - 48} L${fx + 8} ${fy - 38}Z" fill="#E8E3FF"/>`
+  const mugP = P(3.06, 2.1, 17)
+  const mainProps = `${lamp}${workstation(2.42, 1.92, .62, 1.4, 'main', false)}
+    <g transform="translate(${mugP[0]} ${mugP[1]})"><rect x="-3" y="-7" width="6" height="7" rx="1.5" fill="#EEF0FF"/><path d="M3 -5.5 q3 .5 0 3.5" stroke="#EEF0FF" stroke-width="1.2" fill="none"/></g>
+    ${plant}`
+
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="clayHi" cx=".32" cy=".26" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="clayLo" cx=".45" cy=".3" r=".85"><stop offset=".55" stop-color="#0B0D22" stop-opacity="0"/><stop offset="1" stop-color="#0B0D22" stop-opacity=".5"/></radialGradient>
+      <filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+    </defs>
+    <ellipse cx="${P(2,1.5)[0]}" cy="${P(2,1.5)[1] + 46}" rx="196" ry="44" fill="rgba(3,4,16,.5)" filter="url(#soft)"/>
+    ${plate}
+    <g id="L-wall">${SLOTS.map(s => `<g class="slot" data-slot="${s.id}"></g>`).join('')}</g>
+    <g id="L-floor">${SLOTS.map(s => `<g class="slot" data-slot="${s.id}"></g>`).join('')}<g class="slot" id="mainF" data-k="main">${mainFloor}</g></g>
+    <g id="L-part">${parts}</g>
+    <g id="L-props">${SLOTS.map(s => `<g class="slot" data-slot="${s.id}"></g>`).join('')}<g class="slot hot" id="mainP" data-k="main">${mainProps}</g></g>`
+}
+
+/* ---------------- sync scene, list, counters ---------------- */
+const rendered = {} // slot id -> agent id ('' for empty)
+function groupsOf(id){ return [...document.querySelectorAll(`[data-slot="${id}"]`)] }
+function syncRooms(animate){
+  SLOTS.forEach((s, i) => {
+    const a = data.subs.find(x => x.slot === s.id)
+    const gs = groupsOf(s.id)
+    const key = a ? a.id : ''
+    if (rendered[s.id] !== key){
+      const parts = roomParts(s, a)
+      const [w, f, p] = gs
+      w.innerHTML = parts.wall; f.innerHTML = parts.floor; p.innerHTML = parts.props
+      gs.forEach(g => {
+        g.style.setProperty('--rc', a ? rcVar(a.role) : 'transparent')
+        if (a){ g.dataset.k = a.id; g.classList.add('hot') } else { delete g.dataset.k; g.classList.remove('hot') }
+        g.classList.remove('rise')
+        if (a && animate){
+          g.style.animationDelay = ''
+          void g.getBoundingClientRect()
+          g.classList.add('rise')
+          const delay = typeof animate === 'number' ? animate * i : 0
+          g.querySelectorAll('.wallseg,.floorin,.propsin,.puff').forEach(n => n.style.animationDelay = `calc(${delay}ms + ${n.classList.contains('propsin') ? '.5s' : n.classList.contains('puff') ? '.35s' : '0s'})`)
+          timers.push(setTimeout(() => g.classList.remove('rise'), 1600 + delay))
+        }
+      })
+      rendered[s.id] = key
+    }
+    gs.forEach(g => g.dataset.state = a ? a.state : 'empty')
+  })
+  ;['mainF','mainP'].forEach(id => { const g = document.getElementById(id); g.dataset.state = data.main.state; g.style.setProperty('--rc', 'var(--claude)') })
+}
+
+const rowEls = {}
+function rowHTML(a){
+  if (a.id === 'main') return {
+    cls:'row main', sig:a.state + a.doing.join(),
+    html:`<span class="sw" style="--rc:var(--claude)"></span>${glyph(a.state)}<span class="nm">Main agent</span><span><span class="harn">claude</span></span><span class="when">${T(a.since)}</span>
+      <span class="line2 truncate">⎿ <b>${a.doing[0]}</b> ${a.doing[1]}</span>`,
+  }
+  const rc = `style="--rc:${rcVar(a.role)}"`
+  if (a.state === 'done') return {
+    cls:'row off', sig:'done' + a.took,
+    html:`<span class="sw" ${rc}></span>${glyph('done')}<span class="role" ${rc}>${a.role}</span><span class="truncate">${a.desc}</span><span class="when">${fmt(a.took)}</span>`,
+  }
+  const tool = a.state === 'perm' ? `Wants to run <b>${a.tool[0]}</b>(${a.tool[1]})` : `⎿ <b>${a.tool[0]}</b> ${a.tool[1]} · ${a.uses} tool uses`
+  return {
+    cls:`row ${needs(a) ? 'need' : ''} ${a.state === 'err' ? 'err' : ''} ${a.state === 'wait' ? 'wait' : ''}`, sig:[a.state, a.tool.join(), a.uses].join('|'),
+    html:`<span class="sw" ${rc}></span>${glyph(a.state)}<span class="role" ${rc}>${a.role}</span><span class="truncate" title="${a.desc}">${a.desc}</span><span class="when">${a.state === 'perm' ? '' : ''}${T(a.since)}</span>
+      <span class="line2 truncate">${tool}</span>
+      ${a.state === 'perm' ? `<span class="act"><button class="btn" data-term>Go to terminal</button><span>Its room glows orange until you answer</span></span>` : ''}`,
+  }
+}
+function syncList(animate){
+  const list = document.getElementById('list')
+  const lit = data.subs.filter(live).sort((p, q) => needs(q) - needs(p))
+  const off = data.subs.filter(a => !live(a)).sort((p, q) => q.ended - p.ended)
+  const order = [data.main, ...lit, ...off]
+  const want = []
+  order.forEach(a => {
+    const r = rowHTML(a)
+    let n = rowEls[a.id]
+    if (!n){
+      n = document.createElement('div'); n.tabIndex = 0; n.setAttribute('role', 'button'); n.dataset.k = a.id
+      rowEls[a.id] = n
+      if (animate) n.classList.add('fresh')
+    }
+    if (n._sig !== r.sig){ n.innerHTML = r.html; n._sig = r.sig }
+    const keepFresh = n.classList.contains('fresh')
+    n.className = r.cls + (keepFresh ? ' fresh' : '')
+    n.setAttribute('aria-label', a.id === 'main' ? 'Main agent, open its transcript' : `${a.role}: ${a.desc}. ${STATE[a.state].word}. Open its transcript`)
+    want.push(n)
+  })
+  // section labels and the empty note, kept as stable nodes
+  const secLit = sec('secLit'), secOff = sec('secOff'), empty = sec('empty', 'div', 'empty')
+  secLit.innerHTML = `<span>Lights on</span><span class="mono">${lit.length}</span><span class="ln"></span>`
+  secOff.innerHTML = `<span>Lights off</span><span class="mono">${off.length} · ${fmt(off.reduce((s, a) => s + a.took, 0))}</span><span class="ln"></span>`
+  empty.innerHTML = `<b>Only the main agent right now.</b> When it delegates, each subagent gets its own room in the building above and a line here; finished ones turn their lights off.`
+  const seq = [want[0]]
+  if (!data.subs.length) seq.push(empty)
+  if (lit.length) seq.push(secLit, ...want.slice(1, 1 + lit.length))
+  if (off.length) seq.push(secOff, ...want.slice(1 + lit.length))
+  const cur = [...list.children]
+  if (cur.length !== seq.length || cur.some((n, i) => n !== seq[i])){
+    // only move nodes that are out of place, so breathing glyphs keep their rhythm
+    seq.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null) })
+    while (list.children.length > seq.length) list.lastChild.remove()
+  }
+  Object.keys(rowEls).forEach(k => { if (!order.find(a => a.id === k)){ rowEls[k].remove(); delete rowEls[k] } })
+}
+const secEls = {}
+function sec(id, tag = 'div', cls = 'sec'){ return secEls[id] || (secEls[id] = Object.assign(document.createElement(tag), { className: cls })) }
+
+function syncCounts(){
+  const lit = data.subs.filter(live), need = lit.filter(a => a.state === 'perm' || a.state === 'wait').length, failed = lit.filter(a => a.state === 'err').length
+  document.getElementById('led').textContent = String(lit.length + 1).padStart(2, '0')
+  document.getElementById('agSum').innerHTML = data.subs.length
+    ? `main + ${lit.length} subagent${lit.length === 1 ? '' : 's'}${need ? ` · <b>${need} need${need === 1 ? 's' : ''} you</b>` : ''}${failed ? ` · <b style="color:var(--state-err)">${failed} failed</b>` : ''}`
+    : 'main agent only'
+  document.getElementById('bld').classList.toggle('solo', !data.subs.length)
+}
+function sync(animate){ syncRooms(animate); syncList(animate); syncCounts() }
+
+/* ---------------- hover card, highlight, click ---------------- */
+const bld = document.getElementById('bld'), card = document.getElementById('hcard')
+const find = (k) => k === 'main' ? data.main : data.subs.find(a => a.id === k)
+function highlight(k, on){
+  document.querySelectorAll('.slot.hl,.row.hl').forEach(n => n.classList.remove('hl'))
+  if (!on || !k) return
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(n => n.classList.add('hl'))
+}
+function showCard(k){
+  const a = find(k); if (!a) return hideCard()
+  const st = a.state
+  const role = a.id === 'main' ? `<span class="harn">claude</span><b style="color:var(--ink)">Main agent</b>` : `<span class="role" style="--rc:${rcVar(a.role)}">${a.role}</span>`
+  const when = st === 'done' ? `took ${fmt(a.took)}` : T(a.since)
+  const tool = a.id === 'main' ? `⎿ <b>${a.doing[0]}</b> ${a.doing[1].split('/').pop()}`
+    : st === 'done' ? 'Finished · lights off' : st === 'perm' ? `Wants to run <b>${a.tool[0]}</b>(${a.tool[1]})` : `⎿ <b>${a.tool[0]}</b> ${a.tool[1]} · ${a.uses} tool uses`
+  card.innerHTML = `<div class="r1">${glyph(st)}${role}<span class="when">${when}</span></div>
+    <p>${a.id === 'main' ? 'Wiring the agent rooms into TaskDetail' : a.desc}</p><div class="tool">${tool}</div>
+    <div class="hint">${STATE[st].word} · click to open the transcript</div>`
+  const g = document.querySelector(`#L-floor [data-k="${k}"]`)
+  const r = g.getBoundingClientRect(), b = bld.getBoundingClientRect()
+  let left = r.left - b.left + r.width / 2 - 113
+  left = Math.max(8, Math.min(left, b.width - 234))
+  let top = r.top - b.top - card.offsetHeight - 30
+  if (top < 6) top = r.bottom - b.top + 6
+  card.style.left = left + 'px'; card.style.top = top + 'px'
+  card.classList.add('on')
+}
+function hideCard(){ card.classList.remove('on') }
+const svgEl = document.getElementById('iso')
+svgEl.addEventListener('mouseover', e => { const g = e.target.closest('[data-k]'); if (g){ highlight(g.dataset.k, true); showCard(g.dataset.k) } })
+svgEl.addEventListener('mouseleave', () => { highlight(null); hideCard() })
+svgEl.addEventListener('mouseout', e => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest('[data-k]')){ highlight(null); hideCard() } })
+svgEl.addEventListener('click', e => { const g = e.target.closest('[data-k]'); if (g) open(g.dataset.k) })
+const listEl = document.getElementById('list')
+listEl.addEventListener('mouseover', e => { const r = e.target.closest('.row'); highlight(r && r.dataset.k, !!r) })
+listEl.addEventListener('mouseleave', () => highlight(null))
+listEl.addEventListener('click', e => {
+  if (e.target.closest('[data-term]')){ e.stopPropagation(); return toast('Jumping to the terminal: <b>Bash(pnpm test)</b> is waiting for you') }
+  const r = e.target.closest('.row'); if (r) open(r.dataset.k)
+})
+listEl.addEventListener('keydown', e => { const r = e.target.closest('.row'); if (r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); open(r.dataset.k) } })
+let toastT
+function toast(html){ const t = document.getElementById('toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200) }
+function open(k){ const a = find(k); if (a) toast(`Opening the transcript of <b>${a.id === 'main' ? 'Main agent' : a.role}</b>${a.desc ? ` · ${a.desc}` : ''}`) }
+
+/* ---------------- the replay: one finishes, a Plan room builds, the approval is granted ---------------- */
+function freeSlot(){
+  const used = new Set(data.subs.map(a => a.slot).filter(Boolean))
+  const free = SPAWN_ORDER.find(id => !used.has(id))
+  if (free) return free
+  const oldest = data.subs.filter(a => !live(a) && a.slot).sort((p, q) => p.ended - q.ended)[0]
+  if (!oldest) return null
+  const id = oldest.slot; oldest.slot = null; return id
+}
+function play(){
+  timers.forEach(clearTimeout); timers = []
+  data = seed(); t0 = Date.now()
+  Object.keys(rendered).forEach(k => delete rendered[k])
+  Object.keys(rowEls).forEach(k => { rowEls[k].remove(); delete rowEls[k] })
+  hideCard()
+  sync(70)
+  if (scene === 'solo') return
+  const at = (ms, fn) => timers.push(setTimeout(() => { fn(); sync(true) }, ms))
+  at(5000, () => { const s = data.subs.find(a => a.id === 's1'); s.took = s.since + elapsed(); s.state = 'done'; s.ended = 3 })
+  at(8000, () => { data.subs.push({ id:'s4', role:'Plan', desc:'Plan the empty and many-subagent states', state:'work', since:-elapsed(), tool:['Read','TaskDetail.tsx'], uses:2, slot:freeSlot() }) })
+  at(12000, () => { const s = data.subs.find(a => a.id === 's3'); s.state = 'work'; s.uses = 7 })
+}
+/* only live time text changes each second */
+setInterval(() => document.querySelectorAll('[data-t]').forEach(n => { n.textContent = fmt(Math.max(0, +n.dataset.t + elapsed())) }), 1000)
+
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { scene = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); play() })
+document.getElementById('replay').onclick = play
+scene0()
+play()
+</script>
+</body>
+</html>

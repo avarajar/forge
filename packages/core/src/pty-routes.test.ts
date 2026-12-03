@@ -235,4 +235,16 @@ describe('takeSession', () => {
     general.forget('__general::general-default-1')
     expect(takeSession(reader, '__general', 'general-default-1', general)).toBeNull()
   })
+
+  it('relaunches a general session into its last conversation while the transcript is on disk', () => {
+    const reader = new CWReader(TEST_CW)
+    const general = new GeneralSessions()
+    const transcript = join(TEST_CW, 'conversation.jsonl')
+    const session = { ...reader.getSession('testproj', 'task-mytask')!, type: 'general' as const, sessionDir: 'general-default-2' }
+    general.remember('__general::general-default-2', session)
+    general.noteHook('__general::general-default-2', { name: 'SessionStart', sessionId: '21e10a6c-4497-446f-84a0-dc20e9db464a', source: 'startup', transcriptPath: transcript })
+    expect(takeSession(reader, '__general', 'general-default-2', general)?.session.harness_session_id).toBeUndefined()
+    writeFileSync(transcript, '{}\n')
+    expect(takeSession(reader, '__general', 'general-default-2', general)?.session.harness_session_id).toBe('21e10a6c-4497-446f-84a0-dc20e9db464a')
+  })
 })

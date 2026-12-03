@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- A Claude Code session's page shows its agents as a small isometric building at the top of the right panel. The main agent sits in the big room in front. Each subagent gets its own room, which lights up when it starts, glows orange when it needs your approval and goes dark with a check when it finishes. A list under the building shows each subagent's type, task, current tool, tool count and time. Clicking a subagent opens a drawer with what it was asked, every tool it called and its answer. It reads the hooks Orky already gives the Claude Code sessions it launches, so nothing needs installing; other harnesses don't show it.
+
+### Fixed
+
+- Closing a general session's tab no longer removes it, so opening it again from + or the task list no longer says "Session not found". Mark done is what removes it, as with other sessions.
+
+### Changed
+
+- Opening a general session again picks up its last Claude Code conversation where it left off, instead of starting a new one, as long as that conversation is still on disk.
+- A general session without a name is listed by the first thing you asked it, so several general sessions are easy to tell apart.
+
 ## 0.1.48 (2026-12-03)
 
 ### Changed

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { CWSession } from './cw-types.js'
+import type { HookEvent } from './session-state.js'
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -29,6 +30,23 @@ export class GeneralSessions {
   remember(key: string, session: CWSession): void {
     this.sessions.set(key, session)
     this.save()
+  }
+
+  // what a general session's Claude Code hooks tell: its conversation, so a relaunch resumes it, and its first prompt
+  noteHook(key: string, event: HookEvent): void {
+    const session = this.sessions.get(key)
+    if (!session) return
+    let changed = false
+    if (event.name === 'SessionStart' && event.sessionId && session.harness_session_id !== event.sessionId) {
+      session.harness_session_id = event.sessionId
+      session.transcriptPath = event.transcriptPath
+      changed = true
+    }
+    if (event.name === 'UserPromptSubmit' && event.prompt && !session.firstPrompt) {
+      session.firstPrompt = event.prompt
+      changed = true
+    }
+    if (changed) this.save()
   }
 
   forget(key: string): void {

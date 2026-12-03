@@ -69,7 +69,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 │   ├── Qa → mod-qa escalations for a CW project: gates, checks, findings, visual changes (images read with gh)
 │   └── ModuleView → a v1 module's view.js, error boundary, ModuleSettings drawer
 ├── Tabs layer (kept mounted, hidden on the list)
-│   └── TaskDetail → state line, serif title, figures with context ring, right panel (links, session, memory, Mark done), framed xterm terminal with Restart
+│   └── TaskDetail → state line, serif title, figures with context ring, right panel (agent rooms for Claude Code, links, session, memory, Mark done), framed xterm terminal with Restart
 ├── NewTask (right drawer, ui `Drawer`) → HarnessPicker
 ├── CommandPalette (⌘K, /)
 ├── CreateProjectModal → DirectoryPicker
@@ -85,8 +85,9 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/core/src/cw-routes.ts` — CW API endpoints (spaces, start, done, accounts, logins, projects, git)
 - `packages/core/src/pty-manager.ts` — node-pty session manager with idle cleanup
 - `packages/core/src/pty-routes.ts` — WebSocket server for terminal sessions
-- `packages/core/src/general-sessions.ts` — General sessions have no `session.json`; kept in `<dataDir>/general-sessions.json` so a reconnect relaunches them; one without a folder runs in `<dataDir>/general`, not the home folder (`launchCwd` in `pty-manager.ts`)
+- `packages/core/src/general-sessions.ts` — General sessions have no `session.json`; kept in `<dataDir>/general-sessions.json` (7 days) so a reconnect relaunches them; closing the tab only kills the PTY, Mark done (`/api/cw/done`) forgets one; `noteHook` keeps the Claude Code conversation (`harness_session_id`, `transcriptPath` from SessionStart, so a relaunch passes `--resume` while the transcript exists) and the first prompt (`firstPrompt`, the label of an unnamed one); one without a folder runs in `<dataDir>/general`, not the home folder (`launchCwd` in `pty-manager.ts`)
 - `packages/core/src/session-state.ts` — `StateTracker`: a live terminal's state (working, waiting, permission, error, exited, idle), read when the output settles; `state-classifier-local.ts` holds the Claude Code rules (latest marker wins, fixtures in `__fixtures__/terminal/claude`), `state-classifier-jev.ts` the optional TypeSafe Jev classifier; `terminal-screen.ts` keeps each terminal's screen in `@xterm/headless`, and that screen is what Jev reads, not text stripped from the raw stream; Claude Code sessions Forge launches report through hooks instead (`claude-hooks.ts`: `~/.forge/hooks/claude-<port>.json` loaded with `--settings`, `http` hooks plus a `curl` one for SessionStart, a token per session in `FORGE_HOOK_TOKEN`), and `StateTracker.hookEvent` lets the screen only set `error`, an interrupted turn's `waiting` and a granted permission's `working` while hooks drive a session
+- `packages/core/src/subagents.ts` — `SubagentTracker`: a Claude Code session's subagents from its hooks (the main agent's `Agent` call gives the task, `SubagentStart` the id, a subagent's own `PreToolUse` and `PermissionRequest` carry its `agent_id`, `SubagentStop` the end and the transcript path); a mid-turn `UserPromptSubmit` is a subagent's answer reaching the main agent, `SubagentHandback` is Claude Code's plumbing, and helpers that only send a stop are ignored; `toolTarget` keeps a short pointer (a file name, a pattern, a command's first words) and never tool output; `readSubagentTranscript` reads a subagent's prompt, tool calls and answer (the `SubagentHandback` message)
 - `packages/core/src/db.ts` — SQLite database layer (`db-postgres.ts` and `db-factory.ts` for team mode)
 - `packages/core/src/runner.ts` — Command execution with streaming
 - `packages/core/src/action-params.ts` — `validateParams`: an action's declared params, matched in full, mapped to `FORGE_PARAM_*` env vars
@@ -153,6 +154,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/console/src/components/TaskLinks.tsx` — Linear/Notion ticket, GitHub and Open in editor buttons
 - `packages/console/src/components/VoiceButton.tsx` — The microphone in the terminal bar, the start card's field and New Task's description or loop prompt, Add project's description, New skill's description and Propose a skill's text (also right ⌥: hold to talk, tap to toggle; an open `aria-modal` dialog takes it from buttons behind it) and language picker plus the setup dialog (install command, model download with progress); `config/voice.ts` holds the status signal, the language (localStorage) and the browser-side WAV conversion (`AudioContext` at 16 kHz), the install command uses the shared `components/Command.tsx` chip, and the text reaches the terminal through ForgeTerminal's `pasteRef` (xterm `paste`, never Enter)
 - `packages/console/src/components/CloseTaskDialog.tsx` — Confirmation before closing a task that could lose work
+- `packages/console/src/components/AgentRooms.tsx` — The session page's agent rooms: an isometric building (SVG strings per room, so a room's markup changes only when its subagent does; ids prefixed per instance because tabs stay mounted), the list under it and the hover card; `config/agentRooms.ts` holds room assignment (`assignRooms`), role hues and states, `hooks/useSubagents.ts` polls every 2 s while the tab is active, `components/SubagentDrawer.tsx` shows one subagent's prompt, steps and answer; styles under `.ar-bld` in `theme.css`; mockups in `docs/design/visions/agent-rooms/`
 
 ## Development
 
@@ -206,6 +208,8 @@ pnpm test             # Run all tests (packages/core, packages/console, and modu
 - `GET /editors`, `POST /open-in-editor` — Detected editors and opening a worktree (local mode only)
 - `POST /terminal/kill` — Kill a session's PTY
 - `POST /terminal/command` — Types a slash command on one line (`slashLine` in `pty-manager.ts`) into a live Claude Code session's terminal; 400 for another harness, 409 without a terminal
+- `GET /subagents/:project/:sessionDir` — `{ main, agents }`: the main agent's latest tool and each subagent's type, task, state (working, permission, done), current tool, tool count, start and end, from its hooks
+- `GET /subagents/:project/:sessionDir/:agentId` — One subagent's transcript: `{ prompt, steps, answer }`, read from the path its hooks gave (404 before it writes one)
 - `GET /session-states` — `{ classifier, shadow, states }`: state, confidence, since and source per live PTY (`project::sessionDir`); never terminal text
 - `POST /hook-events` — Claude Code's hooks report here; `X-Forge-Hook-Session` and `X-Forge-Hook-Token` (the session's own token, not `FORGE_AUTH_TOKEN`, which this one route does not need); keeps the event name, session id, source and notification type, 204
 

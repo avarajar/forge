@@ -28,6 +28,7 @@ export { ACCOUNT_NAME_RE, HARNESS_NAME_RE, PROVIDER_NAME_RE, MODEL_NAME_RE } fro
 export { PTYManager } from './pty-manager.js'
 export type { SessionState, Classification } from './state-classifier.js'
 export type { SessionStateEntry } from './session-state.js'
+export type { SubagentEntry, SubagentsView, SubagentTranscript, SubagentStep, SubagentState, SubagentTool } from './subagents.js'
 export type { PTYSession, PTYClient } from './pty-manager.js'
 export { createTerminalWss } from './pty-routes.js'
 export { liveframeRoutes } from './liveframe-routes.js'

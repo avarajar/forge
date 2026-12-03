@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agent rooms · six takes</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:40px 48px 64px;background:radial-gradient(900px 500px at 100% -10%,rgba(173,149,255,.08),transparent 70%),#0B0D22;color:#EEF0FF;font:400 14px/22px 'Onest',sans-serif}
+h1{font:700 34px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em;margin:0 0 6px}
+h2{font:600 20px/1 'Bricolage Grotesque',sans-serif;margin:40px 0 16px;color:#B7BCE6}
+p.lead{margin:0;color:#8C92C6;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+a.card{display:block;color:inherit;text-decoration:none;border-radius:18px;overflow:hidden;background:#161A3D;box-shadow:0 0 0 1px rgba(178,188,255,.12);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .2s}
+a.card:hover{transform:translateY(-3px);box-shadow:0 0 0 1px rgba(178,188,255,.3),0 24px 48px -20px rgba(3,4,16,.8)}
+.shot{height:300px;background-size:auto 100%;background-position:right top;background-repeat:no-repeat;background-color:#0F1230;border-bottom:1px solid rgba(178,188,255,.1)}
+.body{padding:14px 16px 16px}
+.body b{display:block;font:600 17px/1.2 'Bricolage Grotesque',sans-serif;margin-bottom:4px}
+.body span{color:#8C92C6;font-size:13px;line-height:19px}
+.small{margin-top:40px;color:#8C92C6;font-size:13px}.small a{color:#9DB5FF}
+</style>
+</head>
+<body>
+<h1>Agent rooms</h1>
+<p class="lead">The session page's right column showing the main agent and its subagents. Three sober takes and three with characters. Each page has <em>With subagents</em>, <em>Main only</em> and <em>Replay</em> at the bottom (a subagent finishes, a Plan subagent walks in, an approval is granted).</p>
+
+<h2>Sober</h2>
+<div class="grid">
+  <a class="card" href="sober-timeline/"><div class="shot" style="background-image:url(sober-timeline/preview.png)"></div><div class="body"><b>Timeline</b><span>Each agent is a lane on one shared 5-minute clock, tool calls as ticks by family, fork marks where the main agent delegated. A detail card puts the selected lane into words. Like a profiler or a CI run.</span></div></a>
+  <a class="card" href="sober-scoreboard/"><div class="shot" style="background-image:url(sober-scoreboard/preview.png)"></div><div class="body"><b>Scoreboard</b><span>Mission control in Aurora+'s LED language: counters for running, need you, done and subagent time, then a numbered slot per subagent whose digits light in its state colour.</span></div></a>
+  <a class="card" href="sober-editorial/"><div class="shot" style="background-image:url(sober-editorial/preview.png)"></div><div class="body"><b>Editorial log</b><span>No cards, only type and hairlines. A headline sentence for the main agent, one sentence per subagent, and "the story so far" with the last events.</span></div></a>
+</div>
+
+<h2>With characters</h2>
+<div class="grid">
+  <a class="card" href="toy-pixel/"><div class="shot" style="background-image:url(toy-pixel/preview.png)"></div><div class="body"><b>Pixel office</b><span>A 16-bit office: pixel sprites typing at desks, ! and ? bubbles, smoke when one fails. New subagents walk in through the door; finished ones go on break.</span></div></a>
+  <a class="card" href="toy-aquarium/"><div class="shot" style="background-image:url(toy-aquarium/preview.png)"></div><div class="body"><b>Aquarium</b><span>Orky's orcas in a tank: the main agent is a big orca, subagents are baby orcas with role-coloured fins. One that needs you swims up to the glass holding a !; finished ones rest on the sand.</span></div></a>
+  <a class="card" href="toy-isometric/"><div class="shot" style="background-image:url(toy-isometric/preview.png)"></div><div class="body"><b>Isometric rooms</b><span>Literal rooms: a cut-open dollhouse where each subagent gets a room that lights up when it spawns, glows orange when it needs you and goes dark with a check when it finishes.</span></div></a>
+</div>
+
+<p class="small">Earlier: <a href="first-pass/">first pass</a> (one sober and one orca room in a single page). Notes in <a href="README.md">README.md</a>.</p>
+</body>
+</html>

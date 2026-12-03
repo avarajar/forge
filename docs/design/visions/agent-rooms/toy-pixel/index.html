@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agent rooms · Pixel office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D22;--bg-2:#0F1230;--card:#161A3D;--card-2:#1C2049;--elev:rgba(178,188,255,.055);
+  --hair:rgba(178,188,255,.10);--hair-2:rgba(178,188,255,.18);--ring:rgba(178,188,255,.09);
+  --ink:#EEF0FF;--ink-2:#B7BCE6;--ink-3:#8C92C6;--ink-4:#4B5183;--well:#0A0C1F;
+  --blue:#86A4FF;--on-accent:#0B0D22;--glass:rgba(15,18,48,.72);--lit:inset 0 1px 0 rgba(214,220,255,.06);
+  --shadow-m:0 0 0 1px var(--ring),0 2px 6px rgba(3,4,16,.35);--shadow-l:0 0 0 1px var(--hair-2),0 24px 48px -16px rgba(3,4,16,.7);
+  --term:#080A1C;--term-ink:#DCE0FF;--term-chrome:#8C92C6;
+  --claude:#E9997A;
+  --state-work:#4FE0A0;--state-wait:#FFC75F;--state-perm:#FF8A4C;--state-err:#FF6680;
+  --font:'Onest',-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--serif:'Bricolage Grotesque','Onest',sans-serif;--pixel:'Doto',var(--mono);
+  --ease:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --type-feature:#86A4FF;--led-bg:#06071A;
+  --role-explore:#47D3E3;--role-general:#AD95FF;--role-review:#E585EC;--role-guide:#C6E465;--role-plan:#6DB9FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* state glyphs, same grammar as the console */
+.g{position:relative;display:inline-block;flex:none;width:10px;height:10px;color:var(--c)}
+.g.solid{border-radius:50%;background:currentColor}
+.g.live{animation:breathe 2.4s var(--ease) infinite}
+.g.ring{border-radius:50%;box-shadow:inset 0 0 0 2.2px currentColor}
+.g.diamond{width:9px;height:9px;margin:0 .5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg)}
+.g.cross::before,.g.cross::after{content:"";position:absolute;left:4px;top:-1px;width:2.4px;height:12px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.g.cross::after{transform:rotate(-45deg)}
+.g.check{width:11px;height:11px}
+.g.check::before{content:"";position:absolute;left:2px;top:1px;width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.s-work{--c:var(--state-work)}.s-wait{--c:var(--state-wait)}.s-perm{--c:var(--state-perm)}.s-err{--c:var(--state-err)}.s-done{--c:var(--ink-3)}
+@keyframes breathe{50%{opacity:.45;transform:scale(.82)}}
+
+/* shell */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;
+  background:radial-gradient(900px 500px at 100% -10%,color-mix(in srgb,#AD95FF 7%,transparent),transparent 70%),var(--bg)}
+.tb{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--hair)}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:99px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-weight:600}
+.pill i{width:20px;height:20px;border-radius:99px;background:var(--blue)}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:10px;color:var(--ink-2);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--lit),0 0 0 1px var(--hair-2)}
+.tb .sp{flex:1}
+.tb .cnt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+
+.dt{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 32px}
+.left::before{content:"";position:absolute;left:0;top:0;width:640px;height:300px;background:radial-gradient(60% 70% at 0 0,color-mix(in srgb,var(--type-feature) 22%,transparent),transparent 70%);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:16px 32px;padding:22px 0 18px}
+.sticker{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:7px;background:var(--state-work);color:var(--on-accent);font:600 12px/1 var(--serif);transform:rotate(-2deg)}
+.sticker .g{--c:var(--on-accent)}
+h1{font:700 32px/1.1 var(--serif);letter-spacing:-.03em;margin:8px 0 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--ink-3)}
+.tchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;background:var(--type-feature);color:var(--on-accent);font:600 11.5px/1 var(--serif);transform:rotate(-2deg)}
+.figs{display:flex;gap:24px}
+.fig b{display:block;font:600 32px/1 var(--serif);letter-spacing:-.03em}
+.fig b small{font-size:16px;color:var(--ink-3)}
+.fig span{font-size:12px;color:var(--ink-3)}
+.term{position:relative;flex:1;min-height:280px;margin:0 0 24px;border-radius:18px;overflow:hidden;background:var(--term);box-shadow:0 0 0 1px var(--hair-2),0 30px 60px -40px color-mix(in srgb,var(--type-feature) 60%,transparent);display:flex;flex-direction:column}
+.term .bar{display:flex;gap:7px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--hair);font:11px var(--mono);color:var(--term-chrome)}
+.term .bar .sp{flex:1}
+.term pre{margin:0;padding:14px 16px;font:12.5px/19px var(--mono);color:var(--term-ink);white-space:pre-wrap;overflow:hidden}
+.term .dim{color:#5D6399}.term .acc{color:var(--claude)}.term .ok{color:var(--state-work)}.term .sub{color:var(--role-explore)}
+
+/* right column */
+.side{position:relative;display:flex;flex-direction:column;gap:18px;min-height:0;overflow:auto;padding:18px 20px 72px;border-left:1px solid var(--hair)}
+.side h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:600 13px/1 var(--serif);color:var(--ink-2);letter-spacing:.01em}
+.side h4 .sp{flex:1}
+.side h4 small{font:400 12px var(--font);color:var(--ink-3)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--elev);color:var(--ink-2);font-size:12.5px;text-align:left}
+.fold:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fold .sp{flex:1}.fold .chev{color:var(--ink-3);transition:transform .2s var(--ease)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-size:12.5px}
+.btn.primary{width:100%;justify-content:center;background:var(--blue);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #4E5F94}
+.harn{height:18px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:500;color:var(--claude);background:color-mix(in srgb,var(--claude) 14%,transparent);line-height:18px}
+.role{flex:none;white-space:nowrap;height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--serif);color:var(--rc);background:color-mix(in srgb,var(--rc) 15%,transparent)}
+
+/* ================= Pixel office ================= */
+.office{position:relative;height:240px;border-radius:6px;overflow:hidden;isolation:isolate;
+  image-rendering:pixelated;
+  /* chunky pixel frame */
+  box-shadow:0 0 0 3px #06071A,0 0 0 6px #2A3070,0 0 0 9px #06071A,0 18px 30px -12px rgba(3,4,16,.8)}
+.office *{image-rendering:pixelated}
+.wall{position:absolute;left:0;right:0;top:0;height:52px;z-index:1;
+  background:
+    linear-gradient(#141844 0 0) 0 48px/100% 4px no-repeat,
+    linear-gradient(#2A3070 0 0) 0 44px/100% 4px no-repeat,
+    repeating-linear-gradient(90deg,#1A1F52 0 22px,#181C4C 22px 24px),#1A1F52}
+.floor{position:absolute;left:0;right:0;top:52px;bottom:0;z-index:0;
+  background:
+    linear-gradient(rgba(3,4,16,.35),transparent 14px),
+    conic-gradient(#1B2058 25%,#1F2563 0 50%,#1B2058 0 75%,#1F2563 0) 0 0/32px 32px}
+.win{position:absolute;top:10px;width:40px;height:26px;z-index:2;background:#06071A;
+  box-shadow:0 0 0 3px #2A3070,0 3px 0 3px #141844}
+.win::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(#EEF0FF 0 0) 6px 5px/2px 2px no-repeat,
+  linear-gradient(#B7BCE6 0 0) 26px 4px/2px 2px no-repeat,
+  linear-gradient(#EEF0FF 0 0) 16px 16px/2px 2px no-repeat,
+  linear-gradient(#B7BCE6 0 0) 32px 18px/2px 2px no-repeat,
+  linear-gradient(#F5F1D8 0 0) 28px 10px/6px 6px no-repeat,
+  linear-gradient(180deg,#06071A,#141850)}
+.win::after{content:"";position:absolute;left:19px;top:0;bottom:0;width:2px;background:#2A3070}
+.led{position:absolute;z-index:2;left:166px;top:9px;width:58px;height:30px;display:grid;place-items:center;background:var(--led-bg);
+  box-shadow:0 0 0 3px #2A3070,inset 0 3px 0 rgba(0,0,0,.5);font:900 20px/1 var(--pixel);color:var(--state-work);
+  text-shadow:0 0 8px color-mix(in srgb,var(--state-work) 60%,transparent);letter-spacing:.04em}
+.clock{position:absolute;z-index:2;left:244px;top:12px;width:20px;height:20px;background:#EEF0FF;
+  clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.clock::before{content:"";position:absolute;left:9px;top:4px;width:2px;height:7px;background:#0B0D22}
+.clock::after{content:"";position:absolute;left:9px;top:9px;width:6px;height:2px;background:#0B0D22}
+.door{position:absolute;z-index:2;left:10px;top:6px;width:30px;height:46px;background:#3A2E6E;
+  box-shadow:0 0 0 3px #141844,inset 0 0 0 3px #4A3B86}
+.door::before{content:"";position:absolute;left:6px;top:7px;width:18px;height:12px;background:#2E2458;box-shadow:0 18px 0 #2E2458}
+.door::after{content:"";position:absolute;right:5px;top:24px;width:3px;height:3px;background:#FFC75F}
+.door.open{background:#06071A;box-shadow:0 0 0 3px #141844,inset 3px 0 0 #3A2E6E}
+.door.open::before{display:none}
+.door.open::after{left:-2px;right:auto;top:0;width:4px;height:46px;background:#4A3B86}
+.spill{position:absolute;z-index:1;left:4px;top:52px;width:42px;height:34px;background:rgba(255,199,95,.14);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);opacity:0;transition:opacity .3s steps(3)}
+.door.open + .spill{opacity:1}
+.mat{position:absolute;z-index:1;left:8px;top:54px;width:34px;height:8px;background:#3A2E6E;box-shadow:inset 0 0 0 2px #4A3B86}
+.doorlabel{position:absolute;z-index:2;left:46px;top:58px;font:500 11px/1 var(--font);color:var(--ink-3);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.doorlabel[hidden],.nobody[hidden]{display:none}
+.doorlabel i{display:block;width:12px;height:2px;background:var(--ink-3);position:relative}
+.doorlabel i::before{content:"";position:absolute;left:-1px;top:-3px;width:2px;height:8px;background:var(--ink-3)}
+.doorlabel i::after{content:"";position:absolute;left:1px;top:-2px;width:2px;height:6px;background:var(--ink-3)}
+
+/* break corner */
+.rug{position:absolute;z-index:1;left:282px;top:70px;width:94px;height:134px;background:
+  repeating-linear-gradient(90deg,#3A2E6E 0 6px,#33295F 6px 12px);box-shadow:inset 0 0 0 3px #4A3B86,inset 0 0 0 6px #2E2458}
+.breaksign{position:absolute;z-index:2;left:288px;top:6px;font:900 17px/1 var(--pixel);color:var(--state-wait);letter-spacing:.06em;
+  text-shadow:0 0 8px color-mix(in srgb,var(--state-wait) 45%,transparent)}
+.coffee{position:absolute;z-index:3;left:348px;top:16px;width:28px;height:44px;background:#4B5183;box-shadow:inset 0 0 0 3px #2A3070,0 3px 0 #06071A}
+.coffee::before{content:"";position:absolute;left:6px;top:7px;width:16px;height:8px;background:#06071A;box-shadow:inset 0 0 0 2px #141844}
+.coffee::after{content:"";position:absolute;left:10px;top:24px;width:8px;height:10px;background:#141844;box-shadow:inset 0 -4px 0 #EEF0FF}
+.coffee b{position:absolute;left:9px;top:9px;width:4px;height:4px;background:var(--state-work);animation:blinkpx 1.6s steps(1) infinite}
+.plant{position:absolute;z-index:3;left:290px;top:30px;width:20px;height:30px}
+.plant::before{content:"";position:absolute;bottom:0;left:4px;width:12px;height:10px;background:#E585EC;box-shadow:inset 0 -3px 0 #B05DB8}
+.plant::after{content:"";position:absolute;bottom:10px;left:0;width:20px;height:20px;background:#2FA77A;
+  clip-path:polygon(40% 0,60% 0,60% 30%,80% 15%,100% 15%,100% 45%,70% 60%,70% 100%,30% 100%,30% 60%,0 45%,0 15%,20% 15%,40% 30%)}
+.sofa{position:absolute;z-index:205;left:292px;top:186px;width:74px;height:20px}
+.sofa::before{content:"";position:absolute;left:4px;right:4px;top:0;height:10px;background:#B05DB8;box-shadow:inset 0 3px 0 #E585EC}
+.sofa::after{content:"";position:absolute;left:0;right:0;top:8px;height:12px;background:#8A4794;box-shadow:inset 6px 0 0 #6E3878,inset -6px 0 0 #6E3878,0 3px 0 #06071A}
+.shelf{position:absolute;z-index:240;left:10px;top:188px;width:46px;height:48px;background:#3A2E6E;box-shadow:inset 0 0 0 3px #2E2458,0 3px 0 #06071A}
+.shelf::before{content:"";position:absolute;left:5px;top:5px;width:36px;height:14px;background:
+  linear-gradient(90deg,#47D3E3 0 4px,transparent 4px 6px,#E585EC 6px 10px,transparent 10px 12px,#C6E465 12px 15px,transparent 15px 17px,#FFC75F 17px 22px,transparent 22px 25px,#86A4FF 25px 29px,transparent 29px 31px,#FF8A4C 31px 36px);box-shadow:0 3px 0 #2E2458}
+.shelf::after{content:"";position:absolute;left:5px;top:24px;width:36px;height:14px;background:
+  linear-gradient(90deg,#AD95FF 0 5px,transparent 5px 8px,#4FE0A0 8px 12px,transparent 12px 20px,#E9997A 20px 24px,#6DB9FF 24px 28px,transparent 28px 30px,#C6E465 30px 34px);box-shadow:0 3px 0 #2E2458}
+.printer{position:absolute;z-index:240;left:236px;top:206px;width:34px;height:28px;background:#2E2458;box-shadow:inset 0 0 0 3px #3A2E6E,0 3px 0 #06071A}
+.printer::before{content:"";position:absolute;left:4px;top:-10px;width:26px;height:12px;background:#B7BCE6;box-shadow:inset 0 -4px 0 #8C92C6}
+.printer::after{content:"";position:absolute;left:9px;top:-15px;width:16px;height:6px;background:#EEF0FF}
+.plant.s2{left:60px;top:204px;z-index:240}
+.nobody{position:absolute;z-index:2;left:282px;top:140px;width:94px;text-align:center;font:500 10.5px/1 var(--font);color:var(--ink-3)}
+
+/* desks */
+.chair{position:absolute;width:24px;height:22px;background:#2E2458;box-shadow:inset 0 0 0 3px #3A2E6E}
+.desk{position:absolute;width:52px;height:24px}
+.desk .top{position:absolute;left:0;right:0;top:0;height:10px;background:#5C4BA0;box-shadow:inset 0 3px 0 #6E5CB8}
+.desk .front{position:absolute;left:0;right:0;top:10px;height:14px;background:#3A2E6E;box-shadow:inset 0 -3px 0 #2E2458;display:grid;place-items:center}
+.desk .front span{font:600 10px/1 var(--font);color:var(--rc,var(--ink-3));white-space:nowrap;letter-spacing:.01em}
+.desk.big{width:112px;height:28px}
+.desk.big .top{height:12px}
+.desk.big .front{top:12px;height:16px}
+.desk.big .front span{font-size:10.5px;color:var(--claude)}
+.mon{position:absolute;bottom:100%;width:20px;height:18px}
+.mon .frame{position:absolute;left:0;top:0;width:20px;height:14px;background:#2A3070;box-shadow:0 0 0 2px #06071A}
+.mon .stand{position:absolute;left:8px;top:14px;width:4px;height:4px;background:#06071A}
+.mon .scr{position:absolute;left:2px;top:2px;width:16px;height:10px;background:#06071A}
+.mon .scr svg{position:absolute;inset:0;width:16px;height:10px;display:none}
+.mon.work .scr{background:
+   linear-gradient(var(--state-work) 0 0) 2px 1px/8px 2px no-repeat,
+   linear-gradient(var(--blue) 0 0) 4px 4px/6px 2px no-repeat,
+   linear-gradient(var(--state-work) 0 0) 2px 7px/10px 2px no-repeat,#0A1E2C;
+  box-shadow:0 0 10px 1px color-mix(in srgb,var(--state-work) 40%,transparent);animation:code 1.1s steps(1) infinite}
+@keyframes code{33%{background-size:12px 2px,4px 2px,6px 2px}66%{background-size:5px 2px,9px 2px,12px 2px}}
+.mon.perm .scr{background:var(--state-perm);box-shadow:0 0 10px 1px color-mix(in srgb,var(--state-perm) 45%,transparent);animation:blinkpx 1s steps(1) infinite}
+.mon.wait .scr{background:linear-gradient(var(--state-wait) 0 0) 2px 2px/2px 4px no-repeat,#161A3D}
+.mon.wait .scr{animation:cursor 1s steps(1) infinite}
+@keyframes cursor{50%{background-size:0 0}}
+.mon.err .scr{background:#2A0A16;box-shadow:0 0 10px 1px color-mix(in srgb,var(--state-err) 40%,transparent)}
+.mon.err .scr svg{display:block}
+@keyframes blinkpx{50%{opacity:.55}}
+
+/* sprites */
+.spr{position:absolute;width:36px;height:45px;cursor:pointer;outline:none;transition-property:left,top;transition-timing-function:linear}
+.spr svg.body{display:block;width:36px;height:45px;overflow:visible;shape-rendering:crispEdges}
+.spr.enter{animation:fadein .5s steps(4) both}
+@keyframes fadein{from{opacity:0}}
+.spr .h-side,.spr .h-ta,.spr .h-tb,.spr .h-raise,.spr .mug,.spr .legs-b,.spr .steam{display:none}
+.spr .h-side{display:inline}
+.spr.st-work:not(.walk) .h-side{display:none}
+.spr.st-work:not(.walk) .h-ta,.spr.st-work:not(.walk) .h-tb{display:inline}
+.spr .h-ta{animation:frameA .36s steps(1) infinite}
+.spr .h-tb{animation:frameB .36s steps(1) infinite}
+@keyframes frameA{0%{opacity:1}50%{opacity:0}}
+@keyframes frameB{0%{opacity:0}50%{opacity:1}}
+.spr.st-perm:not(.walk) .h-raise{display:inline}
+.spr.walk svg.body{animation:bob .3s steps(1) infinite}
+.spr.walk .legs-a{animation:frameA .3s steps(1) infinite}
+.spr.walk .legs-b{display:inline;animation:frameB .3s steps(1) infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.spr.at-break .mug,.spr.at-break .steam{display:inline}
+.spr .steam{animation:steam 1.4s steps(3) infinite}
+@keyframes steam{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-3px);opacity:0}}
+.spr .lid{opacity:0;animation:lid 4.6s steps(1) infinite}
+@keyframes lid{0%,95%{opacity:0}96%,99%{opacity:1}}
+.spr.st-err svg.body{animation:shake .5s steps(2) 3}
+@keyframes shake{50%{transform:translateX(2px)}}
+.spr.hl svg.body,.spr:focus-visible svg.body{filter:drop-shadow(2px 0 0 var(--rc)) drop-shadow(-2px 0 0 var(--rc)) drop-shadow(0 2px 0 var(--rc)) drop-shadow(0 -2px 0 var(--rc))}
+.spr.done-look svg.body{filter:saturate(.7)}
+.spr.done-look.hl svg.body{filter:drop-shadow(2px 0 0 var(--rc)) drop-shadow(-2px 0 0 var(--rc)) drop-shadow(0 2px 0 var(--rc)) drop-shadow(0 -2px 0 var(--rc))}
+/* pixel bubble */
+.bub{position:absolute;left:22px;top:-30px;width:27px;height:30px;display:none;animation:hop .9s steps(1) infinite}
+.bub svg{display:block;width:27px;height:30px;shape-rendering:crispEdges}
+@keyframes hop{50%{transform:translateY(-3px)}}
+.spr.st-perm:not(.walk) .bub.b-perm,.spr.st-wait:not(.walk) .bub.b-wait,.spr.st-err:not(.walk) .bub.b-err{display:block}
+.spr.big .bub{left:26px}
+/* smoke */
+.smoke{position:absolute;left:30px;top:2px;display:none}
+.spr.st-err .smoke{display:block}
+.smoke i{position:absolute;width:6px;height:6px;background:#8C92C6;opacity:0;animation:puff 1.8s steps(6) infinite}
+.smoke i:nth-child(2){left:5px;width:4px;height:4px;animation-delay:.6s}
+.smoke i:nth-child(3){left:-3px;width:5px;height:5px;animation-delay:1.2s}
+@keyframes puff{0%{opacity:.85;transform:translate(0,0)}100%{opacity:0;transform:translate(4px,-22px) scale(1.6)}}
+
+/* hover card (shared, fixed) */
+.hc{position:fixed;z-index:40;width:236px;padding:10px 12px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s var(--ease)}
+.hc.on{opacity:1;transform:none}
+.hc .r1{display:flex;align-items:center;gap:7px;font-size:12px}
+.hc .r1 .when{margin-left:auto;font:11px var(--mono);color:var(--ink-3)}
+.hc p{margin:6px 0 0;font-size:12.5px;line-height:17px}
+.hc .tool{margin-top:4px;font:11px/15px var(--mono);color:var(--ink-3)}
+.hc .hint{margin-top:6px;font-size:11px;color:var(--ink-3)}
+
+/* roster (the readable list) */
+.roster{display:flex;flex-direction:column;gap:4px;margin-top:20px}
+.row{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;padding:7px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.row:hover,.row.hl{background:var(--elev)}
+.row::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;background:var(--rc,transparent)}
+.row .who{display:flex;align-items:center;gap:7px;min-width:0}
+.row .when{font:11.5px var(--mono);color:var(--ink-3);white-space:nowrap}
+.row .desc{grid-column:2 / 4;font-size:12.5px;line-height:17px;color:var(--ink)}
+.row .what{font:11.5px var(--mono);color:var(--ink-3)}
+.row .what b{font-weight:500;color:var(--ink-2)}
+.row.main{background:var(--card);box-shadow:var(--lit),var(--shadow-m);padding:9px 10px}
+.row.main .name{font-weight:600}
+.row.need{background:color-mix(in srgb,var(--state-perm) 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--state-perm) 55%,transparent)}
+.row .ask{grid-column:2 / 4;display:flex;align-items:center;gap:8px;margin-top:4px;font:11.5px var(--mono);color:var(--ink-2)}
+.row .ask b{font-weight:500;color:var(--state-perm)}
+.row .ask .btn{margin-left:auto;height:26px;font:500 12px var(--font)}
+.row .need-word{color:var(--state-perm)}
+.row.fresh{animation:rowin .5s steps(5) both}
+@keyframes rowin{from{opacity:0;transform:translateX(-6px)}}
+.subhead{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:0 10px;font-size:11.5px;color:var(--ink-3)}
+.subhead .sp{flex:1}
+.row.done{padding:5px 10px;color:var(--ink-3)}
+.row.done .desc{grid-column:auto;font-size:12.5px;color:var(--ink-2)}
+.row.done::before{opacity:.5}
+.empty{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--elev);color:var(--ink-2);font-size:12.5px;line-height:18px}
+.empty b{color:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:10px;padding:0 10px;font-size:11px;color:var(--ink-3)}
+.key span{display:inline-flex;align-items:center;gap:5px}
+.key .px{display:inline-grid;place-items:center;width:14px;height:14px;font:700 10px/1 var(--mono);color:var(--on-accent);background:var(--c)}
+
+.toast{position:fixed;right:24px;bottom:64px;z-index:30;padding:9px 14px;border-radius:10px;background:var(--card-2);box-shadow:var(--shadow-l);font-size:12.5px;opacity:0;transform:translateY(6px);transition:all .2s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+/* demo controls */
+.mock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow-l);font-size:12px}
+.mock button{height:28px;padding:0 12px;border-radius:99px;color:var(--ink-2)}
+.mock button[aria-pressed="true"]{background:var(--blue);color:var(--on-accent);font-weight:600}
+.mock .sep{width:1px;height:18px;background:var(--hair-2);margin:0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spr .h-tb{display:none!important}.smoke i{opacity:.6}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="tb">
+    <div class="pill"><i></i>Session</div>
+    <div class="tab" aria-selected="true"><span class="g solid live s-work"></span>Agent rooms in the session page</div>
+    <div class="tab"><span class="g diamond s-perm"></span>Kioku labs toggle</div>
+    <div class="tab"><span class="g ring s-wait"></span>Fix budget pill reset</div>
+    <span class="sp"></span>
+    <span class="cnt"><span class="g diamond s-perm"></span>1 need you</span>
+    <span class="cnt"><span class="g solid s-work"></span>3 working</span>
+  </header>
+
+  <div class="dt" id="dt">
+    <section class="left">
+      <div class="head">
+        <div style="flex:1 1 320px;min-width:0">
+          <span class="sticker"><span class="g solid"></span>Working · <span class="mono" data-t="252">4m 12s</span></span>
+          <h1>Agent rooms in the session page</h1>
+          <div class="meta">
+            <span class="tchip">Feature</span>
+            <span class="mono" style="color:var(--ink-2)">feat/agent-rooms</span>
+            <span>worktree · orky</span>
+          </div>
+        </div>
+        <div class="figs">
+          <div class="fig"><b>38<small>%</small></b><span>Context · compacts at 80</span></div>
+          <div class="fig"><b>212<small>k</small></b><span>Tokens</span></div>
+          <div class="fig"><b>$3.40</b><span>Cost</span></div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="bar"><span>feat/agent-rooms — claude</span><span class="sp"></span><span style="color:var(--state-work)">connected</span></div>
+<pre><span class="acc">●</span> I'll split this into three parallel jobs.
+
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">Explore</span>: Find where hook events reach StateTracker)
+  <span class="dim">⎿  Grep "hookEvent" · 14 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">general-purpose</span>: Draft SubagentStart handling)
+  <span class="dim">⎿  Edit packages/core/src/claude-hooks.ts · 31 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">code-review</span>: Review the room panel diff)
+  <span class="dim">⎿  Waiting for permission: Bash(pnpm test)</span>
+
+<span class="dim">  ⎿  Explore (Map TaskDetail layout) </span><span class="ok">done · 1m 12s</span>
+<span class="dim">  ⎿  claude-code-guide (Which hooks cover subagents) </span><span class="ok">done · 2m 05s</span>
+
+<span class="acc">●</span> Editing packages/console/src/pages/TaskDetail.tsx<span class="dim">…</span>
+</pre>
+      </div>
+    </section>
+
+    <aside class="side" id="side">
+      <section aria-labelledby="agentsH">
+        <h4 id="agentsH">Agents<span class="sp"></span><small id="summary"></small></h4>
+        <div class="office" id="office" aria-hidden="false">
+          <div class="floor"></div>
+          <div class="wall"></div>
+          <div class="win" style="left:56px"></div>
+          <div class="win" style="left:108px"></div>
+          <div class="led" id="led" title="Agents at work">01</div>
+          <div class="clock"></div>
+          <div class="door" id="door"></div><div class="spill"></div>
+          <div class="mat"></div>
+          <div class="doorlabel" id="doorlabel" hidden><i></i>subagents walk in here</div>
+          <div class="breaksign">BREAK</div>
+          <div class="plant"></div>
+          <div class="coffee"><b></b></div>
+          <div class="rug"></div>
+          <div class="sofa"></div><div class="shelf"></div><div class="printer"></div><div class="plant s2"></div>
+          <div class="nobody" id="nobody" hidden>nobody on break</div>
+          <div id="furniture"></div>
+          <div id="people"></div>
+        </div>
+        <div id="roster"></div>
+      </section>
+
+      <div><h4>Links</h4><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="btn">GitHub</span><span class="btn">Open in editor</span></div></div>
+      <button class="fold"><span>Session facts</span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">+214 −38 · 5 MCP</span><span class="chev">›</span></button>
+      <button class="fold" style="margin-top:-10px"><span>Memory</span><span class="sp"></span><span style="font-size:11.5px;color:var(--ink-3)">orky · 42 pages</span><span class="chev">›</span></button>
+      <button class="btn primary">Mark done</button>
+    </aside>
+  </div>
+</div>
+
+<div class="hc" id="hc" role="tooltip"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="mock" role="group" aria-label="Mockup controls">
+  <button data-s="busy" aria-pressed="true">With subagents</button>
+  <button data-s="solo" aria-pressed="false">Main only</button>
+  <span class="sep"></span>
+  <button id="replay">Replay</button>
+</div>
+
+<script>
+const ROLE_HEX = { Explore:'#47D3E3', 'general-purpose':'#AD95FF', 'code-review':'#E585EC', 'claude-code-guide':'#C6E465', Plan:'#6DB9FF' }
+const ROLE_VAR = { Explore:'--role-explore', 'general-purpose':'--role-general', 'code-review':'--role-review', 'claude-code-guide':'--role-guide', Plan:'--role-plan' }
+const SHORT = { Explore:'Explore', 'general-purpose':'general', 'code-review':'review', 'claude-code-guide':'guide', Plan:'Plan' }
+const STATE = {
+  work:{ cls:'s-work', glyph:'solid live', word:'Working' },
+  perm:{ cls:'s-perm', glyph:'diamond', word:'Needs approval' },
+  wait:{ cls:'s-wait', glyph:'ring', word:'Waiting' },
+  err: { cls:'s-err',  glyph:'cross', word:'Failed' },
+  done:{ cls:'s-done', glyph:'check', word:'Done' },
+}
+const LOOKS = {
+  main:{ hair:'#5A3A2A', skin:'#F2C49B' },
+  s1:{ hair:'#3B2A1E', skin:'#F2C9A0' }, s2:{ hair:'#E8D07A', skin:'#E8B48A' }, s3:{ hair:'#1A1A2E', skin:'#C68A5E' },
+  s4:{ hair:'#2E8B74', skin:'#F0C8A4' }, d1:{ hair:'#B5523B', skin:'#F5D2B0' }, d2:{ hair:'#6B4A8A', skin:'#D9A27A' },
+}
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* ---------- geometry (px inside the office) ---------- */
+const G = {
+  deskTop:104, desks:[74,132,190,248], aisle:160,
+  mainX:150, mainTop:196,
+  door:{ x:25, feet:54 },
+  brk:[[306,110],[352,114],[312,154],[356,158],[330,194]],
+}
+const SW = 36, SH = 45
+const seatX = (i) => G.desks[i] - 10
+const seatFeet = G.deskTop + 9          // seated: rows 0..11 show above the desk top
+function spot(place){
+  if (place === 'main') return { x:G.mainX, feet:G.mainTop + 9 }
+  if (place === 'door') return { x:G.door.x, feet:G.door.feet }
+  const [k, n] = place.split(':')
+  if (k === 'desk') return { x:seatX(+n), feet:seatFeet }
+  const [x, f] = G.brk[+n % G.brk.length]; return { x, feet:f }
+}
+
+/* ---------- data ---------- */
+let scene = 'busy', t0 = Date.now(), timers = []
+function seed(){
+  return {
+    main:{ id:'main', name:'Main agent', state:'work', since:252, doing:['Edit','packages/console/src/pages/TaskDetail.tsx'] },
+    subs: scene === 'solo' ? [] : [
+      { id:'s1', role:'Explore', desc:'Find where hook events reach StateTracker', state:'work', since:52, tool:['Grep','"hookEvent"'], uses:14, desk:0 },
+      { id:'s2', role:'general-purpose', desc:'Draft SubagentStart handling in claude-hooks.ts', state:'work', since:130, tool:['Edit','claude-hooks.ts'], uses:31, desk:1 },
+      { id:'s3', role:'code-review', desc:'Review the room panel diff', state:'perm', since:18, tool:['Bash','pnpm test'], uses:6, desk:2 },
+    ],
+    done: scene === 'solo' ? [] : [
+      { id:'d1', role:'Explore', desc:'Map TaskDetail layout', took:72 },
+      { id:'d2', role:'claude-code-guide', desc:'Which hook events cover subagents', took:125 },
+    ],
+  }
+}
+let data = seed()
+
+const $ = (s) => document.querySelector(s)
+const fmt = (s) => s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s`
+const elapsed = () => Math.floor((Date.now() - t0) / 1000)
+const glyph = (st) => `<span class="g ${STATE[st].glyph} ${STATE[st].cls}"></span>`
+const T = (base) => `<span data-t="${base}">${fmt(Math.max(0, base + elapsed()))}</span>`
+const rc = (role) => `--rc:var(${ROLE_VAR[role] || '--role-general'})`
+const shade = (hex, k = .72) => '#' + [1,3,5].map(i => Math.round(parseInt(hex.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
+
+/* ---------- pixel art ---------- */
+function px(rows, pal, ox = 0, oy = 0){
+  let s = ''
+  rows.forEach((r, y) => {
+    let x = 0
+    while (x < r.length){
+      const ch = r[x]; let w = 1
+      while (x + w < r.length && r[x + w] === ch) w++
+      if (ch !== '.' && pal[ch]) s += `<rect x="${x+ox}" y="${y+oy}" width="${w}" height="1" fill="${pal[ch]}"/>`
+      x += w
+    }
+  })
+  return s
+}
+const at = (cells, fill) => cells.map(([x,y]) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`).join('')
+const BODY = [
+  '...KKKK...',
+  '..KHHHHK..',
+  '.KHHHHHHK.',
+  '.KHHSSHHK.',
+  '.KSSSSSSK.',
+  '.KSESSESK.',
+  '.KBSSSSBK.',
+  '..KSSSSK..',
+  '.KCCCCCCK.',
+  'KCCCCCCCCK',
+  'KCDCCCCDCK',
+  '.KKCCCCKK.',
+  '..KPPPPK..',
+]
+const LEGS_A = ['..KPKKPK..','..KK..KK..']
+const LEGS_B = ['..KPKKPK..','.KK....KK.']
+function sprite(id, shirt, big){
+  const L = LOOKS[id] || LOOKS.s1
+  const pal = { K:'#0B0D22', H:L.hair, S:L.skin, E:'#0B0D22', B:'#F28AA0', C:shirt, D:shade(shirt), P:'#2A3070' }
+  const o = 1 // body sits one column in, so raised arms and mugs fit
+  const S = L.skin, K = '#0B0D22'
+  return `<svg class="body" viewBox="0 0 12 15" aria-hidden="true">
+    ${px(BODY, pal, o)}
+    <g class="legs-a">${px(LEGS_A, pal, o, 13)}</g>
+    <g class="legs-b">${px(LEGS_B, pal, o, 13)}</g>
+    <g class="lid">${at([[3+o,5],[6+o,5]], S)}</g>
+    ${big ? `<g>${at([[o,4],[o,5],[9+o,4],[9+o,5]], '#EEF0FF')}${at([[1+o,1],[8+o,1]], '#EEF0FF')}${at([[1+o,6],[2+o,7]], '#EEF0FF')}</g>` : ''}
+    <g class="h-side">${at([[1+o,11],[8+o,11]], S)}</g>
+    <g class="h-ta">${at([[2+o,11],[6+o,11]], S)}</g>
+    <g class="h-tb">${at([[3+o,11],[7+o,11]], S)}</g>
+    <g class="h-raise">${at([[10+o-1,8],[10+o-1,7]], shirt)}${at([[10+o-1,6],[10+o-1,5]], S)}${at([[11,5],[11,6],[11,7],[11,8],[10,4]], K)}</g>
+    <g class="mug">${at([[10,10],[10,11],[11,10]], '#EEF0FF')}${at([[11,11]], '#B7BCE6')}</g>
+    <g class="steam">${at([[10,8],[11,7]], '#B7BCE6')}</g>
+  </svg>`
+}
+function bubble(kind){
+  const fill = { perm:'#FF8A4C', wait:'#FFC75F', err:'#FF6680' }[kind]
+  const box = ['.KKKKKKK.','KFFFFFFFK','KFFFFFFFK','KFFFFFFFK','KFFFFFFFK','KFFFFFFFK','KFFFFFFFK','KFFFFFFFK','.KKFKKKK.','..KK.....']
+  const mark = {
+    perm:[[4,2],[4,3],[4,4],[4,6]],
+    wait:[[3,2],[4,2],[5,2],[5,3],[4,4],[4,6]],
+    err:[[2,2],[6,2],[3,3],[5,3],[4,4],[3,5],[5,5],[2,6],[6,6]],
+  }[kind]
+  return `<svg viewBox="0 0 9 10" aria-hidden="true">${px(box, { K:'#0B0D22', F:fill })}${at(mark, '#0B0D22')}</svg>`
+}
+const ERRX = `<svg viewBox="0 0 16 10" shape-rendering="crispEdges">${at([[5,1],[10,1],[6,2],[9,2],[7,3],[8,3],[7,4],[8,4],[6,5],[9,5],[5,6],[10,6],[4,7],[11,7]].flatMap(([x,y])=>[[x,y]]), '#FF6680')}</svg>`
+
+/* ---------- office: furniture (built once per scene) ---------- */
+const nodes = new Map()
+function buildFurniture(){
+  const f = $('#furniture'); f.innerHTML = ''
+  G.desks.forEach((cx, i) => {
+    f.insertAdjacentHTML('beforeend', `
+      <div class="chair" style="left:${seatX(i) - 12}px;top:${G.deskTop - 20}px;z-index:${G.deskTop - 2}"></div>
+      <div class="desk" data-desk="${i}" style="left:${cx - 26}px;top:${G.deskTop}px;z-index:${G.deskTop + 20}">
+        <div class="mon off" style="left:28px"><div class="frame"><div class="scr">${ERRX}</div></div><div class="stand"></div></div>
+        <div class="top"></div><div class="front"><span>free</span></div>
+      </div>`)
+  })
+  f.insertAdjacentHTML('beforeend', `
+    <div class="chair" style="left:${G.mainX - 12}px;top:${G.mainTop - 20}px;z-index:${G.mainTop - 2}"></div>
+    <div class="desk big" id="mainDesk" style="left:${G.mainX - 56}px;top:${G.mainTop}px;z-index:${G.mainTop + 24}">
+      <div class="mon" style="left:8px"><div class="frame"><div class="scr">${ERRX}</div></div><div class="stand"></div></div>
+      <div class="mon" style="left:84px"><div class="frame"><div class="scr">${ERRX}</div></div><div class="stand"></div></div>
+      <div class="top"></div><div class="front"><span>main · claude</span></div>
+    </div>`)
+}
+
+function makeSprite(a, isMain){
+  const n = document.createElement('div')
+  const hex = isMain ? '#E9997A' : ROLE_HEX[a.role]
+  n.className = 'spr' + (isMain ? ' big' : '')
+  n.dataset.id = a.id
+  n.tabIndex = 0
+  n.setAttribute('role', 'button')
+  n.style.cssText = isMain ? '--rc:var(--claude)' : rc(a.role)
+  n.innerHTML = `${sprite(a.id, hex, isMain)}
+    <div class="bub b-perm">${bubble('perm')}</div><div class="bub b-wait">${bubble('wait')}</div><div class="bub b-err">${bubble('err')}</div>
+    <div class="smoke"><i></i><i></i><i></i></div>`
+  $('#people').append(n)
+  return n
+}
+function place(n, p, z){
+  const s = spot(p)
+  n.style.left = (s.x - SW/2) + 'px'
+  n.style.top = (s.feet - SH) + 'px'
+  n.style.zIndex = z ?? s.feet
+}
+function setXY(n, x, feet, z, ms){
+  n.style.transitionDuration = ms + 'ms'
+  n.style.left = (x - SW/2) + 'px'
+  n.style.top = (feet - SH) + 'px'
+  n.style.zIndex = z
+}
+/* walk along waypoints; vertical legs keep the lower z so desks hide legs correctly */
+function walk(n, from, to, onDone){
+  const a = spot(from), b = spot(to)
+  const pts = [[a.x, a.feet]]
+  if (from === 'door') pts.push([a.x, G.aisle])
+  else if (from.startsWith('desk')) pts.push([a.x, G.aisle])
+  pts.push([b.x, G.aisle]); pts.push([b.x, b.feet])
+  n.dataset.place = to
+  if (REDUCED){ place(n, to); onDone && onDone(); return }
+  n.classList.add('walk'); n.dataset.walking = '1'
+  let i = 1
+  const step = () => {
+    if (i >= pts.length){ n.classList.remove('walk'); delete n.dataset.walking; n.style.transitionDuration = '0ms'; n.style.zIndex = b.feet; onDone && onDone(); return }
+    const [x0, f0] = pts[i-1], [x1, f1] = pts[i]
+    const d = Math.abs(x1 - x0) + Math.abs(f1 - f0)
+    const ms = Math.max(1, d / 0.11)  // 110 px per second
+    const z = f0 === f1 ? f1 : Math.min(f0, f1)
+    setXY(n, x1, f1, z, ms)
+    i++
+    timers.push(setTimeout(step, ms))
+  }
+  step()
+}
+
+function setLook(n, a, kind){
+  const st = kind === 'done' ? 'done' : a.state
+  n.classList.remove('st-work','st-perm','st-wait','st-err','st-done')
+  n.classList.add('st-' + st)
+  n.classList.toggle('done-look', kind === 'done')
+  n.setAttribute('aria-label', kind === 'main'
+    ? `Main agent, ${STATE[a.state].word.toLowerCase()}: ${a.doing[0]} ${a.doing[1]}`
+    : `${a.role}, ${STATE[st].word.toLowerCase()}: ${a.desc}. Open transcript`)
+}
+
+function sync(){
+  const want = new Map()
+  want.set('main', { a:data.main, place:'main', kind:'main' })
+  data.subs.forEach(s => want.set(s.id, { a:s, place:'desk:' + s.desk, kind:'sub' }))
+  data.done.slice(-G.brk.length).forEach((d, j) => want.set(d.id, { a:d, place:'brk:' + j, kind:'done' }))
+  for (const [id, n] of nodes) if (!want.has(id)){ n.remove(); nodes.delete(id) }
+  for (const [id, w] of want){
+    let n = nodes.get(id)
+    if (!n){
+      n = makeSprite(w.a, w.kind === 'main'); nodes.set(id, n)
+      if (w.a.fresh){ n.classList.add('enter'); place(n, 'door'); n.dataset.place = 'door' }
+      else { place(n, w.place); n.dataset.place = w.place; if (w.kind === 'done') n.classList.add('at-break') }
+    }
+    setLook(n, w.a, w.kind)
+    if (n.dataset.place !== w.place){
+      n.classList.remove('at-break')
+      walk(n, n.dataset.place, w.place, () => { if (w.kind === 'done') n.classList.add('at-break'); syncDesks() })
+    }
+  }
+  syncDesks()
+  $('#led').textContent = String(data.subs.length + 1).padStart(2, '0')
+  $('#nobody').hidden = data.done.length > 0
+  $('#doorlabel').hidden = data.subs.length > 0
+}
+function syncDesks(){
+  document.querySelectorAll('[data-desk]').forEach(d => {
+    const i = +d.dataset.desk
+    const s = data.subs.find(x => x.desk === i)
+    const n = s && nodes.get(s.id)
+    const seated = n && n.dataset.place === 'desk:' + i && !n.dataset.walking
+    const mon = d.querySelector('.mon')
+    const cls = seated ? s.state : 'off'
+    if (!mon.classList.contains(cls)) mon.className = 'mon ' + cls
+    const label = d.querySelector('.front span')
+    label.textContent = s ? SHORT[s.role] : 'free'
+    d.style.cssText = d.style.cssText.replace(/--rc:[^;]+;?/, '') + (s ? rc(s.role) : '')
+  })
+  document.querySelectorAll('#mainDesk .mon').forEach(m => { const c = data.main.state; if (!m.classList.contains(c)) m.className = 'mon ' + c })
+}
+
+/* ---------- roster (re-rendered on events only; clocks tick in place) ---------- */
+function renderRoster(){
+  const m = data.main
+  const need = data.subs.filter(s => s.state === 'perm' || s.state === 'wait')
+  const order = [...need, ...data.subs.filter(s => !need.includes(s))]
+  $('#summary').innerHTML = data.subs.length
+    ? `1 main · ${data.subs.length} subagents${need.length ? ` · <span style="color:var(--state-perm)">${need.length} need you</span>` : ''}`
+    : 'main agent only'
+  const sub = (s) => {
+    const isNeed = s.state === 'perm' || s.state === 'wait'
+    return `<div class="row ${isNeed ? 'need' : ''} ${s.fresh ? 'fresh' : ''}" data-id="${s.id}" style="${rc(s.role)}" role="button" tabindex="0" title="Open this subagent's transcript">
+      ${glyph(s.state)}
+      <span class="who"><span class="role">${s.role}</span>${isNeed ? `<span class="need-word">${STATE[s.state].word}</span>` : `<span class="what truncate">⎿ <b>${s.tool[0]}</b> ${s.tool[1]}</span>`}</span>
+      <span class="when">${T(s.since)}</span>
+      <span class="desc">${s.desc}</span>
+      ${s.state === 'perm' ? `<div class="ask">Wants to run <b>${s.tool[0]}</b> ${s.tool[1]}<span class="btn">Go to terminal</span></div>` : ''}
+    </div>`
+  }
+  const done = data.done.map(d => `<div class="row done" data-id="${d.id}" style="${rc(d.role)}" role="button" tabindex="0" title="Open this subagent's transcript">
+      ${glyph('done')}<span class="desc truncate"><span class="role" style="margin-right:7px">${d.role}</span>${d.desc}</span><span class="when">${fmt(d.took)}</span></div>`).join('')
+  $('#roster').innerHTML = `
+    <div class="roster">
+      <div class="row main" data-id="main" style="--rc:var(--claude)" role="button" tabindex="0">
+        ${glyph(m.state)}
+        <span class="who"><span class="name">Main agent</span><span class="harn">claude</span></span>
+        <span class="when">${T(m.since)}</span>
+        <span class="what truncate" style="grid-column:2 / 4">⎿ <b>${m.doing[0]}</b> ${m.doing[1]}</span>
+      </div>
+      ${data.subs.length ? order.map(sub).join('') : `<div class="empty"><b>Only the main agent is at work.</b> Subagents walk in through the door while it delegates, sit at the free desks, and head to the break corner when they finish.</div>`}
+      ${data.done.length ? `<div class="subhead"><span class="g check s-done"></span>On break · ${data.done.length} finished<span class="sp"></span><span class="mono">${fmt(data.done.reduce((a,d)=>a+d.took,0))}</span></div>${done}` : ''}
+      <div class="key" aria-label="How to read the office">
+        <span><span class="px" style="--c:var(--state-work)">▮</span>working</span>
+        <span><span class="px" style="--c:var(--state-perm)">!</span>approval</span>
+        <span><span class="px" style="--c:var(--state-wait)">?</span>waiting</span>
+        <span><span class="px" style="--c:var(--state-err)">×</span>failed</span>
+        <span><span class="px" style="--c:var(--ink-3)">☕</span>done</span>
+      </div>
+    </div>`
+  data.subs.forEach(s => s.fresh = false)
+}
+
+/* ---------- hover card, highlight, click ---------- */
+function find(id){
+  if (id === 'main') return { a:data.main, kind:'main' }
+  const s = data.subs.find(x => x.id === id); if (s) return { a:s, kind:'sub' }
+  const d = data.done.find(x => x.id === id); if (d) return { a:d, kind:'done' }
+}
+function cardHTML(f){
+  const a = f.a
+  if (f.kind === 'main') return `<div class="r1">${glyph(a.state)}<b>Main agent</b><span class="harn">claude</span><span class="when">${T(a.since)}</span></div>
+    <p>${STATE[a.state].word} · wiring the agents panel into TaskDetail</p><div class="tool">⎿ ${a.doing[0]} ${a.doing[1].split('/').pop()}</div><div class="hint">Click to jump to its terminal</div>`
+  if (f.kind === 'done') return `<div class="r1">${glyph('done')}<b style="color:var(${ROLE_VAR[a.role]})">${a.role}</b><span class="when">took ${fmt(a.took)}</span></div>
+    <p>${a.desc}</p><div class="tool">Finished · on break</div><div class="hint">Click to open its transcript</div>`
+  return `<div class="r1">${glyph(a.state)}<b style="color:var(${ROLE_VAR[a.role]})">${a.role}</b><span class="when">${T(a.since)}</span></div>
+    <p>${a.desc}</p><div class="tool">${a.state === 'perm' ? `${STATE.perm.word} · wants to run ${a.tool[0]} ${a.tool[1]}` : `${STATE[a.state].word} · ⎿ ${a.tool[0]} ${a.tool[1]} · ${a.uses} tool uses`}</div><div class="hint">Click to open its transcript</div>`
+}
+const hc = $('#hc')
+function showCard(n){
+  const f = find(n.dataset.id); if (!f) return
+  hc.innerHTML = cardHTML(f)
+  const r = n.getBoundingClientRect()
+  const w = 236, h = hc.offsetHeight || 110
+  let x = Math.min(window.innerWidth - w - 12, Math.max(12, r.left + r.width/2 - w/2))
+  let y = r.top - h - 10; if (y < 60) y = r.bottom + 10
+  hc.style.left = x + 'px'; hc.style.top = y + 'px'; hc.classList.add('on')
+}
+function hideCard(){ hc.classList.remove('on') }
+function hl(id, on){
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(e => e.classList.toggle('hl', on))
+}
+function open(id){
+  const f = find(id); if (!f) return
+  const t = $('#toast')
+  t.textContent = f.kind === 'main' ? 'Jumping to the main agent in the terminal' : `Opening transcript · ${f.a.role}: ${f.a.desc}`
+  t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200)
+}
+const side = $('#side')
+side.addEventListener('mouseover', e => {
+  const n = e.target.closest('[data-id]'); if (!n || n.contains(e.relatedTarget)) return
+  hl(n.dataset.id, true); if (n.classList.contains('spr')) showCard(n)
+})
+side.addEventListener('mouseout', e => {
+  const n = e.target.closest('[data-id]'); if (!n || n.contains(e.relatedTarget)) return
+  hl(n.dataset.id, false); hideCard()
+})
+side.addEventListener('focusin', e => { const n = e.target.closest('.spr'); if (n) showCard(n) })
+side.addEventListener('focusout', hideCard)
+side.addEventListener('click', e => { const n = e.target.closest('[data-id]'); if (n) open(n.dataset.id) })
+side.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.id){ e.preventDefault(); open(e.target.dataset.id) } })
+
+/* ---------- script: one finishes, Plan walks in, approval granted ---------- */
+function update(){ sync(); renderRoster() }
+function play(){
+  timers.forEach(clearTimeout); timers = []
+  nodes.forEach(n => n.remove()); nodes.clear(); hideCard()
+  data = seed(); t0 = Date.now()
+  $('#door').classList.remove('open')
+  buildFurniture(); update()
+  if (scene === 'solo') return
+  const at = (ms, fn) => timers.push(setTimeout(() => { fn(); update() }, ms))
+  at(5000, () => { const s = data.subs.shift(); data.done.push({ id:s.id, role:s.role, desc:s.desc, took:s.since + elapsed() }) })
+  at(7500, () => { $('#door').classList.add('open') })
+  at(8000, () => { data.subs.push({ id:'s4', role:'Plan', desc:'Plan the empty and many-subagent states', state:'work', since:-elapsed(), tool:['Read','TaskDetail.tsx'], uses:2, desk:0, fresh:true }) })
+  at(9800, () => { $('#door').classList.remove('open') })
+  at(12000, () => { const s = data.subs.find(x => x.id === 's3'); if (s){ s.state = 'work'; s.tool = ['Bash','pnpm test'] } })
+}
+/* only live time text changes each second */
+setInterval(() => document.querySelectorAll('[data-t]').forEach(n => { n.textContent = fmt(Math.max(0, +n.dataset.t + elapsed())) }), 1000)
+
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { scene = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); play() })
+$('#replay').onclick = play
+play()
+</script>
+</body>
+</html>

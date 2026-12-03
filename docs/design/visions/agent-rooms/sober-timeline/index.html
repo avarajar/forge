@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agent rooms · Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D22;--bg-2:#0F1230;--card:#161A3D;--card-2:#1C2049;--elev:rgba(178,188,255,.055);
+  --hair:rgba(178,188,255,.10);--hair-2:rgba(178,188,255,.18);--ring:rgba(178,188,255,.09);
+  --ink:#EEF0FF;--ink-2:#B7BCE6;--ink-3:#8C92C6;--ink-4:#4B5183;--well:#0A0C1F;
+  --blue:#86A4FF;--on-accent:#0B0D22;--glass:rgba(15,18,48,.72);--lit:inset 0 1px 0 rgba(214,220,255,.06);
+  --shadow-m:0 0 0 1px var(--ring),0 2px 6px rgba(3,4,16,.35);--shadow-l:0 0 0 1px var(--hair-2),0 24px 48px -16px rgba(3,4,16,.7);
+  --term:#080A1C;--term-ink:#DCE0FF;--term-chrome:#8C92C6;
+  --claude:#E9997A;
+  --state-work:#4FE0A0;--state-wait:#FFC75F;--state-perm:#FF8A4C;--state-err:#FF6680;
+  --font:'Onest',-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--serif:'Bricolage Grotesque','Onest',sans-serif;--pixel:'Doto',var(--mono);
+  --ease:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --type-feature:#86A4FF;--led-bg:#06071A;
+  /* subagent roles: reuse identity hues */
+  --role-explore:#47D3E3;--role-general:#AD95FF;--role-review:#E585EC;--role-guide:#C6E465;--role-plan:#6DB9FF;
+  /* tool families on the timeline */
+  --fam-read:#86A4FF;--fam-edit:#D2A8FF;--fam-bash:#F1E4C6;--fam-web:#5FE0D0;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* state glyphs, same grammar as the console */
+.g{position:relative;display:inline-block;flex:none;width:10px;height:10px;color:var(--c)}
+.g.solid{border-radius:50%;background:currentColor}
+.g.live{animation:breathe 2.4s var(--ease) infinite}
+.g.ring{border-radius:50%;box-shadow:inset 0 0 0 2.2px currentColor}
+.g.diamond{width:9px;height:9px;margin:0 .5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg)}
+.g.cross::before,.g.cross::after{content:"";position:absolute;left:4px;top:-1px;width:2.4px;height:12px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.g.cross::after{transform:rotate(-45deg)}
+.g.check{width:11px;height:11px}
+.g.check::before{content:"";position:absolute;left:2px;top:1px;width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.s-work{--c:var(--state-work)}.s-wait{--c:var(--state-wait)}.s-perm{--c:var(--state-perm)}.s-err{--c:var(--state-err)}.s-done{--c:var(--ink-3)}
+@keyframes breathe{50%{opacity:.45;transform:scale(.82)}}
+
+/* shell (simplified: sidebar collapsed to focus on the session page) */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;
+  background:radial-gradient(900px 500px at 100% -10%,color-mix(in srgb,#AD95FF 7%,transparent),transparent 70%),var(--bg)}
+.tb{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--hair)}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:99px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-weight:600}
+.pill i{width:20px;height:20px;border-radius:99px;background:var(--blue)}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:10px;color:var(--ink-2);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--lit),0 0 0 1px var(--hair-2)}
+.tb .sp{flex:1}
+.tb .cnt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+
+.dt{display:grid;grid-template-columns:minmax(0,1fr) var(--side,420px);min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 32px}
+.left::before{content:"";position:absolute;left:0;top:0;width:640px;height:300px;background:radial-gradient(60% 70% at 0 0,color-mix(in srgb,var(--type-feature) 22%,transparent),transparent 70%);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:16px 32px;padding:22px 0 18px}
+.sticker{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:7px;background:var(--state-work);color:var(--on-accent);font:600 12px/1 var(--serif);transform:rotate(-2deg)}
+.sticker .g{--c:var(--on-accent)}
+h1{font:700 32px/1.1 var(--serif);letter-spacing:-.03em;margin:8px 0 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--ink-3)}
+.tchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;background:var(--type-feature);color:var(--on-accent);font:600 11.5px/1 var(--serif);transform:rotate(-2deg)}
+.figs{display:flex;gap:24px}
+.fig b{display:block;font:600 32px/1 var(--serif);letter-spacing:-.03em}
+.fig b small{font-size:16px;color:var(--ink-3)}
+.fig span{font-size:12px;color:var(--ink-3)}
+.term{position:relative;flex:1;min-height:280px;margin:0 0 24px;border-radius:18px;overflow:hidden;background:var(--term);box-shadow:0 0 0 1px var(--hair-2),0 30px 60px -40px color-mix(in srgb,var(--type-feature) 60%,transparent);display:flex;flex-direction:column;transition:box-shadow .3s var(--ease)}
+.term.flash{box-shadow:0 0 0 2px var(--state-perm),0 0 0 8px color-mix(in srgb,var(--state-perm) 16%,transparent)}
+.term .bar{display:flex;gap:7px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--hair);font:11px var(--mono);color:var(--term-chrome)}
+.term .bar .sp{flex:1}
+.term pre{margin:0;padding:14px 16px;font:12.5px/19px var(--mono);color:var(--term-ink);white-space:pre-wrap;overflow:hidden}
+.term .dim{color:#5D6399}.term .acc{color:var(--claude)}.term .ok{color:var(--state-work)}.term .sub{color:var(--role-explore)}
+
+/* right column */
+.side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding:16px 20px 18px;border-left:1px solid var(--hair)}
+.side>*{flex-shrink:0}
+.side h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:600 13px/1 var(--serif);color:var(--ink-2);letter-spacing:.01em}
+.side h4 .sp{flex:1}
+.side h4 small{font:400 12px var(--font);color:var(--ink-3)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--elev);color:var(--ink-2);font-size:12.5px;text-align:left}
+.fold:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fold .sp{flex:1}.fold .chev{color:var(--ink-3)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-size:12.5px;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--card-2) 80%,var(--ink) 8%)}
+.btn.primary{width:100%;justify-content:center;background:var(--blue);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #4E5F94}
+.btn.perm{font-family:var(--font);height:24px;padding:0 10px;font-size:12px;background:var(--state-perm);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #9A4A22}
+.btn.sm{height:24px;padding:0 9px;font-size:12px}
+.role{flex:none;white-space:nowrap;height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--serif);color:var(--rc);background:color-mix(in srgb,var(--rc) 15%,transparent)}
+.harn{flex:none;height:18px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:500;color:var(--claude);background:color-mix(in srgb,var(--claude) 14%,transparent);line-height:18px}
+
+/* ===== Timeline ===== */
+.tl{position:relative}
+.ruler{position:relative;height:18px;font:10.5px/18px var(--mono);color:var(--ink-4);border-bottom:1px solid var(--hair)}
+.ruler span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.ruler span.first{transform:none;color:var(--ink-3)}
+.ruler span.now{transform:translateX(-50%);color:var(--ink-2);font-weight:500}
+.ruler i{position:absolute;bottom:-1px;width:1px;height:4px;background:var(--hair-2)}
+.lanes{position:relative;display:flex;flex-direction:column;padding-top:2px}
+.nowline{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed color-mix(in srgb,var(--ink-3) 55%,transparent);pointer-events:none}
+.lane{position:relative;margin:0 -8px;padding:4px 8px 6px;border-radius:10px;cursor:pointer;outline:none;transition:background .15s var(--ease)}
+.lane:hover{background:color-mix(in srgb,var(--ink) 3.5%,transparent)}
+.lane.sel{background:var(--elev)}
+.lane.sel::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--rc)}
+.lane:focus-visible{box-shadow:0 0 0 1.5px var(--blue)}
+.lane.need{margin:4px -8px;box-shadow:0 0 0 1.5px var(--state-perm),0 0 0 5px color-mix(in srgb,var(--state-perm) 12%,transparent);background:color-mix(in srgb,var(--state-perm) 6%,transparent)}
+.lane.fresh{animation:laneIn .6s var(--bounce) both}
+@keyframes laneIn{from{opacity:0;transform:translateY(-6px)}}
+.lh{display:flex;align-items:center;gap:7px;height:18px;font-size:12.5px;padding-right:var(--gut)}
+.lh .task{flex:1;min-width:0;color:var(--ink)}
+.lh .name,.d-top .name{font-weight:600;flex:none;white-space:nowrap}
+.lh .doing{flex:1;min-width:0;font:11.5px var(--mono);color:var(--ink-3)}
+.lh .doing b{font-weight:500;color:var(--ink-2)}
+.lh .when{flex:none;white-space:nowrap;font:11.5px var(--mono);color:var(--ink-3)}
+.lane.need .lh .when{color:var(--state-perm)}
+.lane.done .lh .task{color:var(--ink-3)}
+.lane.done .role{opacity:.75}
+.track{position:relative;height:12px;margin-top:4px;overflow:hidden;width:var(--tw);
+  background:linear-gradient(var(--hair),var(--hair)) 0 50%/100% 1px no-repeat,
+             repeating-linear-gradient(to left,var(--hair) 0 1px,transparent 1px var(--grid))}
+.world{position:absolute;left:0;top:0;height:100%;width:0}
+.world.anim{transition:transform 1s linear}
+.world i{position:absolute;display:block}
+.bar{top:0;height:12px;border-radius:3px;background:color-mix(in srgb,var(--ink) 5.5%,var(--bg));box-shadow:inset 0 0 0 1px var(--hair-2)}
+.lane.done .bar{background:color-mix(in srgb,var(--ink) 3%,var(--bg));box-shadow:inset 0 0 0 1px var(--hair)}
+.fork{top:0;width:3px;height:12px;border-radius:2px 0 0 2px;background:var(--rc)}
+.tk{top:2px;height:8px;border-radius:1px}
+.lane.done .tk{opacity:.42}
+.tk.fresh{animation:tkIn .5s var(--ease) both}
+@keyframes tkIn{from{opacity:0;transform:scaleY(.2)}}
+.permseg{top:0;height:12px;border-radius:0 3px 3px 0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--state-perm) 60%,transparent) 0 2.5px,transparent 2.5px 5.5px);box-shadow:inset 0 0 0 1px var(--state-perm)}
+.permseg.over{opacity:.45;border-radius:0}
+.endcap{top:-1px;width:2px;height:14px;margin-left:-2px;border-radius:1px;background:var(--ink-3)}
+.spawn{top:0;width:2px;height:12px;margin-left:-1px;background:var(--rc);border-radius:1px}
+.spawn::after{content:"";position:absolute;left:-3px;top:-1px;border:4px solid transparent;border-top:5px solid var(--rc);border-bottom:0}
+.cap{position:absolute;top:32px;left:calc(8px + var(--tw));transform:translate(-50%,-50%);display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.lane.sel .cap,.lane:hover .cap{background:transparent}
+.ask{display:flex;align-items:center;gap:8px;margin-top:8px;padding-right:var(--gut);font:11.5px/16px var(--mono);color:var(--ink-2)}
+.ask b{font-weight:500;color:var(--ink)}
+.ask .sp{flex:1}
+.lgroup{display:flex;align-items:center;gap:8px;margin:5px 0 1px;font:600 11.5px/1 var(--serif);color:var(--ink-3)}
+.lgroup::after{content:"";flex:1;height:1px;background:var(--hair)}
+.lgroup .mono{font:400 11px var(--mono);color:var(--ink-4);order:2}
+
+.ghost{position:relative;margin-top:8px;padding:12px 14px 13px;border-radius:12px;border:1px dashed var(--hair-2);color:var(--ink-3);font-size:12.5px;line-height:18px}
+.ghost svg{display:block;width:100%;height:34px;margin-bottom:8px}
+.ghost b{color:var(--ink-2);font-weight:600}
+
+/* detail of the selected lane */
+.detail{margin-top:8px;padding:10px 14px 10px;border-radius:14px;background:var(--card);box-shadow:var(--lit),var(--shadow-m)}
+.d-top{display:flex;align-items:center;gap:8px;min-height:24px}
+.d-top .word{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.d-top .sp{flex:1}
+.d-desc{margin:3px 0 7px;font:600 14px/19px var(--serif);letter-spacing:-.005em;color:var(--ink)}
+.d-stats{display:flex;align-items:center;gap:12px}
+.led{flex:none;min-width:52px;padding:5px 8px 3px;border-radius:8px;background:var(--led-bg);box-shadow:inset 0 2px 5px rgba(0,0,0,.6);font:900 22px/1 var(--pixel);color:var(--ink);text-align:center;letter-spacing:.02em}
+.d-stats .lbl{font-size:12px;line-height:16px;color:var(--ink-3)}
+.d-stats .lbl b{font-weight:500;color:var(--ink-2)}
+.mix{display:flex;gap:2px;height:6px;margin:8px 0 7px;border-radius:3px;overflow:hidden;background:var(--hair)}
+.mix i{display:block;height:100%}
+.keys{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 10px;margin:0;padding:0;list-style:none;font-size:11.5px;color:var(--ink-2)}
+.keys li{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.keys li i{width:8px;height:8px;border-radius:2px;background:var(--fc)}
+.keys li span{font:11px var(--mono);color:var(--ink-3)}
+.keys li.zero{opacity:.45}
+.recent{margin:8px 0 0;padding:6px 0 0;list-style:none;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:2px}
+.recent li{display:flex;align-items:center;gap:7px;font:11.5px/18px var(--mono);color:var(--ink-3)}
+.recent li i{flex:none;width:3px;height:11px;border-radius:1px;background:var(--fc)}
+.recent li b{flex:none;font-weight:500;color:var(--ink-2)}
+.recent li .arg{flex:1;min-width:0}
+.recent li .when{flex:none;color:var(--ink-4)}
+.recent li.pending{color:var(--state-perm)}
+.recent li.pending b{color:var(--state-perm)}
+
+/* demo controls */
+.mock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow-l);font-size:12px}
+.mock button{height:28px;padding:0 12px;border-radius:99px;color:var(--ink-2)}
+.mock button[aria-pressed="true"]{background:var(--blue);color:var(--on-accent);font-weight:600}
+.mock .sep{width:1px;height:18px;background:var(--hair-2);margin:0 4px}
+.toast{position:fixed;left:50%;bottom:64px;transform:translate(-50%,8px);z-index:21;padding:8px 14px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);font-size:12.5px;color:var(--ink);opacity:0;pointer-events:none;transition:all .25s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="tb">
+    <div class="pill"><i></i>Session</div>
+    <div class="tab" aria-selected="true"><span class="g solid live s-work"></span>Agent rooms in the session page</div>
+    <div class="tab"><span class="g diamond s-perm"></span>Kioku labs toggle</div>
+    <div class="tab"><span class="g ring s-wait"></span>Fix budget pill reset</div>
+    <span class="sp"></span>
+    <span class="cnt"><span class="g diamond s-perm"></span>1 need you</span>
+    <span class="cnt"><span class="g solid s-work"></span>3 working</span>
+  </header>
+
+  <div class="dt" id="dt">
+    <section class="left">
+      <div class="head">
+        <div style="flex:1 1 320px;min-width:0">
+          <span class="sticker"><span class="g solid"></span>Working · <span class="mono" data-t="252">4m 12s</span></span>
+          <h1>Agent rooms in the session page</h1>
+          <div class="meta">
+            <span class="tchip">Feature</span>
+            <span class="mono" style="color:var(--ink-2)">feat/agent-rooms</span>
+            <span>worktree · orky</span>
+          </div>
+        </div>
+        <div class="figs">
+          <div class="fig"><b>38<small>%</small></b><span>Context · compacts at 80</span></div>
+          <div class="fig"><b>212<small>k</small></b><span>Tokens</span></div>
+          <div class="fig"><b>$3.40</b><span>Cost</span></div>
+        </div>
+      </div>
+      <div class="term" id="term">
+        <div class="bar"><span>feat/agent-rooms — claude</span><span class="sp"></span><span style="color:var(--state-work)">connected</span></div>
+<pre><span class="acc">●</span> I'll split this into three parallel jobs.
+
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">Explore</span>: Find where hook events reach StateTracker)
+  <span class="dim">⎿  Grep "hookEvent" · 14 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">general-purpose</span>: Draft SubagentStart handling)
+  <span class="dim">⎿  Edit packages/core/src/claude-hooks.ts · 31 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">code-review</span>: Review the room panel diff)
+  <span class="dim">⎿  Waiting for permission: Bash(pnpm test)</span>
+
+<span class="dim">  ⎿  Explore (Map TaskDetail layout) </span><span class="ok">done · 1m 12s</span>
+<span class="dim">  ⎿  claude-code-guide (Which hooks cover subagents) </span><span class="ok">done · 2m 05s</span>
+
+<span class="acc">●</span> Editing packages/console/src/pages/TaskDetail.tsx<span class="dim">…</span>
+</pre>
+      </div>
+    </section>
+
+    <aside class="side" id="side"></aside>
+  </div>
+</div>
+
+<div class="mock" role="group" aria-label="Mockup controls">
+  <button data-s="busy" aria-pressed="true">With subagents</button>
+  <button data-s="solo" aria-pressed="false">Main only</button>
+  <span class="sep"></span>
+  <button id="replay">Replay</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const ROLES = { Explore:'--role-explore', 'general-purpose':'--role-general', 'code-review':'--role-review', 'claude-code-guide':'--role-guide', Plan:'--role-plan' }
+const STATE = {
+  work:{ cls:'s-work', glyph:'solid live', word:'Working' },
+  perm:{ cls:'s-perm', glyph:'diamond', word:'Needs approval' },
+  wait:{ cls:'s-wait', glyph:'ring', word:'Waiting' },
+  err: { cls:'s-err',  glyph:'cross', word:'Failed' },
+  done:{ cls:'s-done', glyph:'check', word:'Done' },
+}
+const FAM = {
+  read:{ label:'Read · search', v:'--fam-read' },
+  edit:{ label:'Edit · write', v:'--fam-edit' },
+  bash:{ label:'Bash', v:'--fam-bash' },
+  web: { label:'Web · MCP', v:'--fam-web' },
+}
+const POOL = {
+  read:[['Read','TaskDetail.tsx'],['Grep','"hookEvent"'],['Glob','**/claude-*.ts'],['Read','session-state.ts'],['Grep','"SubagentStop"'],['Read','claude-hooks.ts'],['Read','pty-manager.ts'],['Grep','"StateTracker"']],
+  edit:[['Edit','TaskDetail.tsx'],['Edit','claude-hooks.ts'],['Write','AgentLanes.tsx'],['Edit','theme.css'],['Edit','session-state.ts']],
+  bash:[['Bash','git diff --stat'],['Bash','pnpm -F console build'],['Bash','rg -n "Agent("'],['Bash','pnpm -F core test hooks']],
+  web:[['WebFetch','code.claude.com/docs/hooks'],['WebSearch','"SubagentStart hook"'],['mcp__kioku','page get hooks']],
+}
+const MIX = {
+  main:{ read:.35, edit:.45, bash:.2 },
+  Explore:{ read:.9, bash:.1 },
+  'general-purpose':{ read:.4, edit:.5, bash:.1 },
+  'code-review':{ read:.65, bash:.35 },
+  'claude-code-guide':{ web:.6, read:.4 },
+  Plan:{ read:.8, web:.2 },
+}
+const W_SEC = 300          // five minutes on screen, now at the right edge
+const GUT = 14             // room on the right for the live state cap
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+let scene = 'busy', t0 = Date.now(), timers = [], selected = 'main', hovered = null
+let pps = 1.2, trackW = 366
+
+/* deterministic noise so the picture is the same on every replay */
+function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261)
+function pick(mix, r){ let x = r(), acc = 0; for (const k in mix){ acc += mix[k]; if (x <= acc) return k } return Object.keys(mix)[0] }
+function call(fam, t, r){ const p = POOL[fam][Math.floor(r() * POOL[fam].length)]; const d = fam === 'edit' ? 1 + r() * 2 : fam === 'bash' ? 3 + r() * 5 : fam === 'web' ? 1 + r() * 2 : 0; return { t, fam, name:p[0], arg:p[1], d } }
+function genCalls(id, mixKey, from, to, uses){
+  const r = rng(hash(id)), out = [], step = (to - from) / uses
+  let t = from + 1.5
+  while (out.length < uses && t < to - .5){ const c = call(pick(MIX[mixKey], r), t, r); out.push(c); t += Math.max(c.d + .6, step * (.45 + r() * 1.1)) }
+  return out
+}
+
+function seed(){
+  const subs = scene === 'solo' ? [] : [
+    { id:'d1', role:'Explore', desc:'Map TaskDetail layout', state:'done', start:-240, end:-168, uses:11 },
+    { id:'d2', role:'claude-code-guide', desc:'Which hook events cover subagents', state:'done', start:-230, end:-105, uses:9 },
+    { id:'s2', role:'general-purpose', desc:'Draft SubagentStart handling in claude-hooks.ts', state:'work', start:-130, uses:31 },
+    { id:'s3', role:'code-review', desc:'Review the room panel diff', state:'perm', start:-74, permAt:-18, ask:['Bash','pnpm test'], uses:6 },
+    { id:'s1', role:'Explore', desc:'Find where hook events reach StateTracker', state:'work', start:-52, uses:14 },
+  ]
+  subs.forEach(s => { s.kind = 'sub'; s.calls = genCalls(s.id, s.role, s.start, s.end ?? s.permAt ?? 0, s.uses) })
+  const main = { id:'main', kind:'main', role:'main', desc:'Wire the agents timeline into TaskDetail', state:'work', start:-252 }
+  main.calls = genCalls('main', 'main', main.start, 0, 42)
+  /* the main agent pauses its own calls for a beat each time it spawns a subagent */
+  main.calls = main.calls.filter(c => !subs.some(s => Math.abs(c.t - s.start) < 2))
+  const last = main.calls[main.calls.length - 1]; Object.assign(last, { fam:'edit', name:'Edit', arg:'TaskDetail.tsx', d:2 })
+  return { lanes:[main, ...subs] }
+}
+let data = seed()
+
+const fmt = (s) => { s = Math.max(0, Math.floor(s)); return s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s` }
+const nowS = () => (Date.now() - t0) / 1000
+const glyph = (st) => `<span class="g ${STATE[st].glyph} ${STATE[st].cls}"></span>`
+/* live time text: the only thing the 1 s clock touches */
+const T = (base, suf = '') => `<span data-t="${base}"${suf ? ` data-suf="${suf}"` : ''}>${fmt(base + nowS())}${suf}</span>`
+const rc = (L) => `--rc:var(${L.kind === 'main' ? '--claude' : ROLES[L.role] || '--role-general'})`
+const lane = (id) => data.lanes.find(l => l.id === id)
+const live = (L) => L.state !== 'done' && L.state !== 'err'
+const roleTag = (L) => L.kind === 'main' ? `<span class="name">Main agent</span><span class="harn">claude</span>` : `<span class="role">${L.role}</span>`
+
+/* ---------- drawing on the shared clock ---------- */
+const tick = (c, fresh) => `<i class="tk${fresh ? ' fresh' : ''}" style="left:${(c.t * pps).toFixed(1)}px;width:${Math.max(2, c.d * pps).toFixed(1)}px;background:var(${FAM[c.fam].v})"></i>`
+function world(L){
+  const x = (t) => (t * pps).toFixed(1)
+  const w = L.end != null ? ((L.end - L.start) * pps).toFixed(1) : 20000
+  let h = `<i class="bar" style="left:${x(L.start)}px;width:${w}px"></i><i class="fork" style="left:${x(L.start)}px"></i>`
+  if (L.permAt != null) h += `<i class="permseg${L.permEnd != null ? ' over' : ''}" style="left:${x(L.permAt)}px;width:${L.permEnd != null ? ((L.permEnd - L.permAt) * pps).toFixed(1) : 20000}px"></i>`
+  h += L.calls.map(c => tick(c)).join('')
+  if (L.kind === 'main') h += data.lanes.filter(s => s.kind === 'sub').map(s => `<i class="spawn" style="left:${x(s.start)}px;${rc(s)}" title="Spawned ${s.role}"></i>`).join('')
+  if (L.end != null) h += `<i class="endcap" style="left:${x(L.end)}px"></i>`
+  return h
+}
+function laneLabel(L){
+  const when = L.state === 'done' ? `done in ${fmt(L.end - L.start)}` : L.state === 'perm' ? `needs approval ${fmt(nowS() - L.permAt)}` : `working ${fmt(nowS() - L.start)}`
+  return `${L.kind === 'main' ? 'Main agent' : L.role}: ${L.desc}. ${when}. ${L.calls.length} tool calls.`
+}
+function laneHTML(L){
+  const last = L.calls[L.calls.length - 1]
+  const when = L.state === 'done' ? `<span class="when">${fmt(L.end - L.start)}</span>`
+    : L.state === 'perm' ? `<span class="when">Needs approval · ${T(-L.permAt)}</span>`
+    : `<span class="when">${T(-L.start)}</span>`
+  const label = L.kind === 'main'
+    ? `<span class="doing truncate" data-doing>⎿ <b>${last.name}</b> ${last.arg}</span>`
+    : `<span class="task truncate">${L.desc}</span>`
+  return `
+    <div class="lane ${L.state === 'done' ? 'done' : ''} ${L.state === 'perm' ? 'need' : ''} ${L.id === selected ? 'sel' : ''} ${L.fresh ? 'fresh' : ''}"
+         data-id="${L.id}" role="button" tabindex="0" style="${rc(L)}" aria-label="${laneLabel(L)}" title="${L.kind === 'main' ? 'Main agent' : `${L.role} · ${L.desc}`}">
+      <div class="lh">${L.state === 'done' ? glyph('done') : ''}${roleTag(L)}${label}${when}</div>
+      <div class="track"><div class="world" data-world="${L.id}">${world(L)}</div></div>
+      ${live(L) ? `<span class="cap">${glyph(L.state)}</span>` : ''}
+      ${L.state === 'perm' ? `<div class="ask"><span>Wants to run <b>${L.ask[0]}</b> ${L.ask[1]}</span><span class="sp"></span><button class="btn perm" data-go="${L.id}">Go to terminal</button></div>` : ''}
+    </div>`
+}
+function rulerHTML(){
+  let h = `<span class="first" style="left:0">last 5 min</span>`
+  for (let m = 4; m >= 1; m--){ const x = trackW - m * 60 * pps; h += `<i style="left:${x.toFixed(1)}px"></i>${m < 4 ? `<span style="left:${x.toFixed(1)}px">−${m}m</span>` : ''}` }
+  return h + `<i style="left:${trackW}px"></i><span class="now" style="left:${trackW}px">now</span>`
+}
+function ghostHTML(){
+  return `<div class="ghost">
+      <svg viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="var(--hair-2)" stroke-width="1.2" stroke-dasharray="3 4">
+          <path d="M120 2 V10 Q120 17 127 17 H360"/><path d="M220 2 V22 Q220 29 227 29 H360"/>
+        </g>
+      </svg>
+      <b>No subagents right now.</b> When the main agent delegates (Explore, Plan, a code review), each subagent gets its own lane here on the same clock. Finished ones keep their bar.
+    </div>`
+}
+
+/* ---------- detail of the selected or hovered lane: the drawing as text ---------- */
+function detailHTML(L){
+  const counts = { read:0, edit:0, bash:0, web:0 }; L.calls.forEach(c => counts[c.fam]++)
+  const total = L.calls.length
+  const word = L.state === 'done' ? `Done in ${fmt(L.end - L.start)}` : L.state === 'perm' ? `Needs approval · ${T(-L.permAt)}` : `${STATE[L.state].word} · ${T(-L.start)}`
+  const action = L.kind === 'main' ? `<button class="btn sm" data-show="main">Show in terminal</button>`
+    : L.state === 'perm' ? `<button class="btn perm" data-go="${L.id}">Go to terminal</button>`
+    : `<button class="btn sm" data-open="${L.id}">Open transcript ↗</button>`
+  const recent = L.calls.slice(L.state === 'perm' ? -1 : -2).reverse().map(c => `<li style="--fc:var(${FAM[c.fam].v})"><i></i><b>${c.name}</b><span class="arg truncate">${c.arg}</span><span class="when">${T(-c.t, ' ago')}</span></li>`).join('')
+  const pending = L.state === 'perm' ? `<li class="pending" style="--fc:var(--state-perm)"><i></i><b>${L.ask[0]}</b><span class="arg truncate">${L.ask[1]} · waiting for you</span><span class="when">${T(-L.permAt)}</span></li>` : ''
+  const span = L.end != null ? fmt(L.end - L.start) : T(-L.start)
+  return `
+    <div class="d-top">${glyph(L.state)}${L.kind === 'main' ? '<span class="name">Main agent</span>' : roleTag(L)}<span class="word">${word}</span><span class="sp"></span>${action}</div>
+    <div class="d-desc">${L.desc}</div>
+    <div class="d-stats"><span class="led" data-uses>${String(total).padStart(2, '0')}</span>
+      <span class="lbl"><b>tool calls</b> in ${span}<br>${L.kind === 'main' ? (data.lanes.length > 1 ? `${data.lanes.length - 1} subagents spawned` : 'has not delegated yet') : `started ${T(-L.start, ' ago')}`}</span></div>
+    <div class="mix">${Object.keys(counts).filter(k => counts[k]).map(k => `<i style="flex:${counts[k]};background:var(${FAM[k].v})"></i>`).join('')}</div>
+    <ul class="keys">${Object.keys(FAM).map(k => `<li class="${counts[k] ? '' : 'zero'}" style="--fc:var(${FAM[k].v})"><i></i>${FAM[k].label}<span>${counts[k]}</span></li>`).join('')}</ul>
+    <ol class="recent" aria-label="Latest tool calls">${pending}${recent}</ol>`
+}
+function showDetail(){ const L = lane(hovered) || lane(selected) || lane('main'); const d = document.getElementById('detail'); if (d) { d.innerHTML = detailHTML(L); d.dataset.of = L.id; d.setAttribute('style', rc(L)) } }
+
+/* ---------- whole panel: only on events (start, finish, spawn, approval) ---------- */
+function render(){
+  const side = document.getElementById('side')
+  trackW = side.clientWidth - 40 - GUT
+  pps = trackW / W_SEC
+  if (!lane(selected)) selected = 'main'
+  const main = lane('main')
+  const active = data.lanes.filter(l => l.kind === 'sub' && live(l)).sort((a, b) => a.start - b.start)
+  const done = data.lanes.filter(l => l.kind === 'sub' && !live(l)).sort((a, b) => b.end - a.end)
+  const need = active.filter(l => l.state === 'perm' || l.state === 'wait').length
+  const summary = data.lanes.length > 1
+    ? `1 main · ${active.length} running${need ? ` · <span style="color:var(--state-perm)">${need} needs you</span>` : ''}${done.length ? ` · ${done.length} done` : ''}`
+    : '1 main · no subagents'
+  side.style.setProperty('--tw', `${trackW}px`)
+  side.style.setProperty('--grid', `${(60 * pps).toFixed(2)}px`)
+  side.style.setProperty('--gut', `${GUT - 8}px`)
+  side.innerHTML = `
+    <section aria-label="Agents">
+      <h4>Agents<span class="sp"></span><small>${summary}</small></h4>
+      <div class="tl">
+        <div class="ruler" aria-hidden="true">${rulerHTML()}</div>
+        <div class="lanes" id="lanes">
+          <span class="nowline" style="left:${trackW}px"></span>
+          ${laneHTML(main)}
+          ${active.map(laneHTML).join('')}
+          ${done.length ? `<div class="lgroup">Finished<span class="mono">${done.length} · ${fmt(done.reduce((a, d) => a + d.end - d.start, 0))}</span></div>${done.map(laneHTML).join('')}` : ''}
+        </div>
+        ${data.lanes.length > 1 ? '' : ghostHTML()}
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </section>
+    ${rest()}`
+  data.lanes.forEach(l => l.fresh = false)
+  const grp = side.querySelector('.lgroup'), nl = side.querySelector('.nowline')
+  if (grp) nl.style.bottom = `${side.querySelector('#lanes').clientHeight - grp.offsetTop + 4}px`
+  showDetail()
+  placeWorlds(false)
+}
+
+function rest(){
+  return `
+    <div style="display:flex;align-items:center;gap:7px"><h4 style="margin:0">Links</h4><span style="flex:1"></span><span class="btn">GitHub</span><span class="btn">Open in editor</span></div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="fold"><span>Session facts</span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">+214 −38 · 5 MCP</span><span class="chev">›</span></button>
+      <button class="fold"><span>Memory</span><span class="sp"></span><span style="font-size:11.5px;color:var(--ink-3)">orky · 42 pages</span><span class="chev">›</span></button>
+    </div>
+    <span style="flex:1"></span>
+    <button class="btn primary">Mark done</button>`
+}
+
+/* time scrolls: each lane's drawing slides left; nothing is rebuilt */
+function placeWorlds(animate){
+  const target = animate && !reduce ? nowS() + 1 : nowS()
+  document.querySelectorAll('[data-world]').forEach(w => {
+    w.classList.toggle('anim', animate && !reduce)
+    w.style.transform = `translateX(${(trackW - target * pps).toFixed(2)}px)`
+  })
+}
+
+/* a live tool call lands on a lane: append one tick, refresh that lane's text */
+function addCall(L, c){
+  L.calls.push(c)
+  const w = document.querySelector(`[data-world="${L.id}"]`); if (w) w.insertAdjacentHTML('beforeend', tick(c, true))
+  const node = document.querySelector(`.lane[data-id="${L.id}"]`)
+  if (node) node.setAttribute('aria-label', laneLabel(L))
+  if (L.kind === 'main'){ const d = document.querySelector('[data-doing]'); if (d) d.innerHTML = `⎿ <b>${c.name}</b> ${c.arg}` }
+  const det = document.getElementById('detail'); if (det && det.dataset.of === L.id) showDetail()
+}
+const liveR = rng(7)
+function clock(){
+  const n = nowS()
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = fmt(+el.dataset.t + n) + (el.dataset.suf || '') })
+  placeWorlds(true)
+  data.lanes.forEach(L => {
+    if (L.state !== 'work') return
+    const busy = L.calls.length && L.calls[L.calls.length - 1].t + L.calls[L.calls.length - 1].d > n
+    if (!busy && liveR() < (L.kind === 'main' ? .32 : .38)) addCall(L, call(pick(MIX[L.kind === 'main' ? 'main' : L.role], liveR), n, liveR))
+  })
+}
+
+/* the scripted replay: one subagent finishes, a Plan subagent spawns, the approval is granted */
+function play(){
+  timers.forEach(clearTimeout); timers = []
+  data = seed(); t0 = Date.now(); selected = 'main'; hovered = null; render()
+  if (scene === 'solo') return
+  const at = (ms, fn) => timers.push(setTimeout(() => { fn(); render() }, ms))
+  at(5000, () => { const s = lane('s1'); s.state = 'done'; s.end = nowS() })
+  at(8000, () => {
+    const t = nowS()
+    data.lanes.push({ id:'s4', kind:'sub', role:'Plan', desc:'Plan the empty and many-subagent states', state:'work', start:t, calls:[call('read', t + .4, rng(4))], fresh:true })
+  })
+  at(12000, () => { const s = lane('s3'); const t = nowS(); s.state = 'work'; s.permEnd = t; s.calls.push({ t, fam:'bash', name:'Bash', arg:'pnpm test', d:9 }) })
+}
+
+/* ---------- interaction ---------- */
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200) }
+function flashTerm(){ const t = document.getElementById('term'); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1200) }
+const side = document.getElementById('side')
+side.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go){ e.stopPropagation(); flashTerm(); toast('Terminal focused: approve Bash(pnpm test) there'); return }
+  const op = e.target.closest('[data-open]'); if (op){ const L = lane(op.dataset.open); toast(`Would open the ${L.role} transcript`); return }
+  if (e.target.closest('[data-show]')){ flashTerm(); return }
+  const ln = e.target.closest('.lane'); if (!ln) return
+  if (selected === ln.dataset.id && ln.dataset.id !== 'main'){ const L = lane(selected); toast(`Would open the ${L.role} transcript`); return }
+  selected = ln.dataset.id
+  side.querySelectorAll('.lane').forEach(n => n.classList.toggle('sel', n.dataset.id === selected))
+  showDetail()
+})
+side.addEventListener('keydown', (e) => { const ln = e.target.closest('.lane'); if (ln && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); ln.click() } })
+side.addEventListener('mouseover', (e) => { const ln = e.target.closest('.lane'); const id = ln ? ln.dataset.id : null; if (id !== hovered && (ln || !e.target.closest('#detail'))){ hovered = id; showDetail() } })
+side.addEventListener('mouseleave', () => { hovered = null; showDetail() })
+
+setInterval(clock, 1000)
+addEventListener('resize', () => render())
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { scene = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); play() })
+document.getElementById('replay').onclick = play
+play()
+</script>
+</body>
+</html>
