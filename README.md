@@ -38,9 +38,10 @@ Every task runs in its own git worktree, on the account and harness you pick. Fr
 
 - **Start from anything** — paste a pull request, a Linear or Notion link, or type a name; Orky picks review or dev and starts it
 - **Task list** — most recently opened first, or grouped by project, with type, harness and done filters
-- **Sidebar** — sections, projects grouped by account with a filter, and a card per live session with its context meter
-- **Know which agent needs you** — each live session reads as working, waiting for you, asking for approval or stopped on an error; the ones that need you move to the top, the page title counts them, and a browser notification can tell you (Claude Code has its own rules; other harnesses report activity)
-- **Usage limits** — each account's 5-hour and weekly windows for Claude Code, and the Codex plan's windows, with when they reset, on the Accounts screen and in the sidebar
+- **Need-you lane** — sessions waiting for you, asking for approval or stopped on an error line up beside the task list, oldest first, answered with J/K, Enter and R
+- **Top bar** — open session tabs with their state, need/working/idle counters and the tightest usage limit as a budget pill
+- **Know which agent needs you** — each live session reads as working, waiting for you, asking for approval or stopped on an error; the ones that need you go to the lane, the top bar and the page title count them, and a browser notification can tell you (Claude Code has its own rules; other harnesses report activity)
+- **Usage limits** — each account's 5-hour and weekly windows for Claude Code, and the Codex plan's windows, with when they reset, on the Accounts screen and in the top bar's budget pill
 - **Any harness** — run a task on Claude Code, Codex, Pi or OpenCode and see which one each session uses (needs CW 0.3.0)
 - **Task detail** — the agent's terminal with context used, tokens and cost read from its status line, the task's changes against its base branch, its pull request with checks and review, MCPs, plugins and stack, plus GitHub and Open in editor (VS Code, Cursor, Windsurf, Zed)
 - **Safe close** — Done asks first when a task has uncommitted changes, unpushed commits or an open pull request
@@ -50,7 +51,7 @@ Every task runs in its own git worktree, on the account and harness you pick. Fr
 - **Skills** — browse and edit global, account and project skills side by side, install from skills.sh, or start a session that writes one; see the skills your Claude Code plugins bring, update a plugin per account, and propose a new skill to a plugin's repository as a pull request
 - **Prototypes** — launches [Liveframe](https://liveframe.monokulabs.com): create or pull a frame, open an agent in it, push a version
 - **Projects** — create, register, move and delete projects without leaving the dashboard
-- **Dark and light themes** — system fonts, reduced-motion aware, and a layout that folds into an icon rail or an overlay on narrow windows
+- **Night and Day themes** — the Aurora+ look (type colour blocks, state stickers, LED counters), reduced-motion aware, and a layout that folds into an icon rail or an overlay on narrow windows
 
 ### Under the hood
 
@@ -60,60 +61,33 @@ Orky runs on [CW (Coding Workspace)](https://github.com/avarajar/cw), an open-so
 
 ## Screenshots
 
-> Screenshots use demo data.
+> **[See it moving on the landing page →](https://avarajar.github.io/orky/)** Each feature has a short video there. The images below are frames from those videos, made with Remotion from sample data (`site/video`).
 
 ### Tasks
-Paste a pull request, a ticket or a name into the start card: Orky detects the type and starts it on the right project and harness. Tasks are listed most recently opened first.
+Paste a pull request, a ticket or a name into the start card: Orky detects the type and starts it on the right project and harness. Sessions that need you line up in the lane on the left, oldest first; the top bar counts them.
 
-![Task list](docs/screenshots/task-list.png)
+![Task list with the need-you lane](docs/screenshots/task-list.jpg)
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/task-list-by-project.png" alt="Tasks grouped by project" /><br /><sub><b>By project</b> — one card per project with its account and stack</sub></td>
-    <td width="50%"><img src="docs/screenshots/task-list-light.png" alt="Task list in the light theme" /><br /><sub><b>Light theme</b> — switch from the sidebar or with ⌘J</sub></td>
+    <td width="50%"><img src="docs/screenshots/start-card.jpg" alt="Start card detecting a task type" /><br /><sub><b>Start from anything</b> — a ticket, a pull request or a name; the card takes the type's colour</sub></td>
+    <td width="50%"><img src="docs/screenshots/need-you.jpg" alt="Need-you lane with state stickers" /><br /><sub><b>Who needs you</b> — waiting, asking for approval or stopped on an error, answered from the keyboard</sub></td>
   </tr>
 </table>
-
-### Session States
-Every live session says what its agent is doing. The ones waiting for you or asking for approval go to the top of the sidebar, and each account's usage limits sit below them.
-
-![Session states and usage limits](docs/screenshots/session-states.png)
 
 ### Task Detail
-The agent's terminal, framed, with the metrics its status line reports, the task's commits and unpushed work, the branch (click to copy), and the MCPs, plugins and stack behind it.
+The agent's terminal in the browser, with the context ring, tokens, cost and diff from its status line, and permission prompts you can answer right there.
 
-![Task detail](docs/screenshots/task-detail.png)
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/tab-menu.png" alt="Add tab menu" /><br /><sub><b>+ menu</b> — start a new task or resume one in another tab</sub></td>
-    <td width="50%"><img src="docs/screenshots/command-palette.png" alt="Command palette" /><br /><sub><b>⌘K palette</b> — live sessions, tasks, projects and commands</sub></td>
-  </tr>
-</table>
-
-### New Task
-A drawer over the list. The type, harness, model and workflow are one click each, and the exact `cw` command is shown before you start.
-
-![New task drawer](docs/screenshots/new-task.png)
-
-### Accounts
-Each account with every harness: connected, API key, local model, or a Connect button, and its usage windows with when they reset.
-
-![Accounts](docs/screenshots/accounts.png)
-
-### Skills
-The skill list and its editor side by side, with references as tabs and a search that falls through to skills.sh.
-
-![Skills](docs/screenshots/skills.png)
+![Task detail](docs/screenshots/task-detail.jpg)
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/project-filter.png" alt="Project view" /><br /><sub><b>Project view</b> — pick a project in the sidebar to see its tasks, MCPs and actions</sub></td>
-    <td width="50%"><img src="docs/screenshots/create-project.png" alt="Add a project" /><br /><sub><b>Add a project</b> — create one with <code>cw create</code> or register an existing repo</sub></td>
+    <td width="50%"><img src="docs/screenshots/command-palette.jpg" alt="Command palette" /><br /><sub><b>⌘K palette</b> — live sessions, projects and commands, all from the keyboard</sub></td>
+    <td width="50%"><img src="docs/screenshots/harnesses.jpg" alt="Harness picker and usage limits" /><br /><sub><b>Every harness, every account</b> — Claude Code, Codex, Pi and OpenCode, with each account's limits</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/prototype.png" alt="Liveframe frames" /><br /><sub><b>Prototypes</b> — Liveframe frames on this machine, each one an agent away</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/mobile.png" alt="Narrow window" width="220" /><br /><sub><b>Narrow windows</b> — the sidebar becomes an overlay</sub></td>
+    <td width="50%"><img src="docs/screenshots/narrow.jpg" alt="Narrow window with the overlay sidebar" /><br /><sub><b>It folds</b> — icon rail on narrow windows, overlay sidebar at phone width; local by default</sub></td>
+    <td width="50%" valign="top"><sub>Also in the console: <b>Accounts</b> (every harness per account, logins and usage windows), <b>Skills</b> and <b>Plugins</b> (edit, install, propose), <b>Prototypes</b> (Liveframe frames), <b>Memory</b> (Kioku brains) and <b>Modules</b>.</sub></td>
   </tr>
 </table>
 
@@ -258,20 +232,23 @@ The dashboard is a Preact SPA with this component structure:
 
 ```
 App → Shell (sidebar + main column, theme)
+├── TopBar (page pill, session tabs with state, need/working/idle counters, budget pill)
 ├── useTabManager (tab state, sessionStorage, ⌘1–5 / ⌘W / ⌘L)
 ├── useTaskFilters (project/type/harness filters, derived data)
 ├── useHarnesses (shared `cw doctor` store, 3 s polling)
+├── useSessionStates (live session states, 2 s polling, notifications)
 ├── useTerminalMetrics (context, tokens and cost from each tab's status line)
 │
-├── Sidebar → nav, projects by account (filter, fold), live session cards, appearance
+├── Sidebar → nav, modules, projects by account (filter, fold), appearance
 ├── Views
-│   ├── TaskList → StartCard (type inference), filters, Recent / By project, ProjectBanner
+│   ├── TaskList → Lane (sessions that need you) beside the board: StartCard (type inference), filters, Recent / By project, ProjectBanner
 │   ├── Accounts → account cards, device login, API key
 │   ├── Skills → list + editor, create, skills.sh search
-│   └── Prototypes → Liveframe frames: create, pull, push, open an agent
+│   ├── Prototypes → Liveframe frames: create, pull, push, open an agent
+│   ├── Memory → Kioku brains and project chains
+│   └── ModuleView → a module's page
 ├── Tabs (kept mounted while the list is shown)
-│   ├── TabBar → pill tabs, + menu
-│   └── TaskDetail → identity, metric strip, context panel, terminal
+│   └── TaskDetail → state sticker, title, figures with context ring, side panel, terminal
 ├── NewTask drawer → HarnessPicker
 ├── CommandPalette (⌘K, /)
 └── CreateProjectModal → DirectoryPicker
@@ -321,154 +298,6 @@ backs the QA view.
 
 ## Development
 
-To work on Orky itself:
-
-```bash
-pnpm install
-pnpm dev
-```
-
-<br />
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────┐
-│              FORGE CONSOLE (Preact + UnoCSS)         │
-│    ~130KB gzipped with xterm.js · dark/light themes  │
-└───────────────────────┬──────────────────────────────┘
-                        │ HTTP + WebSocket
-┌───────────────────────┼──────────────────────────────┐
-│              FORGE SERVER (Hono)                       │
-│                                                       │
-│   Origin guard (same machine) · bearer auth (team)    │
-│                                                       │
-│   CW Reader    PTY Manager    Login Manager           │
-│   (sessions,   (node-pty,     (device code,           │
-│    projects,    xterm.js)      API key import)        │
-│    MCPs)                                              │
-│                                                       │
-│   Skills       Liveframe      Module Loader           │
-│   (skills.sh)  (lf CLI)       (forge-module.json)     │
-│                                                       │
-│   SQLite (local) ──── or ──── PostgreSQL (team)       │
-└───────────────────────┬───────────────────────────────┘
-                        │
-          ┌─────────────┼─────────────┐
-          │             │             │
-     ~/.cw/        ~/.claude/     Harness: Claude Code,
-     sessions      settings       Codex, Pi, OpenCode
-     projects      plugins        (spawned via cw work,
-     accounts      MCPs           review, launch)
-```
-
-### Tech Stack
-
-| Layer | Tech |
-|-------|------|
-| Server | Hono (Node.js) |
-| Dashboard | Preact + UnoCSS + Vite |
-| Terminal | xterm.js + node-pty (WebSocket) |
-| Database | node:sqlite (local) / PostgreSQL (team) |
-| CLI | Commander.js |
-| Build | Turborepo |
-| Tests | Vitest (349 tests in `packages/core`) |
-| Language | TypeScript (strict) |
-
-### Monorepo Structure
-
-```
-packages/
-  core/       → Hono server, CW reader, PTY manager, harness logins, skills, Liveframe, DB
-  console/    → Preact dashboard (app, pages, components, hooks, design tokens)
-  ui/         → Shared components (Terminal, StatusCard, ActionButton, Toast...)
-  sdk/        → Module SDK v1 (definePanel, defineModule, defineAction, defineRoute, defineJob, onEvent, types)
-  cli/        → CLI commands (orky init/console/doctor/module/project/run)
-  platform/   → Entry point and the published package (`orky-cw` on npm, also published as `forge-cw`), with CW bundled
-modules/
-  mod-hello/      — Minimal example manifest
-  mod-dev/        — CW wrapper (worktrees, sessions)
-  mod-scaffold/   — Project creation wizard
-  mod-planning/   — Linear + Notion + diagrams
-  mod-design/     — Figma + tokens + wireframes
-  mod-qa/         — qa-pilot escalation inbox (PRs that need a human)
-  mod-release/    — Deploy, flags, rollback, changelog
-  mod-monitor/    — Health, errors, uptime, costs
-```
-
-<br />
-
-## Console Architecture
-
-The dashboard is a Preact SPA with this component structure:
-
-```
-App → Shell (sidebar + main column, theme)
-├── useTabManager (tab state, sessionStorage, ⌘1–5 / ⌘W / ⌘L)
-├── useTaskFilters (project/type/harness filters, derived data)
-├── useHarnesses (shared `cw doctor` store, 3 s polling)
-├── useTerminalMetrics (context, tokens and cost from each tab's status line)
-│
-├── Sidebar → nav, projects by account (filter, fold), live session cards, appearance
-├── Views
-│   ├── TaskList → StartCard (type inference), filters, Recent / By project, ProjectBanner
-│   ├── Accounts → account cards, device login, API key
-│   ├── Skills → list + editor, create, skills.sh search
-│   └── Prototypes → Liveframe frames: create, pull, push, open an agent
-├── Tabs (kept mounted while the list is shown)
-│   ├── TabBar → pill tabs, + menu
-│   └── TaskDetail → identity, metric strip, context panel, terminal
-├── NewTask drawer → HarnessPicker
-├── CommandPalette (⌘K, /)
-└── CreateProjectModal → DirectoryPicker
-```
-
-Design tokens (colors, shadows, motion) live in `styles/theme.css` for both themes; type colors and helpers live in `config/types.ts`.
-
-### Keyboard
-
-| Keys | Action |
-|------|--------|
-| `⌘K` or `/` | Command palette |
-| `N` | New task |
-| `P` | Add a project |
-| `⌘J` | Switch light and dark |
-| `⌘1`–`⌘5` | Go to a tab |
-| `⌘←` `⌘→` | Previous or next tab |
-| `⌘W` | Close the tab |
-| `⌘L` | Back to the task list |
-
-<br />
-
-## Modules
-
-> The server loads module manifests from `~/.forge/modules` (`orky module add`) and runs their actions through `/api/actions`. mod-qa ships with `orky` and backs the QA view, so it needs no install. The dashboard does not render module panels today: they were dropped when the console became a CW task launcher.
-
-Orky supports extensible modules via `forge-module.json` manifests. Each module declares panels, actions, and detectors:
-
-```json
-{
-  "name": "@forge-dev/mod-qa",
-  "displayName": "QA",
-  "icon": "test-tube",
-  "actions": [
-    { "id": "run-tests", "label": "Run Tests", "command": "pnpm vitest", "streaming": true },
-    { "id": "approve", "label": "Approve", "command": "gh pr edit \"$FORGE_PARAM_PR\" --add-label qa:approved", "params": { "PR": { "pattern": "\\d+" } } }
-  ],
-  "detectors": [
-    { "tool": "vitest", "files": ["vitest.config.*"], "suggestion": "Vitest detected" }
-  ]
-}
-```
-
-An action with `params` takes them in the request body (`{ "projectId": …, "params": { "PR": "42" } }`). Every declared param is required and must match its whole pattern; anything else gets a 400. The command reads the values only from `FORGE_PARAM_<NAME>` environment variables, so quote them (`"$FORGE_PARAM_PR"`) and never build the command from them.
-
-Panels are Preact components using `definePanel()` from `@forge-dev/sdk`.
-
-<br />
-
-## Development
-
 ```bash
 pnpm install          # Install all workspace deps
 pnpm dev              # Dev mode (all packages)
@@ -487,7 +316,7 @@ The Bump CW workflow checks CW's `main` every day and opens a pull request that 
 ### Run specific package
 
 ```bash
-cd packages/core && pnpm vitest        # Core tests (the only package with tests)
+cd packages/core && pnpm vitest        # core tests
 cd packages/console && pnpm vite       # Dashboard dev server
 ```
 
