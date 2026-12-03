@@ -6,11 +6,12 @@
   <title>Orky — The command post for your coding agents.</title>
   <meta name="description" content="A visual dashboard for your coding agents. Start a task from a pull request or a ticket, watch its terminal, know when it needs you, and see what it costs, on Claude Code, Codex, Pi or OpenCode." />
   <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0B0D22" />
   <meta property="og:title" content="Orky — The command post for your coding agents." />
   <meta property="og:description" content="A visual dashboard for your coding agents, on Claude Code, Codex, Pi or OpenCode. Open source, runs on your machine." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://avarajar.github.io/orky/" />
-  <meta property="og:image" content="https://avarajar.github.io/orky/screenshots/task-list.png" />
+  <meta property="og:image" content="https://avarajar.github.io/orky/videos/hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <script>
@@ -21,23 +22,27 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&text=0123456789%25&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="preload" as="image" href="videos/hero.jpg" fetchpriority="high" />
   <script type="module" src="main.js"></script>
 </head>
 <body>
   <header class="header">
     <div class="header-row">
       <a class="mark" href="#top" aria-label="Orky, back to top">
-        <img class="mark-img" src="favicon.svg" width="26" height="26" alt="" />
+        <img class="mark-img" src="favicon.svg" width="28" height="28" alt="" />
         <span class="mark-name">Orky</span>
       </a>
-      <span class="header-sep" aria-hidden="true"></span>
-      <span class="header-meta">v0.1.0 · MIT · 127.0.0.1</span>
+      <span class="header-meta">MIT · 127.0.0.1</span>
       <div class="spacer"></div>
       <nav class="nav" aria-label="Sections">
-        <a href="#features"><b>01</b> features</a>
-        <a href="#how"><b>02</b> how</a>
-        <a href="#start"><b>03</b> install</a>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#start">Install</a>
       </nav>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch light and dark" title="Switch light and dark (⌘J)">☀</button>
       <a class="gh-btn" href="https://github.com/avarajar/orky">
@@ -49,14 +54,20 @@
 
   <main>
     <section id="top" class="hero">
+      <div class="aurora" aria-hidden="true"></div>
       <div class="wrap hero-row">
         <div class="hero-text">
-          <p class="kicker"><span class="dot live"></span>open source · MIT · runs on your machine</p>
-          <h1>The command post for your coding agents.<span class="caret" aria-hidden="true"></span></h1>
+          <p class="kicker"><span class="sticker sm" style="--c:var(--state-work)"><span class="dot live" aria-hidden="true"></span>open source</span>MIT · runs on your machine</p>
+          <h1>The command post for your coding agents.</h1>
           <p class="hero-sub">A visual dashboard for your coding agents. Start a task from a pull request or a ticket, watch its terminal, know when it needs you, and see what it costs, on Claude Code, Codex, Pi or OpenCode.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#start">Get started</a>
             <a class="btn btn-secondary" href="https://github.com/avarajar/orky">View on GitHub</a>
+          </div>
+          <div class="cmd">
+            <span class="cmd-prompt" aria-hidden="true">$</span>
+            <code>npx orky-cw</code>
+            <button type="button" class="copy" data-copy>Copy</button>
           </div>
         </div>
 
@@ -66,138 +77,175 @@
               <span class="dot live" aria-hidden="true"></span>live demo
               <span class="demo-hint">— type or paste anything</span>
             </p>
-            <div class="start-card">
-            <div class="start-row">
-              <input class="start-input" type="text" data-task value="https://github.com/example/triton/pull/8601" aria-label="Paste a pull request, a ticket or a task name" placeholder="Paste a pull request, a ticket, or type a name" />
-              <span class="type-pill"><span class="type-tile" data-type-tile>R</span><span data-type-label>Review</span></span>
-              <a class="start-go" href="#start" title="In the demo this just jumps to the install steps">Start</a>
+            <div class="start-card" data-start-card data-type="review">
+              <div class="start-row">
+                <span class="type-block" aria-hidden="true"><span data-type-tile>R</span></span>
+                <input class="start-input" type="text" data-task value="https://github.com/example/atlas-web/pull/311" aria-label="Paste a pull request, a ticket or a task name" placeholder="Paste a pull request, a ticket, or type a name" />
+                <span class="type-chip"><span data-type-label>Review</span></span>
+                <a class="start-go" href="#start" title="In the demo this just jumps to the install steps">Start</a>
+              </div>
+              <p class="start-msg" data-type-msg aria-live="polite">Pull request detected — this becomes a review on atlas-web, run by Codex.</p>
+              <div class="try-row">
+                <span class="try-label">try</span>
+                <button type="button" class="try-pill" data-try="https://github.com/example/atlas-web/pull/311">a pull request</button>
+                <button type="button" class="try-pill" data-try="ATL-311">ATL-311</button>
+                <button type="button" class="try-pill" data-try="https://notion.so/Redesign-the-palette-9f2a">a Notion page</button>
+                <button type="button" class="try-pill" data-try="performance">a name</button>
+              </div>
             </div>
-            <p class="start-msg" data-type-msg aria-live="polite">Pull request detected — this becomes a review on triton, run by Codex.</p>
-            <div class="try-row">
-              <span class="try-label">try</span>
-              <button type="button" class="try-pill" data-try="https://github.com/example/triton/pull/8601">a pull request</button>
-              <button type="button" class="try-pill" data-try="MER-6962">MER-6962</button>
-              <button type="button" class="try-pill" data-try="https://notion.so/Redesign-the-palette-9f2a">a Notion page</button>
-              <button type="button" class="try-pill" data-try="performance">a name</button>
-            </div>
-            </div>
-          </div>
-
-          <div class="cmd">
-            <span class="cmd-prompt" aria-hidden="true">$</span>
-            <code>npx orky-cw</code>
-            <button type="button" class="copy" data-copy>Copy</button>
           </div>
         </div>
       </div>
 
-      <div class="shot-band">
-        <div class="window">
-          <div class="window-bar" aria-hidden="true">
-            <span class="light-dot" style="background:#ff5f57"></span>
-            <span class="light-dot" style="background:#febc2e"></span>
-            <span class="light-dot" style="background:#28c840"></span>
-            <span class="window-url">localhost:3000</span>
+      <div class="wrap hero-video">
+        <figure class="vid" data-video="hero" data-autoplay>
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+              <button type="button" class="vid-toggle" data-video-toggle aria-label="Play video" hidden>Play</button>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="56" height="56" alt="" /></div>
+              <video muted loop playsinline preload="auto" poster="videos/hero.jpg" aria-label="Orky in use: a Linear link is pasted, the task starts, it lands in the need-you lane, it is approved from the keyboard and the agent keeps working."></video>
+            </div>
           </div>
-          <img data-hero-shot src="screenshots/task-list.png" width="1440" height="900" fetchpriority="high" alt="The Orky task list: a start card with a pasted pull request, filters, and eight recent tasks with their harness and elapsed time." />
-        </div>
+        </figure>
         <div class="session" aria-hidden="true">
           <div class="session-head">
-            <span class="dot live"></span>
             <span class="session-name">performance</span>
-            <span class="chip chip-sm chip-codex">Codex</span>
+            <span class="hchip" style="--h:var(--forge-harness-codex)">Codex</span>
           </div>
-          <p class="session-path">triton · task/performance</p>
-          <p class="session-state" data-hero-state><span class="dot"></span><span data-hero-state-label>Working</span></p>
+          <p class="session-path">atlas-web · task/performance</p>
+          <span class="sticker" data-hero-state style="--c:var(--state-work)"><span class="dot live"></span><span data-hero-state-label>Working</span></span>
           <div class="session-stats">
-            <span>Context <span data-ctx-pct>41</span>%</span>
-            <span class="mono" data-ctx-meta>127k · $2.38</span>
+            <span class="led" data-ctx-led><span data-ctx-pct>41</span>%</span>
+            <span class="session-meta">context<br /><span class="mono" data-ctx-meta>127k · $2.38</span></span>
           </div>
-          <div class="meter"><div class="meter-fill" data-ctx-fill></div></div>
         </div>
       </div>
 
       <div class="wrap">
         <div class="harness-band">
           <span class="band-label">runs on</span>
-          <span class="chip chip-claude">Claude Code</span>
-          <span class="chip chip-codex">Codex</span>
-          <span class="chip chip-pi">Pi</span>
-          <span class="chip chip-opencode">OpenCode</span>
+          <span class="hchip" style="--h:var(--forge-harness-claude)">Claude Code</span>
+          <span class="hchip" style="--h:var(--forge-harness-codex)">Codex</span>
+          <span class="hchip" style="--h:var(--forge-harness-pi)">Pi</span>
+          <span class="hchip" style="--h:var(--forge-harness-opencode)">OpenCode</span>
         </div>
       </div>
     </section>
 
-    <section class="problem band">
+    <section class="problem">
       <div class="wrap-narrow problem-row" data-reveal>
         <div class="problem-text">
           <p class="problem-q">Five agents. Five terminals. Three accounts. Which one is still running, and what did it push?</p>
           <p class="problem-a">Orky puts them in one place.</p>
         </div>
         <div class="stair" aria-hidden="true">
-          <div class="stair-row"><span class="tile c-orange">D</span><code>~/w/forge · task/initial</code><span class="stair-q">running?</span></div>
-          <div class="stair-row"><span class="tile c-blue">R</span><code>~/w/triton · review/pr-8589</code><span class="stair-q">which account?</span></div>
-          <div class="stair-row"><span class="tile c-purple">L</span><code>~/w/seimseim · loop/babysit</code><span class="stair-q">pushed?</span></div>
+          <div class="stair-row"><span class="tblk" style="--t:var(--type-task);--to:var(--type-task-on)">D</span><code>~/w/atlas-web · task/initial</code><span class="stair-q">running?</span></div>
+          <div class="stair-row"><span class="tblk" style="--t:var(--type-review);--to:var(--type-review-on)">R</span><code>~/w/pulse-api · review/pr-311</code><span class="stair-q">which account?</span></div>
+          <div class="stair-row"><span class="tblk" style="--t:var(--type-loop);--to:var(--type-loop-on)">L</span><code>~/w/ledger · loop/babysit</code><span class="stair-q">pushed?</span></div>
         </div>
       </div>
     </section>
 
-    <section id="features" class="wrap-narrow features" data-reveal>
-      <article class="feature lift">
+    <section id="features" class="wrap-narrow features">
+      <article class="feature">
         <div class="feature-text">
           <span class="feature-num">01</span>
           <h2>Start from anything.</h2>
           <p>Paste a pull request, a Linear or Notion link, or type a name. Orky picks review or dev and starts it on the right project and harness.</p>
           <div class="pills">
-            <span class="pill">Pull request → Review</span>
-            <span class="pill">MER-6962 → Dev</span>
-            <span class="pill">Notion → Dev</span>
+            <span class="tchip" style="--t:var(--type-review);--to:var(--type-review-on)">Pull request → Review</span>
+            <span class="tchip" style="--t:var(--type-task);--to:var(--type-task-on)">ATL-311 → Dev</span>
+            <span class="tchip" style="--t:var(--type-task);--to:var(--type-task-on)">Notion → Dev</span>
           </div>
         </div>
-        <div class="feature-shot">
-          <img src="screenshots/new-task.png" width="1440" height="900" loading="lazy" alt="The new task drawer: type, harness, model and workflow pickers with the exact cw command shown before starting." />
-        </div>
+        <figure class="vid" data-video="start">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="A link is pasted into the start card, which detects the type, tints and starts the task."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="start" aria-label="Steps in the video" hidden></ol>
       </article>
 
-      <article class="feature flip lift">
-        <div class="feature-shot">
-          <img src="screenshots/task-detail.png" width="1440" height="900" loading="lazy" alt="Task detail: the agent's terminal with context, tokens and cost, commits, unpushed work and the pull request." />
-        </div>
+      <article class="feature flip">
         <div class="feature-text">
           <span class="feature-num">02</span>
           <h2>The agent's terminal, in the browser.</h2>
           <p>Context used, tokens and cost from its status line, plus commits, unpushed work, the pull request and its checks. Open the worktree in VS Code, Cursor, Windsurf or Zed. Done asks first when closing a task would lose work.</p>
         </div>
+        <figure class="vid" data-video="terminal">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="Task detail: the agent types in its terminal, the context ring fills and the diff grows."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="terminal" aria-label="Steps in the video" hidden></ol>
       </article>
 
-      <article class="feature lift">
+      <article class="feature">
         <div class="feature-text">
           <span class="feature-num">03</span>
           <h2>Know which agent needs you.</h2>
           <p>Orky reads each live terminal and tells you whether the agent is working, waiting for you, asking for approval or stopped on an error. Sessions that need you move to the top, the page title counts them, and a browser notification can tell you when you're looking elsewhere.</p>
-          <div class="pills">
-            <span class="pill"><span class="dot" style="background:var(--green)"></span>Working</span>
-            <span class="pill"><span class="dot" style="background:var(--orange)"></span>Waiting for you</span>
-            <span class="pill"><span class="dot" style="background:var(--red)"></span>Needs approval</span>
+          <div class="pills stickers">
+            <span class="sticker" style="--c:var(--state-work)">Working</span>
+            <span class="sticker" style="--c:var(--state-wait)">Waiting for you</span>
+            <span class="sticker" style="--c:var(--state-perm)">Needs approval</span>
           </div>
         </div>
-        <div class="feature-shot">
-          <img src="screenshots/session-states.png" width="1440" height="900" loading="lazy" alt="The task list with four live sessions in the sidebar: a review that needs approval and a task waiting for you at the top, two working below, and each account's usage limits." />
-        </div>
+        <figure class="vid" data-video="lane">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="Sessions enter the need-you lane with state stickers, the scoreboard changes and one is approved from the keyboard."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="lane" aria-label="Steps in the video" hidden></ol>
       </article>
 
-      <article class="feature flip lift">
-        <div class="feature-shot">
-          <img src="screenshots/accounts.png" width="1440" height="900" loading="lazy" alt="The accounts screen: each harness per account as connected, not installed or a Connect button, with its 5-hour, weekly and monthly usage windows and when they reset." />
-        </div>
+      <article class="feature flip">
         <div class="feature-text">
           <span class="feature-num">04</span>
           <h2>Every harness, every account.</h2>
           <p>One card per account with each harness's status and one-click Connect. Codex logs in with a device code, no terminal. See each account's usage limits, the 5-hour and weekly windows, and when they reset, before a session runs out.</p>
         </div>
+        <figure class="vid" data-video="harness">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="Claude Code, Codex and Pi side by side, each account with its usage budget cells."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="harness" aria-label="Steps in the video" hidden></ol>
       </article>
 
-      <article class="feature lift">
+      <article class="feature">
         <div class="feature-text">
           <span class="feature-num">05</span>
           <h2>Keyboard first.</h2>
@@ -208,66 +256,83 @@
             <div><kbd>⌘J</kbd> Light and dark <span>·</span> <kbd>⌘1–5</kbd> Tabs</div>
           </div>
         </div>
-        <div class="feature-shot">
-          <img src="screenshots/command-palette.png" width="1440" height="900" loading="lazy" alt="The command palette open over the task list, listing live sessions, tasks, projects and commands." />
-        </div>
+        <figure class="vid" data-video="keyboard">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">localhost:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="Moving through sessions with J and K, opening one with Enter and the command palette with ⌘K."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="keyboard" aria-label="Steps in the video" hidden></ol>
       </article>
     </section>
 
     <section class="wrap-narrow more" aria-label="More features">
       <div class="grid" data-reveal>
-        <div class="mini lift">
-          <span class="tile tile-lg c-blue" aria-hidden="true">⌘</span>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--type-task);--to:var(--type-task-on)" aria-hidden="true">⌘</span>
           <h3>Multi-tab sessions</h3>
           <p>Keep several agents open; tabs stay connected while you browse.</p>
         </div>
-        <div class="mini lift">
-          <span class="tile tile-lg c-purple" aria-hidden="true">S</span>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--type-review);--to:var(--type-review-on)" aria-hidden="true">S</span>
           <h3>Skills</h3>
           <p>Browse and edit global, account and project skills, install from skills.sh, and see what your Claude Code plugins bring. Propose a skill and an agent opens the pull request.</p>
         </div>
-        <div class="mini lift">
-          <span class="tile tile-lg c-teal" aria-hidden="true">P</span>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--type-loop);--to:var(--type-loop-on)" aria-hidden="true">P</span>
           <h3>Prototypes</h3>
           <p>Create or pull a Liveframe frame and Orky opens an agent in it. Push it back with one click.</p>
         </div>
-        <div class="mini lift">
-          <span class="tile tile-lg c-orange" aria-hidden="true">/</span>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--type-create);--to:var(--type-create-on)" aria-hidden="true">/</span>
           <h3>Projects</h3>
           <p>Create, register, move and delete projects from the dashboard.</p>
         </div>
-        <div class="mini lift">
-          <span class="tile tile-lg c-neutral" aria-hidden="true">◐</span>
-          <h3>Light and dark</h3>
-          <p>System fonts, reduced-motion aware, works in narrow windows.</p>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--type-general);--to:var(--type-general-on)" aria-hidden="true">◐</span>
+          <h3>Night and Day</h3>
+          <p>Two themes, reduced-motion aware, works in narrow windows.</p>
         </div>
-        <div class="mini lift">
-          <span class="tile tile-lg c-green" aria-hidden="true">◉</span>
+        <div class="mini">
+          <span class="tblk lg" style="--t:var(--state-work);--to:var(--on-state)" aria-hidden="true">◉</span>
           <h3>Live sessions</h3>
-          <p>A sidebar card per running agent with its state and context meter; the ones that need you go first.</p>
+          <p>Every running agent with its state and context; the ones that need you go first.</p>
         </div>
       </div>
     </section>
 
     <section class="wrap-narrow local">
-      <div class="local-card" data-reveal>
-        <div class="phone-slot">
-          <div class="phone">
-            <div class="phone-screen">
-              <img src="screenshots/mobile.png" width="390" height="844" loading="lazy" alt="Orky in a narrow window: the sidebar becomes an overlay and the task list fills the screen." />
-            </div>
-          </div>
-        </div>
-        <div class="local-text">
+      <article class="feature flip">
+        <div class="feature-text">
+          <span class="feature-num">06</span>
           <h2>Local by default, and it folds.</h2>
           <p>Orky listens on <code class="inline-code">127.0.0.1</code> and only answers requests from your own machine: its API starts agents, logs accounts in and can delete project files. A page on another site can't call it, and neither can another computer on your network.</p>
           <div class="status-list">
-            <div class="status"><span class="dot" style="background:var(--green)"></span>Same-machine check on · no authentication needed</div>
-            <div class="status"><span class="dot" style="background:var(--orange)"></span><span><code>FORGE_HOST=0.0.0.0</code> opens it to your network, behind <code>FORGE_AUTH_TOKEN</code></span></div>
-            <div class="status"><span class="dot" style="background:var(--blue)"></span>Team mode adds PostgreSQL and a bearer token</div>
+            <div class="status"><span class="dot" style="background:var(--state-work)"></span><span>Same-machine check on · no authentication needed</span></div>
+            <div class="status"><span class="dot" style="background:var(--state-wait)"></span><span><code>FORGE_HOST=0.0.0.0</code> opens it to your network, behind <code>FORGE_AUTH_TOKEN</code></span></div>
+            <div class="status"><span class="dot" style="background:var(--blue)"></span><span>Team mode adds PostgreSQL and a bearer token</span></div>
           </div>
         </div>
-      </div>
+        <figure class="vid" data-video="folds">
+          <div class="window">
+            <div class="window-bar">
+              <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-url">127.0.0.1:3000</span>
+            </div>
+            <div class="vid-stage">
+              <div class="vid-ph" aria-hidden="true"><img src="favicon.svg" width="48" height="48" alt="" /></div>
+              <video muted loop playsinline preload="none" aria-label="The Orky window narrows and its layout adapts: the sidebar folds into an overlay."></video>
+            </div>
+          </div>
+        </figure>
+        <ol class="steps" data-video-steps="folds" aria-label="Steps in the video" hidden></ol>
+      </article>
     </section>
 
     <section id="how" class="how band">
@@ -282,10 +347,10 @@
             <div class="layer"><b>CW</b><span>Worktrees, sessions, accounts</span></div>
             <div class="link-line" aria-hidden="true"></div>
             <div class="chips">
-              <span class="chip chip-claude">Claude Code</span>
-              <span class="chip chip-codex">Codex</span>
-              <span class="chip chip-pi">Pi</span>
-              <span class="chip chip-opencode">OpenCode</span>
+              <span class="hchip" style="--h:var(--forge-harness-claude)">Claude Code</span>
+              <span class="hchip" style="--h:var(--forge-harness-codex)">Codex</span>
+              <span class="hchip" style="--h:var(--forge-harness-pi)">Pi</span>
+              <span class="hchip" style="--h:var(--forge-harness-opencode)">OpenCode</span>
             </div>
           </div>
           <div class="how-note">
@@ -299,9 +364,9 @@
     <section id="start" class="wrap-narrow start">
       <h2 class="section-title">Get started</h2>
       <p class="start-sub">macOS or Linux, with Node 22.13+, Python 3.9+, bash 4+ (<code>brew install bash</code> on macOS), git, and one harness.</p>
-      <div class="grid steps" data-reveal>
+      <div class="grid install" data-reveal>
         <div class="step">
-          <span class="tile tile-lg c-blue">1</span>
+          <span class="led lg">1</span>
           <h3>Run Orky</h3>
           <div class="code">
             <code>npx orky-cw</code>
@@ -310,12 +375,12 @@
           <p>Sets up what it needs the first time and opens <code>http://localhost:3000</code>. To keep it around: <code>npm i -g orky-cw</code>, then <code>orky</code>.</p>
         </div>
         <div class="step">
-          <span class="tile tile-lg c-blue">2</span>
+          <span class="led lg">2</span>
           <h3>Connect an account</h3>
           <p>Open Accounts, add one and connect Claude Code, Codex, Pi or OpenCode. Codex logs in with a device code, no terminal.</p>
         </div>
         <div class="step">
-          <span class="tile tile-lg c-blue">3</span>
+          <span class="led lg">3</span>
           <h3>Add a project</h3>
           <p>Add a repository from the sidebar, or create a new one, and start your first task from the start card.</p>
         </div>
@@ -323,21 +388,17 @@
     </section>
 
     <section class="closing">
+      <div class="aurora" aria-hidden="true"></div>
       <div class="wrap closing-inner">
-<pre class="banner" aria-hidden="true">    ███████╗ ██████╗ ██████╗  ██████╗ ███████╗
-    ██╔════╝██╔═══██╗██╔══██╗██╔════╝ ██╔════╝
-    █████╗  ██║   ██║██████╔╝██║  ███╗█████╗
-    ██╔══╝  ██║   ██║██╔══██╗██║   ██║██╔══╝
-    ██║     ╚██████╔╝██║  ██║╚██████╔╝███████╗
-    ╚═╝      ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝</pre>
+        <img class="closing-mark" src="favicon.svg" width="88" height="88" alt="" />
         <div class="closing-row">
           <h2>Give your agents<br />a home.</h2>
           <div class="closing-actions">
-            <a class="big-btn big-primary" href="https://github.com/avarajar/orky">
+            <a class="btn btn-primary btn-lg" href="https://github.com/avarajar/orky">
               Star on GitHub
               <span class="big-count" data-stars hidden>★ <span data-stars-n></span></span>
             </a>
-            <a class="big-btn big-outline" href="https://github.com/avarajar/orky#readme">Read the docs</a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/avarajar/orky#readme">Read the docs</a>
           </div>
         </div>
         <div class="facts">
@@ -351,7 +412,7 @@
     <div class="wrap footer-row">
       <div class="footer-brand">
         <div class="mark">
-          <img class="mark-img" src="favicon.svg" width="26" height="26" alt="" />
+          <img class="mark-img" src="favicon.svg" width="24" height="24" alt="" />
           <span class="mark-name">Orky</span>
         </div>
         <p>The command post for your coding agents. Built with Orky, CW and Claude Code.</p>
