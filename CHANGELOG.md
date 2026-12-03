@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.47 (2026-12-03)
+
 ### Changed
 
 - Forge is now called Orky in everything you see: the browser tab, the sidebar, the favicon and messages, and the macOS app (`Orky.app`, its icon, menu and menu bar icon; the release zip is `Orky-<version>-mac-<arch>.zip`). Installing `Orky.app` removes an older `Forge.app` and keeps its macOS permissions and its window data. The npm package (`forge-cw`), the `forge` command, `~/.forge` and the `FORGE_*` variables keep their names for now.
