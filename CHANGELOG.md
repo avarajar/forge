@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.51 (2026-12-03)
+
 ### Added
 
 - Start a session by voice. Hold Shift and right ⌥ (or tap V, or pick Start by voice in ⌘K) and say it: "una sesión general en orky saltando permisos", "la del ticket MON 123 en kioku", "una review de la PR 45 en orky con opus", "una tarea en orky para arreglar el login" or "una sesión en orky con lo que copié". Speech is transcribed on this machine as with dictation and read with plain rules, in Spanish or English: the type, the project (even when Whisper spells it oddly), the account, the harness, the model and whether to skip permissions; a ticket id however Whisper wrote it (after "ticket", "tarea", "task" or "card", in capitals, or with a team key seen in your sessions), a PR number or what is on the clipboard (a link, a PR number or a Linear id). A card shows what was understood and starts it after 3 seconds; Enter starts it now, Esc stops it, Edit opens it in New task. When something is missing (a project, what to work on, a loop's prompt) the card says so and waits. A command that names a session already running (its ticket, PR or task in that project) opens it instead of starting it again, and "retoma", "continúa" or "abre la sesión de…" finds a running one by its project, type or a word of its name ("retoma la de notificaciones"). Say "sin MCPs" to start without any, "con todos los MCPs" to load them all, or nothing (or "solo los MCPs por defecto") for the defaults.
