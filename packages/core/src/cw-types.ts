@@ -49,6 +49,10 @@ export interface CWSession {
   skipPermissions?: boolean
   // Forge's own: MCP tool prefixes (mcp__<server>) a Claude Code session starts without, kept in forge.json beside session.json
   disabledMcps?: string[]
+  // Forge's own, general sessions only: the first prompt, to tell several apart, and the Claude Code transcript
+  // whose conversation a relaunch resumes (harness_session_id holds its id)
+  firstPrompt?: string
+  transcriptPath?: string
 }
 
 export interface CWConfig {

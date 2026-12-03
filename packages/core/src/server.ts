@@ -60,6 +60,7 @@ interface ServerOptions {
 const HOOK_BODY_MAX = 256 * 1024
 const HOOK_FIELD_MAX = 200
 const HOOK_PATH_MAX = 1024
+const PROMPT_WORDS_MAX = 90
 const HOOK_HEAD_FIELDS = ['hook_event_name', 'session_id', 'source', 'notification_type', 'agent_id', 'agent_type', 'tool_name', 'transcript_path'] as const
 
 export function parseHookEvent(raw: string): HookEvent | null {
@@ -95,6 +96,10 @@ export function parseHookEvent(raw: string): HookEvent | null {
     const input = body.tool_input as Record<string, unknown>
     const description = text(input.description)
     if ((extra.toolName === 'Agent' || extra.toolName === 'Task') && description) extra.task = { description, subagentType: text(input.subagent_type) }
+  }
+  if (name === 'UserPromptSubmit' && typeof body.prompt === 'string') {
+    const line = body.prompt.replace(/\s+/g, ' ').trim()
+    if (line) extra.prompt = line.length > PROMPT_WORDS_MAX ? `${line.slice(0, PROMPT_WORDS_MAX - 1)}…` : line
   }
   if (name === 'SubagentStop' && extra.agentId && Array.isArray(body.background_tasks)) {
     const mine = (body.background_tasks as Array<Record<string, unknown>>).find(t => t && t.id === extra.agentId)
@@ -244,7 +249,10 @@ export function createForgeServer(options: ServerOptions) {
     const raw = await c.req.text()
     const event = parseHookEvent(raw)
     if (!event) return c.json({ error: 'A JSON object with hook_event_name is required' }, 400)
-    if (states.hookEvent(key, event)) subagents.event(key, event)
+    if (states.hookEvent(key, event)) {
+      subagents.event(key, event)
+      generalSessions.noteHook(key, event)
+    }
     // an empty answer leaves every decision, a permission included, to Claude Code
     return c.body(null, 204)
   })
@@ -252,8 +260,8 @@ export function createForgeServer(options: ServerOptions) {
   app.post('/api/cw/terminal/kill', async (c) => {
     const { project, sessionDir } = await c.req.json<{ project: string; sessionDir: string }>()
     const sessionId = `${project}::${sessionDir}`
+    // a general session stays listed, so it can be resumed; Mark done (/api/cw/done) is what forgets it
     ptyManager.kill(sessionId)
-    generalSessions.forget(sessionId)
     return c.json({ ok: true })
   })
 

@@ -47,8 +47,8 @@ export interface RemoteCall {
 
 const TAIL_CHARS = 32_000
 
-// what Forge keeps of a Claude Code hook event; never tool output or messages, and of a tool's input only a
-// short target (`toolTarget` in subagents.ts) and an Agent call's description and type
+// what Forge keeps of a Claude Code hook event; never tool output or messages, of a tool's input only a short
+// target (`toolTarget` in subagents.ts) and an Agent call's description and type, of a prompt its first words
 export interface HookEvent {
   name: string
   sessionId?: string
@@ -67,6 +67,8 @@ export interface HookEvent {
   agentTranscriptPath?: string
   // SubagentStop: the subagent's description as Claude Code lists its background tasks
   description?: string
+  // UserPromptSubmit: the prompt's first words, on one line, to name a general session
+  prompt?: string
 }
 
 // Subagent events and SessionEnd change no state; SessionEnd hands the session back to the screen
