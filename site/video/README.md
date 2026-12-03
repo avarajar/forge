@@ -7,6 +7,7 @@ npm ci
 npm run studio                         # preview every scene at http://localhost:3000
 npm run render                         # all scenes → out/
 npm run render -- --only=hero,lane     # some scenes; manifest.json still lists every scene
+npm run readme-shots                   # copy the posters into docs/screenshots for the repo README
 npm run lint                           # eslint + tsc
 ```
 
