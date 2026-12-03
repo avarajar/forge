@@ -30,7 +30,8 @@
     "dev": "remotion studio",
     "render": "node scripts/render.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src && tsc --noEmit"
+    "lint": "eslint src && tsc --noEmit",
+    "readme-shots": "node scripts/readme-shots.mjs"
   },
   "allowScripts": {
     "esbuild": false
