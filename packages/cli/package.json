@@ -4,6 +4,7 @@
   "type": "module",
   "main": "dist/index.js",
   "bin": {
+    "orky": "dist/index.js",
     "forge": "dist/index.js"
   },
   "scripts": {

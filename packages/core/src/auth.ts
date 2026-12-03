@@ -49,7 +49,7 @@ export function bearerAuth(token: string): MiddlewareHandler {
 export function mountAuthRoute(app: Hono, token: string): void {
   app.get('/auth', (c) => {
     if (!sameToken(token, c.req.query('token'))) {
-      return c.text('Wrong or missing token. Open the link Forge printed when it started.', 401)
+      return c.text('Wrong or missing token. Open the link Orky printed when it started.', 401)
     }
     const https = new URL(c.req.url).protocol === 'https:' || c.req.header('X-Forwarded-Proto') === 'https'
     const cookie = [
@@ -70,7 +70,7 @@ export function mountAuthRoute(app: Hono, token: string): void {
 // gets the API and a shell on this machine
 export function remoteAuthProblem(localOnly: boolean, token: string | undefined): string | null {
   if (localOnly) return null
-  if (!token) return 'Forge would be reachable from other machines (FORGE_HOST or team mode) and needs FORGE_AUTH_TOKEN. Set one, for example: FORGE_AUTH_TOKEN=$(openssl rand -hex 24)'
+  if (!token) return 'Orky would be reachable from other machines (FORGE_HOST or team mode) and needs FORGE_AUTH_TOKEN. Set one, for example: FORGE_AUTH_TOKEN=$(openssl rand -hex 24)'
   if (token.length < MIN_TOKEN_LENGTH) return `FORGE_AUTH_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters, for example: FORGE_AUTH_TOKEN=$(openssl rand -hex 24)`
   return null
 }

@@ -1,10 +1,10 @@
 # Module Authoring Guide
 
-A Forge module is an npm package that adds a page to Forge's sidebar and code to Forge's server. It installs into a
-running Forge with no rebuild:
+An Orky module is an npm package that adds a page to Orky's sidebar and code to Orky's server. It installs into a
+running Orky with no rebuild:
 
 ```bash
-forge module install @yourorg/mod-yourname
+orky module install @yourorg/mod-yourname
 ```
 
 This guide covers SDK v1 (`@forge-dev/sdk` 1.0.0). The full list of types is in [sdk-reference.md](sdk-reference.md);
@@ -16,14 +16,14 @@ on it is mod-harvey (`@forge-dev/mod-harvey`), a page for the Harvey sales agent
 ## 1. Start from the scaffold
 
 ```bash
-forge module create mod-yourname
+orky module create mod-yourname
 cd mod-yourname
 npm install && npm test
-forge module dev .
+orky module dev .
 ```
 
-`forge module dev` loads the folder into the running Forge, rebuilds on change and reloads the module: edit
-`src/view.tsx` or `src/server.ts` and the page updates on its own (within about 10 seconds) without restarting Forge.
+`orky module dev` loads the folder into the running Orky, rebuilds on change and reloads the module: edit
+`src/view.tsx` or `src/server.ts` and the page updates on its own (within about 10 seconds) without restarting Orky.
 Ctrl-C unloads it.
 
 ```
@@ -35,7 +35,7 @@ mod-yourname/
   src/view.tsx        default export definePanel({...})
 ```
 
-A module can have only a server half, only a view, or both. Its `package.json` needs `"type": "module"` (the scaffold has it): Forge refuses a `.js` server under a `package.json` that says CommonJS.
+A module can have only a server half, only a view, or both. Its `package.json` needs `"type": "module"` (the scaffold has it): Orky refuses a `.js` server under a `package.json` that says CommonJS.
 
 ---
 
@@ -46,7 +46,7 @@ A module can have only a server half, only a view, or both. Its `package.json` n
   "id": "harvey",                      // [a-z][a-z0-9-]{1,31}, used in URLs; unique
   "name": "@forge-dev/mod-harvey",     // npm name
   "version": "0.1.0",
-  "sdk": "^1.0.0",                     // semver range Forge checks against its SDK
+  "sdk": "^1.0.0",                     // semver range Orky checks against its SDK
   "displayName": "Harvey",
   "description": "Outbound sales agent",
   "icon": "mail",
@@ -74,11 +74,11 @@ A module can have only a server half, only a view, or both. Its `package.json` n
 ```
 
 The schema is `@forge-dev/sdk/forge-module.schema.json`. A manifest that fails it, whose `sdk` range does not match
-Forge's SDK, or whose `server.js` throws when imported, is listed as disabled with the reason, in the sidebar and in
-`forge module list`. Everything else keeps working.
+Orky's SDK, or whose `server.js` throws when imported, is listed as disabled with the reason, in the sidebar and in
+`orky module list`. Everything else keeps working.
 
 **Settings** types: `string` (with `pattern`, `format: path | cw-project | url`), `number` (`min`, `max`), `boolean`,
-`enum` (`values`), and `list` of objects made of those (lists do not nest). Forge builds the settings form from the
+`enum` (`values`), and `list` of objects made of those (lists do not nest). Orky builds the settings form from the
 schema, validates on save and answers with the path of each error. Never put a secret in settings: read it from where
 the tool keeps it, through `fs:read`.
 
@@ -101,8 +101,8 @@ dropped, never widened, and a value that would change the literal part (`evil.co
 of a path) drops the grant too. Paths are compared after resolving symlinks. A call outside the grants throws
 `PermissionError`, the route answers 403, and the module shows a warning with the last denial.
 
-**Permissions are a contract, not a sandbox.** Module code runs inside Forge's process: code that imports `node:fs`
-itself is not checked. `forge module install` prints the permissions and asks before installing, and installs with
+**Permissions are a contract, not a sandbox.** Module code runs inside Orky's process: code that imports `node:fs`
+itself is not checked. `orky module install` prints the permissions and asks before installing, and installs with
 `--ignore-scripts`, but installing a module is trusting it.
 
 ---
@@ -144,7 +144,7 @@ export default defineModule({
 - **`ctx`** gives `settings`, `sessions`, `projects`, `accounts`, `git.status`, `storage` (JSON, scoped to the module),
   `notify`, `fetch`, `fs`, `shell.exec(command, args)` (never a shell string), `pty`, `cw.start`, `sessions.send`, `agent.run` and `log`.
 
-Bundle the SDK into `dist/server.js` (the scaffold does); Forge recognises its errors by name and code.
+Bundle the SDK into `dist/server.js` (the scaffold does); Orky recognises its errors by name and code.
 
 ---
 
@@ -152,7 +152,7 @@ Bundle the SDK into `dist/server.js` (the scaffold does); Forge recognises its e
 
 Every action declares what it does to the world:
 
-| `effect` | Means | Forge does |
+| `effect` | Means | Orky does |
 |---|---|---|
 | `read` | changes nothing | runs it |
 | `local` | changes state on this machine | runs it |
@@ -168,7 +168,7 @@ defineAction<{ instance: string }>({
     title: 'Send 3 emails',
     items: [{ label: 'To dra@clinic.co', detail: 'Subject: …' }],
     confirmLabel: 'Send 3 emails',
-    plan: [{ id: 'a', hash: '…' }],   // kept by Forge, never sent to the browser
+    plan: [{ id: 'a', hash: '…' }],   // kept by Orky, never sent to the browser
   }),
   run: async (input, ctx) => {
     // act only on ctx.confirmed: what the user saw, not a fresh reading
@@ -176,7 +176,7 @@ defineAction<{ instance: string }>({
 })
 ```
 
-For `external`, Forge calls `confirm`, shows its title, items and button in its own dialog, and runs only with a
+For `external`, Orky calls `confirm`, shows its title, items and button in its own dialog, and runs only with a
 single-use token bound to that input (two minutes). Without it the server answers `409 confirmation_required`, so a
 script or a stray click cannot skip the step. `run` receives the `plan` as `ctx.confirmed`: act on that, and skip
 anything that changed since, instead of sending something the user never saw.
@@ -214,19 +214,19 @@ export default definePanel({ id: 'main', title: 'Harvey', component: View })
   `forge.openSession(project, sessionDir)` opens that session's tab in the console, like clicking a task row, and
   `forge.openPage()` switches the console to your module's page (a banner uses it to link to the full view).
 - `preact`, `preact/hooks`, `preact/jsx-runtime`, `preact/compat`, `@preact/signals`, `@forge-dev/ui` and
-  `@forge-dev/sdk` come from Forge through an import map: mark them external in your build (the scaffold does), so
+  `@forge-dev/sdk` come from Orky through an import map: mark them external in your build (the scaffold does), so
   there is one Preact.
-- **Styling:** Forge's UnoCSS generates classes from Forge's own sources only, so utility classes in your bundle do
+- **Styling:** Orky's UnoCSS generates classes from Orky's own sources only, so utility classes in your bundle do
   nothing. Use inline `style` with the theme tokens (`var(--card)`, `var(--ink-2)`, `var(--hair)`, `var(--red)`…) and
   `@forge-dev/ui` components.
-- A view that throws shows an error card in its own area with **Reload view**; the rest of Forge keeps working.
+- A view that throws shows an error card in its own area with **Reload view**; the rest of Orky keeps working.
 
-Module views run only in the built console that Forge serves (port 3000), not under the Vite dev server.
+Module views run only in the built console that Orky serves (port 3000), not under the Vite dev server.
 
 ### Banner
 
 Set `view.banner` to a second bundle (`"view": { "entry": "./dist/view.js", "banner": "./dist/banner.js" }`) that
-default-exports `definePanel({...})` like the view. Forge renders it at the top of the task list, above the start card,
+default-exports `definePanel({...})` like the view. Orky renders it at the top of the task list, above the start card,
 in its own error boundary. A bundled module's banner is on by default; any other module's is off until the person turns
 on **Show on task list** in the module's settings. The choice is kept in `<dataDir>/module-banners.json`.
 
@@ -249,21 +249,21 @@ the module's page marks its items seen. Keep `attention` for what costs somethin
 ## 8. Install, list, remove, publish
 
 ```bash
-forge module install <npm-name | folder | git-url> [--yes]
-forge module list
-forge module remove <id | package name>
+orky module install <npm-name | folder | git-url> [--yes]
+orky module list
+orky module remove <id | package name>
 ```
 
 The console does the same: the + next to Modules in the sidebar takes the same specs, shows the module's
 permissions, and installs only after you confirm, the exact version it showed (`npm install --ignore-scripts`). A
-module installed into `~/.forge/modules` gets a Remove button on its page. Its settings stay in Forge's database, so
+module installed into `~/.forge/modules` gets a Remove button on its page. Its settings stay in Orky's database, so
 installing it again brings them back. Installing from the console works in local mode only.
 
-Forge finds modules, first match by `id` wins: the modules it ships with, folders registered by `forge module dev`,
+Orky finds modules, first match by `id` wins: the modules it ships with, folders registered by `orky module dev`,
 folders in `~/.forge/modules/<dir>`, packages in `~/.forge/modules/node_modules` with a `forge` field in
-`package.json`, and `@forge-dev/mod-*` packages next to Forge itself.
+`package.json`, and `@forge-dev/mod-*` packages next to Orky itself.
 
-To publish, set `@forge-dev/sdk` and `@forge-dev/ui` to `^1.0.0` (a scaffold made from a Forge checkout links the
+To publish, set `@forge-dev/sdk` and `@forge-dev/ui` to `^1.0.0` (a scaffold made from an Orky checkout links the
 local ones), then `npm run build && npm publish`.
 
 ### Legacy manifests

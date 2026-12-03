@@ -26,7 +26,7 @@ const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every
 
 export function checkSdk(range: string, version: string = SDK_VERSION): string | null {
   if (!semver.validRange(range)) return `sdk range "${range}" is not valid semver`
-  return semver.satisfies(version, range) ? null : `needs SDK ${range}, Forge has ${version}`
+  return semver.satisfies(version, range) ? null : `needs SDK ${range}, Orky has ${version}`
 }
 
 export function checkManifest(raw: unknown, moduleDir: string): ManifestCheck {

@@ -9,7 +9,7 @@ import { tailOutput } from './output.js'
 import { expandHome } from './state-log.js'
 import type { Runner } from './task-review.js'
 
-export const TRUST_NOTE = 'Modules run inside Forge with your access. Forge checks every call against these permissions, but it is not a sandbox: install only modules you trust.'
+export const TRUST_NOTE = 'Modules run inside Orky with your access. Orky checks every call against these permissions, but it is not a sandbox: install only modules you trust.'
 
 export interface ManifestPreview {
   kind: 'v1' | 'legacy'
@@ -158,7 +158,7 @@ export class ModuleInstaller {
     return this.exclusive(async () => {
       const found = this.opts.host.locate(id)
       if (!found) throw new InstallError('not_found', `No module ${id}`)
-      if (!found.removable) throw new InstallError('bad_request', `${id} was not installed into Forge's modules folder; a dev folder unloads when forge module dev stops`)
+      if (!found.removable) throw new InstallError('bad_request', `${id} was not installed into Orky's modules folder; a dev folder unloads when orky module dev stops`)
       const packages = join(this.opts.modulesDir, 'node_modules') + sep
       if (found.dir.startsWith(packages)) {
         const name = packageName(found.dir) ?? found.dir.slice(packages.length)

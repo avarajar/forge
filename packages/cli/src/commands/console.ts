@@ -5,17 +5,17 @@ import { homedir } from 'node:os'
 
 export function consoleCommand() {
   return new Command('console')
-    .description('Start Forge Console (dashboard)')
+    .description('Start Orky Console (dashboard)')
     .option('-p, --port <port>', 'Port number', '3000')
     .option('--no-open', 'Do not open browser')
     .option('--detach', 'Run in background')
     .option('--team', 'Start in team mode (requires --db-url)')
     .option('--db-url <url>', 'PostgreSQL connection URL for team mode')
-    .option('--auth-token <token>', 'Token required when Forge is reachable from other machines (FORGE_HOST or team mode)')
+    .option('--auth-token <token>', 'Token required when Orky is reachable from other machines (FORGE_HOST or team mode)')
     .action(async (opts) => {
       const forgeDir = join(homedir(), '.forge')
       if (!existsSync(forgeDir)) {
-        console.log('Forge not initialized. Run `forge init` first.')
+        console.log('Orky not initialized. Run `orky init` first.')
         process.exit(1)
       }
 
@@ -29,7 +29,7 @@ export function consoleCommand() {
         process.exit(1)
       }
 
-      console.log(`Starting Forge Console (${isTeam ? 'team' : 'local'} mode) on http://localhost:${port}`)
+      console.log(`Starting Orky Console (${isTeam ? 'team' : 'local'} mode) on http://localhost:${port}`)
 
       const { createForgeServer, createDatabase, resolveListenOptions, remoteAuthProblem, quietSqliteWarning, waitForListening, probePort, portInUseMessage } = await import('@forge-dev/core')
       quietSqliteWarning()
@@ -77,7 +77,7 @@ export function consoleCommand() {
       }
       server.attachTerminalWs(httpServer as unknown as import('node:http').Server)
 
-      console.log(`Forge Console running at http://localhost:${port}`)
+      console.log(`Orky Console running at http://localhost:${port}`)
       if (isTeam) console.log(`  Mode: team (PostgreSQL)`)
       if (remoteToken) console.log(`  Auth: token required; browsers sign in at /auth?token=<token>, scripts send Authorization: Bearer <token>`)
 

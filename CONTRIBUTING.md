@@ -1,6 +1,6 @@
-# Contributing to Forge
+# Contributing to Orky
 
-Thank you for your interest in contributing to Forge. This document covers everything you need to get started — development setup, project conventions, testing practices, and the PR process.
+Thank you for your interest in contributing to Orky. This document covers everything you need to get started — development setup, project conventions, testing practices, and the PR process.
 
 ---
 
@@ -28,7 +28,7 @@ Thank you for your interest in contributing to Forge. This document covers every
 ### Clone and install
 
 ```bash
-git clone https://github.com/avarajar/forge.git
+git clone https://github.com/avarajar/orky.git
 cd forge
 pnpm install
 ```
@@ -107,8 +107,8 @@ forge/
     console/    → @forge-dev/console   — Preact dashboard (Vite)
     ui/         → @forge-dev/ui        — Shared UI components
     sdk/        → @forge-dev/sdk       — Module SDK (definePanel, types)
-    cli/        → @forge-dev/cli       — CLI commands (forge init/console/doctor/module/project/run)
-    platform/   → forge-cw  — Entry point, published on npm with CW bundled (npx forge-cw)
+    cli/        → @forge-dev/cli       — CLI commands (orky init/console/doctor/module/project/run)
+    platform/   → orky-cw (and forge-cw) — Entry point, published on npm with CW bundled (npx orky-cw)
   modules/
     mod-hello/      — Minimal example manifest
     mod-dev/        — Git worktrees and Claude Code sessions
@@ -153,7 +153,7 @@ forge/
 | Server | Hono (Node.js) | ~14KB, runs all API endpoints under `/api/` |
 | Dashboard | Preact + UnoCSS + Vite | ~80KB gzipped, dark/light themes |
 | Database | node:sqlite / PostgreSQL | SQLite locally, PostgreSQL in team mode (`--team`) |
-| CLI | Commander.js | `forge init`, `forge console`, `forge doctor`, `forge module`, `forge project`, `forge run` |
+| CLI | Commander.js | `orky init`, `orky console`, `orky doctor`, `orky module`, `orky project`, `orky run` |
 | Build | Turborepo | Parallel builds and tests across all packages |
 | Tests | Vitest | No Jest; only `packages/core` has tests today |
 
@@ -240,7 +240,7 @@ Do not store API keys, tokens, or passwords in `config.json` or committed files.
 
 ## 6. Commit Message Format
 
-Forge uses [Conventional Commits](https://www.conventionalcommits.org/):
+Orky uses [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
 <type>(<scope>): <short summary>
@@ -298,7 +298,7 @@ The short version:
 
 1. Create `modules/mod-<name>/` with a `forge-module.json` and `package.json`.
 2. Add panels under `panels/` using `definePanel` from `@forge-dev/sdk`.
-3. Install it into `~/.forge/modules` with `forge module add` so the server loads its actions. The console does not render module panels today (there is no panel registry), see the guide's note.
+3. Install it into `~/.forge/modules` with `orky module add` so the server loads its actions. The console does not render module panels today (there is no panel registry), see the guide's note.
 4. Add tests and make sure `pnpm test` passes.
 5. Open a PR.
 
@@ -344,7 +344,7 @@ The short version:
 
 Open a GitHub issue with:
 
-- Forge version (`forge --version`)
+- Orky version (`orky --version`)
 - Node.js version (`node --version`)
 - Steps to reproduce
 - Expected behavior
@@ -354,4 +354,4 @@ Open a GitHub issue with:
 
 ## Questions
 
-Open a [GitHub Discussion](https://github.com/avarajar/forge/discussions) for questions, ideas, or general conversation. Use issues only for confirmed bugs and feature requests with clear requirements.
+Open a [GitHub Discussion](https://github.com/avarajar/orky/discussions) for questions, ideas, or general conversation. Use issues only for confirmed bugs and feature requests with clear requirements.

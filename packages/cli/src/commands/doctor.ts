@@ -8,7 +8,7 @@ export function doctorCommand() {
   return new Command('doctor')
     .description('Health check — verify all dependencies')
     .action(() => {
-      console.log('Forge Doctor\n')
+      console.log('Orky Doctor\n')
       const checks = [
         { name: 'Node.js >= 22.13', check: () => {
           const v = process.version.slice(1).split('.').map(Number)
@@ -22,7 +22,7 @@ export function doctorCommand() {
           try { execSync('claude --version', { stdio: 'pipe' }); return true }
           catch { return false }
         }},
-        { name: 'Forge initialized (~/.forge/)', check: () => {
+        { name: 'Orky initialized (~/.forge/)', check: () => {
           return existsSync(join(homedir(), '.forge'))
         }}
       ]

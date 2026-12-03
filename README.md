@@ -9,7 +9,7 @@
 **The command post for your coding agents.**
 
 [![MIT License](https://img.shields.io/badge/license-MIT-0a84ff?style=for-the-badge)](LICENSE)
-[![npm](https://img.shields.io/npm/v/forge-cw?style=for-the-badge&color=bf5af2)](https://www.npmjs.com/package/forge-cw)
+[![npm](https://img.shields.io/npm/v/orky-cw?style=for-the-badge&color=bf5af2)](https://www.npmjs.com/package/orky-cw)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.13-30d158?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/typescript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-ff9f0a?style=for-the-badge)](CONTRIBUTING.md)
@@ -19,10 +19,10 @@
 **Orky** (formerly Forge) is a visual dashboard for your coding agents. Start a task from a pull request or a ticket, watch each agent's terminal, see which one needs you and what it costs, on Claude Code, Codex, Pi or OpenCode.
 
 ```bash
-npx forge-cw
+npx orky-cw
 ```
 
-[Website](https://avarajar.github.io/forge/) &bull; [Getting Started](#getting-started) &bull; [Screenshots](#screenshots) &bull; [Architecture](#architecture) &bull; [Modules](#modules) &bull; [Roadmap](#roadmap)
+[Website](https://avarajar.github.io/orky/) &bull; [Getting Started](#getting-started) &bull; [Screenshots](#screenshots) &bull; [Architecture](#architecture) &bull; [Modules](#modules) &bull; [Roadmap](#roadmap)
 
 <br />
 
@@ -122,7 +122,7 @@ The skill list and its editor side by side, with references as tabs and a search
 ## Getting Started
 
 ```bash
-npx forge-cw               # or: npm install -g forge-cw && forge
+npx orky-cw               # or: npm install -g orky-cw && orky
 ```
 
 It opens `http://localhost:3000` (`--port` and `--no-open` change that). Then:
@@ -160,7 +160,7 @@ The only native module is `node-pty`, for the terminals. It ships ready to use f
 ### From source
 
 ```bash
-git clone https://github.com/avarajar/forge.git
+git clone https://github.com/avarajar/orky.git
 cd forge
 pnpm start
 ```
@@ -237,8 +237,8 @@ packages/
   console/    → Preact dashboard (app, pages, components, hooks, design tokens)
   ui/         → Shared components (Terminal, StatusCard, ActionButton, Toast...)
   sdk/        → Module SDK v1 (definePanel, defineModule, defineAction, defineRoute, defineJob, onEvent, types)
-  cli/        → CLI commands (forge init/console/doctor/module/project/run)
-  platform/   → Entry point and the published package (`forge-cw` on npm), with CW bundled
+  cli/        → CLI commands (orky init/console/doctor/module/project/run)
+  platform/   → Entry point and the published package (`orky-cw` on npm, also published as `forge-cw`), with CW bundled
 modules/
   mod-hello/      — Minimal example manifest
   mod-dev/        — CW wrapper (worktrees, sessions)
@@ -299,9 +299,9 @@ Design tokens (colors, shadows, motion) live in `styles/theme.css` for both them
 A module adds a page to the sidebar and code to the server, and installs into a running Orky with no rebuild:
 
 ```bash
-forge module install @yourorg/mod-yourname   # shows its permissions and asks first (or + next to Modules in the sidebar)
-forge module create mod-yourname             # scaffold one
-forge module dev ./mod-yourname              # load it, rebuild and reload on change
+orky module install @yourorg/mod-yourname   # shows its permissions and asks first (or + next to Modules in the sidebar)
+orky module create mod-yourname             # scaffold one
+orky module dev ./mod-yourname              # load it, rebuild and reload on change
 ```
 
 A module is an npm package with a `forge-module.json` that declares what it may touch (`network`, `fs:read`,
@@ -383,8 +383,8 @@ packages/
   console/    → Preact dashboard (app, pages, components, hooks, design tokens)
   ui/         → Shared components (Terminal, StatusCard, ActionButton, Toast...)
   sdk/        → Module SDK v1 (definePanel, defineModule, defineAction, defineRoute, defineJob, onEvent, types)
-  cli/        → CLI commands (forge init/console/doctor/module/project/run)
-  platform/   → Entry point and the published package (`forge-cw` on npm), with CW bundled
+  cli/        → CLI commands (orky init/console/doctor/module/project/run)
+  platform/   → Entry point and the published package (`orky-cw` on npm, also published as `forge-cw`), with CW bundled
 modules/
   mod-hello/      — Minimal example manifest
   mod-dev/        — CW wrapper (worktrees, sessions)
@@ -442,7 +442,7 @@ Design tokens (colors, shadows, motion) live in `styles/theme.css` for both them
 
 ## Modules
 
-> The server loads module manifests from `~/.forge/modules` (`forge module add`) and runs their actions through `/api/actions`. mod-qa ships with `forge-cw` and backs the QA view, so it needs no install. The dashboard does not render module panels today: they were dropped when the console became a CW task launcher.
+> The server loads module manifests from `~/.forge/modules` (`orky module add`) and runs their actions through `/api/actions`. mod-qa ships with `orky` and backs the QA view, so it needs no install. The dashboard does not render module panels today: they were dropped when the console became a CW task launcher.
 
 Orky supports extensible modules via `forge-module.json` manifests. Each module declares panels, actions, and detectors:
 
@@ -480,9 +480,9 @@ pnpm test             # Run all tests
 
 ### Publishing
 
-`packages/platform` is the only published package, as `forge-cw`. `pnpm pack` in `packages/platform` runs `scripts/pack.mjs`, which builds the workspace, bundles the server into `dist/index.js` (the workspace packages inlined, npm dependencies left external), copies the console and mod-qa's manifest, and copies the CW commit pinned in `packages/platform/cw.lock.json` into `cw/`. The `Release` workflow publishes it: every push to `main` that changes the version in `packages/platform/package.json` runs the tests, packs and publishes through npm trusted publishing, and skips a version npm already has. `Bump CW` pins each new CW `main`, raises the patch version, merges once tests and the pack pass, and starts `Release`, so a CW change reaches `npx forge-cw` on its own. To release Orky changes, raise the version in a pull request.
+`packages/platform` is the only published package, as `orky-cw` (and, for older installs, still as `forge-cw`). `pnpm pack` in `packages/platform` runs `scripts/pack.mjs`, which builds the workspace, bundles the server into `dist/index.js` (the workspace packages inlined, npm dependencies left external), copies the console and mod-qa's manifest, and copies the CW commit pinned in `packages/platform/cw.lock.json` into `cw/`. The `Release` workflow publishes it: every push to `main` that changes the version in `packages/platform/package.json` runs the tests, packs and publishes through npm trusted publishing, and skips a version npm already has. `Bump CW` pins each new CW `main`, raises the patch version, merges once tests and the pack pass, and starts `Release`, so a CW change reaches `npx orky-cw` on its own. To release Orky changes, raise the version in a pull request.
 
-The Bump CW workflow checks CW's `main` every day and opens a pull request that moves the pin. CW can also trigger it after a merge with `gh api repos/avarajar/forge/dispatches -f event_type=cw-updated`. To bundle something else locally, set `FORGE_CW_SOURCE` (a clone or URL) and `FORGE_CW_REF`.
+The Bump CW workflow checks CW's `main` every day and opens a pull request that moves the pin. CW can also trigger it after a merge with `gh api repos/avarajar/orky/dispatches -f event_type=cw-updated`. To bundle something else locally, set `FORGE_CW_SOURCE` (a clone or URL) and `FORGE_CW_REF`.
 
 ### Run specific package
 
@@ -513,7 +513,7 @@ cd packages/console && pnpm vite       # Dashboard dev server
 | **2: Full Ecosystem** | Done | Module manifests, team mode (PostgreSQL + auth) |
 | **3: Polish** | In progress | UX improvements, error handling, performance |
 | **Harness integration** | Done | Claude Code, Codex, Pi and OpenCode sessions, Accounts screen, same-machine API |
-| **Distribution** | Done | `forge-cw` on npm with CW bundled, ready-made binaries for macOS and Linux |
+| **Distribution** | Done | `orky-cw` on npm with CW bundled, ready-made binaries for macOS and Linux |
 
 <br />
 

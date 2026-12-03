@@ -8,8 +8,8 @@ import { runCommand } from './commands/run.js'
 import { doctorCommand } from './commands/doctor.js'
 
 const program = new Command()
-  .name('forge')
-  .description('Forge — Integral Development Platform')
+  .name('orky')
+  .description('Orky — the command post for your coding agents')
   .version('0.1.0')
 
 program.addCommand(initCommand())

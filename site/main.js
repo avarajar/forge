@@ -119,7 +119,7 @@ if (!reduced) {
 }
 
 // Real star count; the counters stay hidden when it can't be read or is zero.
-fetch('https://api.github.com/repos/avarajar/forge')
+fetch('https://api.github.com/repos/avarajar/orky')
   .then((r) => (r.ok ? r.json() : null))
   .then((repo) => {
     const n = repo?.stargazers_count;

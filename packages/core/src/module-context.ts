@@ -48,21 +48,21 @@ export function createForgeContext(
       list: async () => deps.reader.getSpaces().map(toSessionInfo),
       send: async (project, sessionDir, text) => {
         if (!getGrants().cw.has('send')) deny('cw', 'send')
-        if (!deps.cw) throw new Error('sessions.send is not available in this Forge')
+        if (!deps.cw) throw new Error('sessions.send is not available in this Orky')
         return deps.cw.send(project, sessionDir, text)
       },
     },
     cw: {
       start: async (input) => {
         if (!getGrants().cw.has('start')) deny('cw', 'start')
-        if (!deps.cw) throw new Error('cw.start is not available in this Forge')
+        if (!deps.cw) throw new Error('cw.start is not available in this Orky')
         return deps.cw.start(input)
       },
     },
     agent: {
       run: async (input) => {
         if (!getGrants().agent) deny('agent', input.account)
-        if (!deps.agent) throw new Error('agent.run is not available in this Forge')
+        if (!deps.agent) throw new Error('agent.run is not available in this Orky')
         return deps.agent.run(input)
       },
     },
@@ -127,7 +127,7 @@ export function createForgeContext(
     pty: {
       spawn: async (command, args, opts) => {
         if (!getGrants().pty) deny('pty', command)
-        if (!deps.spawnPty) throw new Error('pty.spawn is not available in this Forge')
+        if (!deps.spawnPty) throw new Error('pty.spawn is not available in this Orky')
         return deps.spawnPty(command, args, opts)
       },
     },
