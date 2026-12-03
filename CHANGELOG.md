@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.49 (2026-12-03)
+
 ### Added
 
 - A Claude Code session's page shows its agents as a small isometric building at the top of the right panel. The main agent sits in the big room in front. Each subagent gets its own room, which lights up when it starts, glows orange when it needs your approval and goes dark with a check when it finishes. A list under the building shows each subagent's type, task, current tool, tool count and time. Clicking a subagent opens a drawer with what it was asked, every tool it called and its answer. It reads the hooks Orky already gives the Claude Code sessions it launches, so nothing needs installing; other harnesses don't show it.
