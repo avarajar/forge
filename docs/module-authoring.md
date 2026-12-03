@@ -4,7 +4,7 @@ A Forge module is an npm package that adds a page to Forge's sidebar and code to
 running Forge with no rebuild:
 
 ```bash
-forge module install @yourorg/mod-yourname
+orky module install @yourorg/mod-yourname
 ```
 
 This guide covers SDK v1 (`@forge-dev/sdk` 1.0.0). The full list of types is in [sdk-reference.md](sdk-reference.md);
@@ -16,13 +16,13 @@ on it is mod-harvey (`@forge-dev/mod-harvey`), a page for the Harvey sales agent
 ## 1. Start from the scaffold
 
 ```bash
-forge module create mod-yourname
+orky module create mod-yourname
 cd mod-yourname
 npm install && npm test
-forge module dev .
+orky module dev .
 ```
 
-`forge module dev` loads the folder into the running Forge, rebuilds on change and reloads the module: edit
+`orky module dev` loads the folder into the running Forge, rebuilds on change and reloads the module: edit
 `src/view.tsx` or `src/server.ts` and the page updates on its own (within about 10 seconds) without restarting Forge.
 Ctrl-C unloads it.
 
@@ -75,7 +75,7 @@ A module can have only a server half, only a view, or both. Its `package.json` n
 
 The schema is `@forge-dev/sdk/forge-module.schema.json`. A manifest that fails it, whose `sdk` range does not match
 Forge's SDK, or whose `server.js` throws when imported, is listed as disabled with the reason, in the sidebar and in
-`forge module list`. Everything else keeps working.
+`orky module list`. Everything else keeps working.
 
 **Settings** types: `string` (with `pattern`, `format: path | cw-project | url`), `number` (`min`, `max`), `boolean`,
 `enum` (`values`), and `list` of objects made of those (lists do not nest). Forge builds the settings form from the
@@ -102,7 +102,7 @@ of a path) drops the grant too. Paths are compared after resolving symlinks. A c
 `PermissionError`, the route answers 403, and the module shows a warning with the last denial.
 
 **Permissions are a contract, not a sandbox.** Module code runs inside Forge's process: code that imports `node:fs`
-itself is not checked. `forge module install` prints the permissions and asks before installing, and installs with
+itself is not checked. `orky module install` prints the permissions and asks before installing, and installs with
 `--ignore-scripts`, but installing a module is trusting it.
 
 ---
@@ -249,9 +249,9 @@ the module's page marks its items seen. Keep `attention` for what costs somethin
 ## 8. Install, list, remove, publish
 
 ```bash
-forge module install <npm-name | folder | git-url> [--yes]
-forge module list
-forge module remove <id | package name>
+orky module install <npm-name | folder | git-url> [--yes]
+orky module list
+orky module remove <id | package name>
 ```
 
 The console does the same: the + next to Modules in the sidebar takes the same specs, shows the module's
@@ -259,7 +259,7 @@ permissions, and installs only after you confirm, the exact version it showed (`
 module installed into `~/.forge/modules` gets a Remove button on its page. Its settings stay in Forge's database, so
 installing it again brings them back. Installing from the console works in local mode only.
 
-Forge finds modules, first match by `id` wins: the modules it ships with, folders registered by `forge module dev`,
+Forge finds modules, first match by `id` wins: the modules it ships with, folders registered by `orky module dev`,
 folders in `~/.forge/modules/<dir>`, packages in `~/.forge/modules/node_modules` with a `forge` field in
 `package.json`, and `@forge-dev/mod-*` packages next to Forge itself.
 

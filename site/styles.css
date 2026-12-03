@@ -100,6 +100,8 @@ section[id] { scroll-margin-top: 64px; }
 /* wordmark (placeholder until a logo exists) */
 .mark { display: flex; align-items: center; gap: 9px; color: var(--ink); }
 .mark:hover { color: var(--ink); }
+.mark-img { display: block; width: 26px; height: 26px; border-radius: 7px; }
+.footer .mark-img { width: 22px; height: 22px; }
 .mark-tile {
   width: 24px; height: 24px; border-radius: 7px;
   background: linear-gradient(160deg, var(--blue), var(--purple));
