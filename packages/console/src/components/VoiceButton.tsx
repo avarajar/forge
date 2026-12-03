@@ -246,7 +246,7 @@ const VoiceSetup: FunctionComponent<{ onClose: () => void }> = ({ onClose }) => 
   return (
     <Modal open title="Voice input" onClose={onClose} footer={footer} width={480}>
       <p style={{ fontSize: '13px', color: 'var(--ink-2)', margin: '0 0 14px' }}>
-        Dictation works with every harness: Forge records, transcribes on this machine with Whisper and pastes the text into the terminal without pressing Enter. The audio never leaves the machine.
+        Dictation works with every harness: Orky records, transcribes on this machine with Whisper and pastes the text into the terminal without pressing Enter. The audio never leaves the machine.
       </p>
       {!status ? <p style={{ fontSize: '12px', color: 'var(--ink-3)', margin: 0 }}>Reading what this machine has…</p> : (
         <>

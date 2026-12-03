@@ -43,7 +43,7 @@ export function formatWait(ms: number): string {
   return `${total} s`
 }
 
-export const docTitle = (need: number): string => (need > 0 ? `${need} need you · Forge` : 'Forge')
+export const docTitle = (need: number): string => (need > 0 ? `${need} need you · Orky` : 'Orky')
 
 // keys typed here belong to the field or terminal, not to shortcuts
 export function isTypingTarget(el: EventTarget | null): boolean {

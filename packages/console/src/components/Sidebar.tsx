@@ -10,6 +10,7 @@ import { navOn, soft } from '../config/types.js'
 import { ProjectNav, type ProjectNavItem } from './ProjectNav.js'
 import { notificationsSupported, notifySessions, setNotifySessions } from '../state/notifications.js'
 import { addModuleOpen, modules, moduleWarning, sidebarModules } from '../hooks/useModules.js'
+import { OrkyMark } from './OrkyMark.js'
 import { moduleCounts } from '../hooks/useModuleNotifications.js'
 
 export type BuiltinView = 'list' | 'accounts' | 'skills' | 'prototypes' | 'qa' | 'memory'
@@ -124,7 +125,7 @@ const NotifySwitch: FunctionComponent = () => (
       checked={notifySessions.value}
       label="Notify me when a session or module needs me"
       onChange={(on) => {
-        void setNotifySessions(on).then((ok) => { if (!ok) showToast('The browser blocked notifications for Forge', 'error') })
+        void setNotifySessions(on).then((ok) => { if (!ok) showToast('The browser blocked notifications for Orky', 'error') })
       }}
     />
   </label>
@@ -145,18 +146,14 @@ export const Sidebar: FunctionComponent<SidebarProps> = ({
       gap: '18px', padding: '16px 12px 14px', background: 'var(--glass)', boxShadow: 'inset -1px 0 0 var(--hair)',
     }}
   >
-    <div role="button" tabIndex={0} aria-label="Forge, go to tasks" class="flex items-center cursor-pointer" style={{ gap: '10px', padding: '2px 8px' }}
+    <div role="button" tabIndex={0} aria-label="Orky, go to tasks" class="flex items-center cursor-pointer" style={{ gap: '10px', padding: '2px 8px' }}
       onClick={() => onNavigate('list')}
       onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') onNavigate('list') }}
     >
-      <span aria-hidden="true" class="flex items-end shrink-0" style={{ gap: '2.5px', height: '20px' }}>
-        <span style={{ width: '4px', height: '12px', borderRadius: '2px', background: 'var(--hue-cyan)' }} />
-        <span style={{ width: '4px', height: '20px', borderRadius: '2px', background: 'var(--hue-iris)' }} />
-        <span style={{ width: '4px', height: '15px', borderRadius: '2px', background: 'var(--hue-orchid)' }} />
-      </span>
-      <span class="sb-label" style={{ fontFamily: 'var(--serif)', fontSize: '19px', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Forge</span>
+      <OrkyMark size={26} />
+      <span class="sb-label" style={{ fontFamily: 'var(--serif)', fontSize: '19px', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Orky</span>
       <span class="flex-1 sb-label" />
-      {version && <span class="mono sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title="Forge version">{version}</span>}
+      {version && <span class="mono sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title="Orky version">{version}</span>}
     </div>
 
     {onSearch && (

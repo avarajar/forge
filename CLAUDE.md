@@ -1,8 +1,8 @@
-# Forge — Visual Dashboard for CW
+# Forge (Orky) — Visual Dashboard for CW
 
 ## What is this
 
-Forge is the web dashboard for CW (Coding Workspace). It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
+Forge is the web dashboard for CW (Coding Workspace), shown to people as **Orky** (tab title, sidebar, favicon `packages/console/public/favicon.svg`, `components/OrkyMark.tsx`, `Orky.app`); code, packages, the CLI, `~/.forge` and `FORGE_*` keep the Forge name, and `Orky.app` keeps bundle id `dev.forge.desktop`, the `Forge Local Signing` certificate and the `Forge` userData folder so macOS grants carry over. It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
 
 ## Stack
 

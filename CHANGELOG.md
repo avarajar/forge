@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Forge is now called Orky in everything you see: the browser tab, the sidebar, the favicon and messages, and the macOS app (`Orky.app`, its icon, menu and menu bar icon; the release zip is `Orky-<version>-mac-<arch>.zip`). Installing `Orky.app` removes an older `Forge.app` and keeps its macOS permissions and its window data. The npm package (`forge-cw`), the `forge` command, `~/.forge` and the `FORGE_*` variables keep their names for now.
 - The console has a new look, Aurora+: a deep indigo night base with Bricolage Grotesque headings and Onest text, and color you can see at a glance. Each task row is its own strip that opens with a block in its type's color (icon and word), with idle and exited rows quieter. A row that needs you gets a ring in its state color, and rows lift a little on hover. The start card takes the color of the type you pick, and the type chips are filled or tinted to match. The top bar shows its counters and budget as a scoreboard, and lane cards carry a state sticker and a numbered slot.
 
 ## 0.1.46 (2026-12-02)

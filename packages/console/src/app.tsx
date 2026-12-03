@@ -423,7 +423,7 @@ function App() {
     <div style={{ padding: '56px 22px' }}>
       <EmptyState
         icon="i-lucide-folder"
-        title="Welcome to Forge"
+        title="Welcome to Orky"
         description="No projects found in CW. Register a project with 'cw open <project>' or create one with 'cw create' first."
         action={{ label: 'Add project', onClick: () => setShowCreateProject(true) }}
       />

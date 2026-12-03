@@ -232,7 +232,7 @@ export const Memory: FunctionComponent<MemoryProps> = ({ project, onProject }) =
 
         {installed && (
           <p style={{ fontSize: '12.5px', color: 'var(--ink-2)' }}>
-            Open viewer starts <code>kioku web</code>: the graph of every page, each page with its history, lint and the latest changes. It opens in its own tab and stops with Forge.
+            Open viewer starts <code>kioku web</code>: the graph of every page, each page with its history, lint and the latest changes. It opens in its own tab and stops with Orky.
           </p>
         )}
       </div>

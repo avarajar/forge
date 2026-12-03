@@ -52,7 +52,7 @@ export const AddModule: FunctionComponent<Props> = ({ onClose, onInstalled }) =>
     try {
       const { status, modules: list } = await postJson<{ status?: ModuleStatus; modules: ModuleStatus[] }>('/api/modules/install', { token: preview.token })
       modules.value = list
-      if (status?.state === 'disabled') showToast(`Installed ${preview.displayName}, but Forge disabled it: ${status.reason ?? ''}`, 'error')
+      if (status?.state === 'disabled') showToast(`Installed ${preview.displayName}, but Orky disabled it: ${status.reason ?? ''}`, 'error')
       else showToast(`Installed ${preview.displayName}`, 'success')
       if (status) onInstalled(status)
       onClose()
@@ -78,7 +78,7 @@ export const AddModule: FunctionComponent<Props> = ({ onClose, onInstalled }) =>
             onInput={(e) => { setSpec(inputValue(e)); setPreview(null) }}
           />
         </Field>
-        <span style={labelStyle}>Forge reads the module's manifest first; none of its code runs until you install it.</span>
+        <span style={labelStyle}>Orky reads the module's manifest first; none of its code runs until you install it.</span>
       </form>
 
       {error && <div role="alert" class="mono" style={{ ...box, fontSize: '12px', color: 'var(--red)', whiteSpace: 'pre-wrap', borderColor: 'color-mix(in srgb, var(--red) 45%, var(--hair))' }}>{error}</div>}

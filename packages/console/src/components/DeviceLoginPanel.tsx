@@ -218,7 +218,7 @@ export const DeviceLoginPanel: FunctionComponent<DeviceLoginPanelProps> = ({
             />
             <ActionButton label="Save" variant="secondary" size="sm" loading={savingKey} disabled={!apiKey.trim()} onClick={saveKey} />
           </div>
-          <p style={{ fontSize: '12px', color: 'var(--ink-3)' }}>Sent to cw over stdin. Forge never stores or shows it.</p>
+          <p style={{ fontSize: '12px', color: 'var(--ink-3)' }}>Sent to cw over stdin. Orky never stores or shows it.</p>
         </div>
       )}
     </div>

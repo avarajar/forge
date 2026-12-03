@@ -144,7 +144,7 @@ export const PublishBrain: FunctionComponent<{ brain: KiokuBrain; onClose: () =>
       <div class="flex flex-col" style={{ gap: '12px' }}>
         <div style={{ ...note, background: soft('--red') }}>
           <p style={{ fontWeight: 600, marginBottom: '4px' }}>This puts every page of {name} on a git host.</p>
-          <p>Publishing a brain may need approval first, from your team, a client or your company. Whether it does, and whether you have it, is your call and your responsibility; Forge and kioku do not check.</p>
+          <p>Publishing a brain may need approval first, from your team, a client or your company. Whether it does, and whether you have it, is your call and your responsibility; Orky and kioku do not check.</p>
         </div>
         <Field label="Repository address · optional">
           <input type="text" class="field" value={to} placeholder="git@github.com:owner/repo.git" onInput={(e) => setTo(inputValue(e))} />
