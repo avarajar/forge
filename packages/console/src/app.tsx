@@ -21,6 +21,7 @@ import { watchModuleNotifications } from './hooks/useModuleNotifications.js'
 import { CreateProjectModal } from './pages/CreateProjectModal.js'
 import { Accounts } from './pages/Accounts.js'
 import { TopBar } from './components/TopBar.js'
+import { VoiceCommand, listenForCommand } from './components/VoiceCommand.js'
 import type { ProjectMap } from './components/StartCard.js'
 import { CloseTaskDialog, type CloseRequest } from './components/CloseTaskDialog.js'
 import { EmptyState, showToast } from '@forge-dev/ui'
@@ -396,6 +397,7 @@ function App() {
   const paletteCommands = useMemo<PaletteItem[]>(() => [
     { id: 'new-task', label: 'New task', hint: 'N', glyph: '+', run: () => handleNewTask() },
     { id: 'add-project', label: 'Add project', hint: 'P', glyph: 'P', run: () => setShowCreateProject(true) },
+    { id: 'voice-start', label: 'Start by voice', hint: 'V', glyph: '◉', run: listenForCommand },
     ...NAV.map(n => ({ id: n.view, label: n.label, hint: n.view === 'list' ? '⌘L' : '', glyph: n.glyph, run: () => navigate(n.view) })),
     ...sidebarModules(modules.value).map(m => ({ id: `module:${m.id}`, label: m.displayName, hint: '', glyph: m.displayName.charAt(0).toUpperCase(), run: () => navigate(`module:${m.id}`) })),
     { id: 'add-module', label: 'Add a module', hint: '', glyph: '+', run: () => { addModuleOpen.value = true } },
@@ -568,6 +570,16 @@ function App() {
       />
       {closeDialog}
       <ConfirmActionHost />
+      {hasProjects && (
+        <VoiceCommand
+          projects={projects}
+          accounts={filters.accountNames}
+          sessions={spaces}
+          onOpenSession={openSession}
+          onStarted={(session) => { if (session) openSession(session); refreshAfterAction() }}
+          onOpenDrawer={() => handleNewTask()}
+        />
+      )}
       {addModuleOpen.value && (
         <AddModule onClose={() => { addModuleOpen.value = false }} onInstalled={(m) => { if (m.view) navigate(`module:${m.id}`) }} />
       )}

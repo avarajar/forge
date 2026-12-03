@@ -1,16 +1,12 @@
 import { type FunctionComponent, type JSX } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
 import { ActionButton, Modal, showToast } from '@forge-dev/ui'
 import { errorText, postJson } from '../config/api.js'
-import { VOICE_LANGUAGES, appendText, languageLabel, loadVoiceStatus, setVoiceLanguage, transcribe, voiceLanguage, voiceStatus } from '../config/voice.js'
+import { VOICE_LANGUAGES, appendText, languageLabel, loadVoiceStatus, setVoiceLanguage, voiceLanguage, voiceStatus } from '../config/voice.js'
+import { useDictation, useRightOption } from '../hooks/useDictation.js'
 import type { VoiceStatus } from '@forge-dev/core'
 import { Command } from './Command.js'
 import { inputValue } from './Field.js'
-
-type Phase = 'idle' | 'opening' | 'recording' | 'transcribing'
-
-// right Option held this long starts push-to-talk; a shorter tap keeps the microphone open
-const HOLD_MS = 200
 
 // the terminal bar is dark in both themes; a form field follows the theme
 const INK = { terminal: 'var(--term-chrome)', field: 'var(--ink-3)' }
@@ -33,118 +29,10 @@ export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disab
   // a form field keeps the language picked in a terminal bar
   const picker = tone === 'terminal'
   const button = useRef<HTMLButtonElement>(null)
-  const [phase, setPhaseState] = useState<Phase>('idle')
-  const [seconds, setSeconds] = useState(0)
-  const [setupOpen, setSetupOpen] = useState(false)
-  const recorder = useRef<MediaRecorder | null>(null)
-  const cancelled = useRef(false)
-  // a stop asked for while the microphone is still opening
-  const pendingStop = useRef(false)
-  // the key handler reads the phase between renders
-  const phaseRef = useRef(phase)
-  // the text lands in what the field holds when transcription ends, not when recording began
-  const onTextRef = useRef(onText)
-  onTextRef.current = onText
-  const setPhase = (next: Phase) => { phaseRef.current = next; setPhaseState(next) }
+  const { phase, phaseRef, seconds, setupOpen, closeSetup, start, stop } = useDictation(onText)
 
-  useEffect(() => { if (!voiceStatus.value) void loadVoiceStatus() }, [])
-
-  useEffect(() => {
-    if (phase !== 'recording') return
-    setSeconds(0)
-    const timer = setInterval(() => setSeconds(s => s + 1), 1000)
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') stop(true) }
-    window.addEventListener('keydown', onKey, true)
-    return () => { clearInterval(timer); window.removeEventListener('keydown', onKey, true) }
-  }, [phase])
-
-  // a closed tab must not keep the microphone open
-  useEffect(() => () => stop(true), [])
-
-  const start = async () => {
-    if (phaseRef.current !== 'idle') return
-    setPhase('opening')
-    cancelled.current = false
-    pendingStop.current = false
-    const rec = await openRecorder()
-    if (!rec) return setPhase('idle')
-    recorder.current = rec
-    rec.start()
-    setPhase('recording')
-    if (pendingStop.current) rec.stop()
-  }
-  const startRef = useRef(start)
-  startRef.current = start
-
-  const openRecorder = async (): Promise<MediaRecorder | null> => {
-    const status = voiceStatus.value ?? await loadVoiceStatus()
-    if (!status?.ready) { setSetupOpen(true); return null }
-    if (!navigator.mediaDevices?.getUserMedia) { showToast('This page cannot use the microphone (it needs localhost or HTTPS)', 'error'); return null }
-    let stream: MediaStream
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch (err) {
-      showToast(`Microphone refused: ${errorText(err)}`, 'error')
-      return null
-    }
-    const chunks: Blob[] = []
-    const rec = new MediaRecorder(stream)
-    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
-    rec.onstop = async () => {
-      stream.getTracks().forEach(t => t.stop())
-      recorder.current = null
-      if (cancelled.current || !chunks.length) return setPhase('idle')
-      setPhase('transcribing')
-      try {
-        const text = await transcribe(new Blob(chunks, { type: rec.mimeType }))
-        if (text) onTextRef.current(text)
-        else showToast('Nothing was heard', 'info')
-      } catch (err) {
-        showToast(errorText(err), 'error')
-      } finally {
-        setPhase('idle')
-      }
-    }
-    return rec
-  }
-
-  function stop(cancel = false) {
-    cancelled.current = cancel
-    if (phaseRef.current === 'opening') pendingStop.current = true
-    else if (recorder.current?.state === 'recording') recorder.current.stop()
-  }
-
-  // right Option alone: hold to talk, tap to toggle; with another key (⌥2 = @) it stays a modifier
-  useEffect(() => {
-    if (!active || disabled) return
-    let down = false
-    let chord = false
-    let holding = false
-    let wasOn = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const release = () => { clearTimeout(timer); down = false }
-    const onDown = (e: KeyboardEvent) => {
-      if (e.code !== 'AltRight') { if (down) { chord = true; clearTimeout(timer) } return }
-      if (e.repeat || down || behindModal(button.current)) return
-      down = true; chord = false; holding = false
-      wasOn = phaseRef.current === 'opening' || phaseRef.current === 'recording'
-      if (phaseRef.current === 'idle') timer = setTimeout(() => { holding = true; void startRef.current() }, HOLD_MS)
-    }
-    const onUp = (e: KeyboardEvent) => {
-      if (e.code !== 'AltRight' || !down) return
-      release()
-      if (chord && !holding) return
-      if (holding || wasOn) stop()
-      else void startRef.current()
-    }
-    const onBlur = () => { if (down && holding) stop(); release() }
-    const listening = new AbortController()
-    const options = { capture: true, signal: listening.signal }
-    window.addEventListener('keydown', onDown, options)
-    window.addEventListener('keyup', onUp, options)
-    window.addEventListener('blur', onBlur, options)
-    return () => { release(); listening.abort() }
-  }, [active, disabled])
+  // with Shift, right Option is the spoken start (VoiceCommand), not dictation
+  useRightOption(active && !disabled, { accepts: (e) => !e.shiftKey, phaseRef, start, stop, element: () => button.current })
 
   const status = voiceStatus.value
   const recording = phase === 'recording'
@@ -185,15 +73,9 @@ export const VoiceButton: FunctionComponent<VoiceButtonProps> = ({ onText, disab
       >
         <span class={phase === 'opening' || phase === 'transcribing' ? 'i-lucide-loader-2 animate-spin' : 'i-lucide-mic'} style={{ width: '13px', height: '13px' }} />
       </button>
-      {setupOpen && <VoiceSetup onClose={() => setSetupOpen(false)} />}
+      {setupOpen && <VoiceSetup onClose={closeSetup} />}
     </span>
   )
-}
-
-// the dialog on top takes the shortcut from everything outside it
-const behindModal = (el: HTMLElement | null) => {
-  const modal = [...document.querySelectorAll('[aria-modal="true"]')].pop()
-  return !!modal && !modal.contains(el)
 }
 
 // right padding a field gives its microphone
@@ -221,7 +103,7 @@ export const VoiceTextarea: FunctionComponent<{ value: string; onValue: (value: 
   </div>
 )
 
-const VoiceSetup: FunctionComponent<{ onClose: () => void }> = ({ onClose }) => {
+export const VoiceSetup: FunctionComponent<{ onClose: () => void }> = ({ onClose }) => {
   const status = voiceStatus.value
 
   // poll while the model downloads, and once more when the dialog opens

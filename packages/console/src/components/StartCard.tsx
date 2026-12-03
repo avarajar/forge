@@ -10,6 +10,7 @@ import { harnessUnavailableReason } from './HarnessPicker.js'
 import { Combobox, projectOptions } from './Combobox.js'
 import { FIELD_MIC_PAD, FieldVoice } from './VoiceButton.js'
 import { appendText } from '../config/voice.js'
+import { disabledMcpsFor } from '../config/mcps.js'
 
 export type ProjectMap = Record<string, { path: string; account: string; harness?: string }>
 
@@ -107,9 +108,12 @@ export const StartCard: FunctionComponent<StartCardProps> = ({ projects, account
     }
     setStarting(true)
     try {
+      // a quick start loads only the default MCPs, like New task does before any are clicked on
+      const disabledMcps = harness === 'claude' ? await disabledMcpsFor(project || undefined, account, 'defaults') : []
+      const mcps = disabledMcps.length ? { disabledMcps } : {}
       const body = isGeneral
-        ? { type, account, project: project || undefined, harness: doctor ? harness : undefined }
-        : { type, project, task: value, account: account || undefined, harness: doctor ? harness : undefined }
+        ? { type, account, project: project || undefined, harness: doctor ? harness : undefined, ...mcps }
+        : { type, project, task: value, account: account || undefined, harness: doctor ? harness : undefined, ...mcps }
       const res = await fetch('/api/cw/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
