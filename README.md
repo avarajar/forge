@@ -22,7 +22,7 @@
 npx orky-cw
 ```
 
-[Website](https://avarajar.github.io/forge/) &bull; [Getting Started](#getting-started) &bull; [Screenshots](#screenshots) &bull; [Architecture](#architecture) &bull; [Modules](#modules) &bull; [Roadmap](#roadmap)
+[Website](https://avarajar.github.io/orky/) &bull; [Getting Started](#getting-started) &bull; [Screenshots](#screenshots) &bull; [Architecture](#architecture) &bull; [Modules](#modules) &bull; [Roadmap](#roadmap)
 
 <br />
 
@@ -160,7 +160,7 @@ The only native module is `node-pty`, for the terminals. It ships ready to use f
 ### From source
 
 ```bash
-git clone https://github.com/avarajar/forge.git
+git clone https://github.com/avarajar/orky.git
 cd forge
 pnpm start
 ```
@@ -482,7 +482,7 @@ pnpm test             # Run all tests
 
 `packages/platform` is the only published package, as `orky-cw` (and, for older installs, still as `forge-cw`). `pnpm pack` in `packages/platform` runs `scripts/pack.mjs`, which builds the workspace, bundles the server into `dist/index.js` (the workspace packages inlined, npm dependencies left external), copies the console and mod-qa's manifest, and copies the CW commit pinned in `packages/platform/cw.lock.json` into `cw/`. The `Release` workflow publishes it: every push to `main` that changes the version in `packages/platform/package.json` runs the tests, packs and publishes through npm trusted publishing, and skips a version npm already has. `Bump CW` pins each new CW `main`, raises the patch version, merges once tests and the pack pass, and starts `Release`, so a CW change reaches `npx orky-cw` on its own. To release Orky changes, raise the version in a pull request.
 
-The Bump CW workflow checks CW's `main` every day and opens a pull request that moves the pin. CW can also trigger it after a merge with `gh api repos/avarajar/forge/dispatches -f event_type=cw-updated`. To bundle something else locally, set `FORGE_CW_SOURCE` (a clone or URL) and `FORGE_CW_REF`.
+The Bump CW workflow checks CW's `main` every day and opens a pull request that moves the pin. CW can also trigger it after a merge with `gh api repos/avarajar/orky/dispatches -f event_type=cw-updated`. To bundle something else locally, set `FORGE_CW_SOURCE` (a clone or URL) and `FORGE_CW_REF`.
 
 ### Run specific package
 

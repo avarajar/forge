@@ -28,7 +28,7 @@ Thank you for your interest in contributing to Orky. This document covers everyt
 ### Clone and install
 
 ```bash
-git clone https://github.com/avarajar/forge.git
+git clone https://github.com/avarajar/orky.git
 cd forge
 pnpm install
 ```
@@ -354,4 +354,4 @@ Open a GitHub issue with:
 
 ## Questions
 
-Open a [GitHub Discussion](https://github.com/avarajar/forge/discussions) for questions, ideas, or general conversation. Use issues only for confirmed bugs and feature requests with clear requirements.
+Open a [GitHub Discussion](https://github.com/avarajar/orky/discussions) for questions, ideas, or general conversation. Use issues only for confirmed bugs and feature requests with clear requirements.

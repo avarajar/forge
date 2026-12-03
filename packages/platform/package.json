@@ -6,10 +6,10 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/avarajar/forge.git",
+    "url": "git+https://github.com/avarajar/orky.git",
     "directory": "packages/platform"
   },
-  "homepage": "https://avarajar.github.io/forge/",
+  "homepage": "https://avarajar.github.io/orky/",
   "bin": {
     "forge": "dist/index.js"
   },
