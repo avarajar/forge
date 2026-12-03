@@ -6,7 +6,10 @@ import type { LegacyManifest as ModuleManifest, LegacyActionDef as ActionDef } f
 export const BUNDLED_MODULES = ['mod-qa']
 
 // bundled v1 modules: ModuleHost loads them and the legacy loader leaves them alone
-export const BUNDLED_V1_MODULES = ['mod-today']
+export const BUNDLED_V1_MODULES = ['mod-today', 'mod-rady']
+
+// bundled modules whose banner starts off: Rady's runs gh and git for every active session, so it waits to be asked
+export const BANNER_OFF_BY_DEFAULT = new Set(['rady'])
 
 export class ModuleLoader {
   private modulesDir: string

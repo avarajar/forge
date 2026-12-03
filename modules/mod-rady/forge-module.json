@@ -1,0 +1,31 @@
+{
+  "id": "rady",
+  "name": "@forge-dev/mod-rady",
+  "version": "0.1.0",
+  "sdk": "^1.1.0",
+  "displayName": "Rady",
+  "description": "Every project's sessions on one board: what waits on you, what was left half done, what is in QA and what can be closed",
+  "server": "./dist/server.js",
+  "view": {
+    "entry": "./dist/view.js",
+    "title": "Rady",
+    "banner": "./dist/banner.js"
+  },
+  "permissions": {
+    "agent": true,
+    "cw": ["send"],
+    "shell": ["git", "gh"],
+    "fs:read": ["~/.cw/sessions/"]
+  },
+  "settings": {
+    "schema": {
+      "model": {
+        "type": "enum",
+        "label": "Model for “Where did it leave off?”",
+        "help": "Haiku costs about a quarter of Sonnet; Sonnet judges better when a session should be closed",
+        "values": ["haiku", "sonnet", "opus"],
+        "default": "haiku"
+      }
+    }
+  }
+}
