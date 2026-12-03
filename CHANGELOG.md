@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.50 (2026-12-03)
+
 ### Added
 
 - Rady, a new page under Modules, shows every project's agent sessions on one board with four columns: Waiting on you (an agent asks for permission or a reply, checks fail, changes were requested), Half done (no agent running and work left behind: a PR nobody reviewed, commits never pushed, uncommitted changes, a branch pushed without a PR), In QA (merged into develop or uat) and Ready to close (merged into main or a release). Each session sits in one column only. It reads what Orky already has: sessions, their live state, git and the pull request, and for tickets whose branch has no PR of its own, the PRs that name the ticket. Project tiles on top show how much each project has in each column. Pick a card to see what happened in plain words, ask "Where did it leave off?" (a headless agent reads the branch, its commits and the task notes and suggests continuing, closing or discarding) and decide: respond, continue with a message you send, snooze, pause on purpose, close or discard with a reason. Closing warns when work could be lost. History lists what closed and the reasons for discards, with notes from Kioku project brains. Its banner over the task list is off by default; turn it on in Rady's settings.
