@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agent rooms · Aquarium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D22;--bg-2:#0F1230;--card:#161A3D;--card-2:#1C2049;--elev:rgba(178,188,255,.055);
+  --hair:rgba(178,188,255,.10);--hair-2:rgba(178,188,255,.18);--ring:rgba(178,188,255,.09);
+  --ink:#EEF0FF;--ink-2:#B7BCE6;--ink-3:#8C92C6;--ink-4:#4B5183;--well:#0A0C1F;
+  --blue:#86A4FF;--on-accent:#0B0D22;--glass:rgba(15,18,48,.72);--lit:inset 0 1px 0 rgba(214,220,255,.06);
+  --shadow-m:0 0 0 1px var(--ring),0 2px 6px rgba(3,4,16,.35);--shadow-l:0 0 0 1px var(--hair-2),0 24px 48px -16px rgba(3,4,16,.7);
+  --term:#080A1C;--term-ink:#DCE0FF;--term-chrome:#8C92C6;
+  --claude:#E9997A;
+  --state-work:#4FE0A0;--state-wait:#FFC75F;--state-perm:#FF8A4C;--state-err:#FF6680;
+  --font:'Onest',-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--serif:'Bricolage Grotesque','Onest',sans-serif;--pixel:'Doto',var(--mono);
+  --ease:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --type-feature:#86A4FF;--led-bg:#06071A;
+  /* subagent roles: reuse identity hues */
+  --role-explore:#47D3E3;--role-general:#AD95FF;--role-review:#E585EC;--role-guide:#C6E465;--role-plan:#6DB9FF;
+  /* the tank */
+  --orca:#14173A;--orca-line:#2C3270;--orca-belly:#EEF0FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* state glyphs, same grammar as the console */
+.g{position:relative;display:inline-block;flex:none;width:10px;height:10px;color:var(--c)}
+.g.solid{border-radius:50%;background:currentColor}
+.g.live{animation:breathe 2.4s var(--ease) infinite}
+.g.ring{border-radius:50%;box-shadow:inset 0 0 0 2.2px currentColor}
+.g.diamond{width:9px;height:9px;margin:0 .5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg)}
+.g.cross::before,.g.cross::after{content:"";position:absolute;left:4px;top:-1px;width:2.4px;height:12px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.g.cross::after{transform:rotate(-45deg)}
+.g.check{width:11px;height:11px}
+.g.check::before{content:"";position:absolute;left:2px;top:1px;width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.s-work{--c:var(--state-work)}.s-wait{--c:var(--state-wait)}.s-perm{--c:var(--state-perm)}.s-err{--c:var(--state-err)}.s-done{--c:var(--ink-3)}
+@keyframes breathe{50%{opacity:.45;transform:scale(.82)}}
+
+/* shell (simplified: sidebar collapsed to focus on the session page) */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;
+  background:radial-gradient(900px 500px at 100% -10%,color-mix(in srgb,#AD95FF 7%,transparent),transparent 70%),var(--bg)}
+.tb{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--hair)}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:99px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-weight:600}
+.pill i{width:20px;height:20px;border-radius:99px;background:var(--blue)}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:10px;color:var(--ink-2);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--lit),0 0 0 1px var(--hair-2)}
+.tb .sp{flex:1}
+.tb .cnt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+
+.dt{display:grid;grid-template-columns:minmax(0,1fr) var(--side,420px);min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 32px}
+.left::before{content:"";position:absolute;left:0;top:0;width:640px;height:300px;background:radial-gradient(60% 70% at 0 0,color-mix(in srgb,var(--type-feature) 22%,transparent),transparent 70%);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:16px 32px;padding:22px 0 18px}
+.sticker{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:7px;background:var(--state-work);color:var(--on-accent);font:600 12px/1 var(--serif);transform:rotate(-2deg)}
+.sticker .g{--c:var(--on-accent)}
+h1{font:700 32px/1.1 var(--serif);letter-spacing:-.03em;margin:8px 0 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--ink-3)}
+.tchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;background:var(--type-feature);color:var(--on-accent);font:600 11.5px/1 var(--serif);transform:rotate(-2deg)}
+.figs{display:flex;gap:24px}
+.fig b{display:block;font:600 32px/1 var(--serif);letter-spacing:-.03em}
+.fig b small{font-size:16px;color:var(--ink-3)}
+.fig span{font-size:12px;color:var(--ink-3)}
+.term{position:relative;flex:1;min-height:280px;margin:0 0 24px;border-radius:18px;overflow:hidden;background:var(--term);box-shadow:0 0 0 1px var(--hair-2),0 30px 60px -40px color-mix(in srgb,var(--type-feature) 60%,transparent);display:flex;flex-direction:column}
+.term .bar{display:flex;gap:7px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--hair);font:11px var(--mono);color:var(--term-chrome)}
+.term .bar .sp{flex:1}
+.term pre{margin:0;padding:14px 16px;font:12.5px/19px var(--mono);color:var(--term-ink);white-space:pre-wrap;overflow:hidden}
+.term .dim{color:#5D6399}.term .acc{color:var(--claude)}.term .ok{color:var(--state-work)}.term .sub{color:var(--role-explore)}
+
+/* right column */
+.side{display:flex;flex-direction:column;gap:22px;min-height:0;overflow:auto;padding:20px 20px 72px;border-left:1px solid var(--hair)}
+.side > *{flex-shrink:0}
+.side h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:600 13px/1 var(--serif);color:var(--ink-2);letter-spacing:.01em}
+.side h4 .sp{flex:1}
+.side h4 small{font:400 12px var(--font);color:var(--ink-3)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--elev);color:var(--ink-2);font-size:12.5px;text-align:left}
+.fold:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fold .sp{flex:1}.fold .chev{color:var(--ink-3);transition:transform .2s var(--ease)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-size:12.5px}
+.btn.primary{width:100%;justify-content:center;background:var(--blue);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #4E5F94}
+
+/* ===================== Aquarium ===================== */
+.tank-wrap{position:relative}
+.tank{position:relative;height:312px;border-radius:20px;overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(120% 60% at 50% -10%,rgba(134,164,255,.22),transparent 60%),
+    linear-gradient(180deg,#1C2378 0%,#151B60 30%,#10154A 62%,#0B0E36 100%);
+  box-shadow:0 0 0 1px var(--hair-2),inset 0 0 0 1px rgba(214,220,255,.05),inset 0 -40px 60px -30px rgba(3,4,16,.6),0 24px 50px -30px rgba(71,120,255,.45)}
+.tank > .layer{position:absolute;inset:0;pointer-events:none}
+/* light rays from the surface */
+.rays i{position:absolute;top:-10px;height:300px;transform-origin:top center;
+  background:linear-gradient(180deg,rgba(178,200,255,.16),rgba(178,200,255,.04) 60%,transparent);filter:blur(3px);
+  animation:ray 9s ease-in-out infinite}
+.rays i:nth-child(1){left:22px;width:46px;transform:skewX(-16deg);animation-delay:-2s}
+.rays i:nth-child(2){left:120px;width:26px;transform:skewX(-16deg);animation-delay:-5s;opacity:.7}
+.rays i:nth-child(3){left:196px;width:64px;transform:skewX(-16deg);animation-delay:-1s}
+.rays i:nth-child(4){left:300px;width:30px;transform:skewX(-16deg);animation-delay:-7s;opacity:.6}
+@keyframes ray{0%,100%{opacity:.45;translate:0 0}50%{opacity:1;translate:10px 0}}
+/* soft caustics */
+.caustic{opacity:.55;mix-blend-mode:screen;
+  -webkit-mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.7) 85%,#000);mask:linear-gradient(180deg,#000 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.7) 85%,#000)}
+.caustic::before,.caustic::after{content:"";position:absolute;inset:-60px;
+  background:
+    radial-gradient(28px 12px at 20% 30%,rgba(150,190,255,.18),transparent 70%),
+    radial-gradient(18px 22px at 70% 60%,rgba(150,190,255,.14),transparent 70%),
+    radial-gradient(36px 14px at 45% 85%,rgba(150,190,255,.12),transparent 70%);
+  background-size:110px 90px;animation:caus 14s linear infinite}
+.caustic::after{background-size:150px 120px;animation-duration:22s;animation-direction:reverse;opacity:.8}
+@keyframes caus{to{transform:translate(110px,90px)}}
+/* surface */
+.surface{height:22px!important;bottom:auto!important;background:linear-gradient(180deg,rgba(178,200,255,.22),rgba(178,200,255,0))}
+.surface svg{position:absolute;left:0;top:4px;width:200%;height:14px;animation:wave 7s linear infinite}
+.surface svg + svg{top:7px;opacity:.5;animation-duration:11s;animation-direction:reverse}
+@keyframes wave{to{transform:translateX(-50%)}}
+/* plankton */
+.plankton i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:rgba(214,224,255,.55);
+  animation:drift var(--t) linear infinite;animation-delay:var(--dl)}
+@keyframes drift{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--dx),-70px);opacity:0}}
+/* sand and coral */
+.seabed svg{position:absolute;left:0;bottom:0;width:100%;height:84px}
+.weed{transform-box:fill-box;transform-origin:bottom center;animation:sway 5s ease-in-out infinite}
+.weed.b{animation-duration:6.5s;animation-delay:-2s}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+/* glass on top of everything */
+.glare{z-index:30;background:
+  linear-gradient(115deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.02) 22%,transparent 23%,transparent 70%,rgba(255,255,255,.03) 71%,transparent 78%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(214,220,255,.05)}
+.plaque{position:absolute;left:12px;top:28px;z-index:12;display:flex;align-items:center;gap:7px;pointer-events:none}
+.plaque b{padding:3px 6px 2px;border-radius:6px;background:var(--led-bg);font:900 17px/1 var(--pixel);color:var(--state-work);text-shadow:0 0 8px color-mix(in srgb,var(--state-work) 60%,transparent);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 0 0 1px rgba(178,188,255,.08)}
+.plaque span{font:500 10.5px/1.2 var(--mono);color:rgba(183,188,230,.7)}
+.solo-note{position:absolute;left:50%;top:226px;transform:translateX(-50%);z-index:12;width:max-content;max-width:300px;padding:6px 12px;border-radius:99px;
+  background:rgba(10,12,40,.62);box-shadow:0 0 0 1px var(--hair);backdrop-filter:blur(4px);
+  font:500 11.5px/16px var(--font);color:var(--ink-2);text-align:center;opacity:0;transition:opacity .6s var(--ease);pointer-events:none}
+.tank.solo .solo-note{opacity:1}
+
+/* the orcas */
+.fish{position:absolute;z-index:10;width:var(--w,58px);padding:0;transform:translate(-50%,-50%);
+  transition:left 1.9s var(--ease),top 1.9s var(--ease),opacity .6s;border-radius:12px}
+.fish.main{z-index:11}
+.fish.drop{transition:left 1.2s var(--ease),top 1.15s cubic-bezier(.3,1.32,.55,1),opacity .3s}
+.fish:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.fish .body{position:relative;display:block;transition:transform 1.1s var(--ease),filter .3s}
+.fish .swim{position:relative;display:block;animation:swim 4.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+.fish svg{display:block;width:100%;height:auto;overflow:visible}
+.fish .o-side{aspect-ratio:104/66}.fish .o-front{aspect-ratio:64/62;height:auto}
+.fish .o-side{transition:opacity .45s var(--ease)}
+.fish .o-front{position:absolute;left:50%;top:50%;width:46px;transform:translate(-50%,-50%);opacity:0;transition:opacity .45s var(--ease)}
+.fish .tail{transform-box:fill-box;transform-origin:right center;animation:tail 1.1s ease-in-out infinite alternate}
+.fish .flip{transform-box:fill-box;transform-origin:top right;animation:flip 1.6s ease-in-out infinite alternate}
+.fish .eye-shut{display:none}
+@keyframes swim{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(5px,-4px) rotate(-3deg)}50%{transform:translate(9px,0) rotate(0)}75%{transform:translate(4px,4px) rotate(3deg)}}
+@keyframes tail{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes flip{from{transform:rotate(-6deg)}to{transform:rotate(10deg)}}
+.fish:hover .body,.fish.hl .body{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--fin) 70%,transparent))}
+
+/* trailing label */
+.lbl{position:absolute;right:calc(100% + 9px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:5px;height:18px;padding:0 7px 0 6px;border-radius:6px;
+  background:rgba(8,10,32,.72);box-shadow:0 0 0 1px color-mix(in srgb,var(--fin) 45%,transparent);backdrop-filter:blur(3px);
+  font:600 10.5px/1 var(--serif);color:color-mix(in srgb,var(--fin) 80%,#fff);white-space:nowrap;transition:opacity .4s,transform .6s var(--ease)}
+.lbl::after{content:"";position:absolute;left:100%;top:50%;width:9px;border-top:1px dashed color-mix(in srgb,var(--fin) 55%,transparent)}
+.lbl .g{transform:scale(.8)}
+.main .lbl{right:auto;left:50%;top:calc(100% + 2px);transform:translateX(-50%);height:20px;font-size:11.5px;color:var(--ink)}
+.main .lbl em{font-style:normal;font-weight:500;font-size:10.5px;color:var(--claude)}
+.main .lbl::after{display:none}
+
+/* bubbles while working */
+.bubbles{position:absolute;left:84%;top:4%;width:14px;height:1px;display:none;pointer-events:none}
+.st-work .bubbles{display:block}
+.bubbles i{position:absolute;left:0;bottom:0;width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(214,228,255,.7);background:rgba(214,228,255,.12);
+  animation:rise 2.6s ease-in infinite}
+.bubbles i:nth-child(2){left:5px;width:3px;height:3px;animation-delay:.9s}
+.bubbles i:nth-child(3){left:-2px;width:4px;height:4px;animation-delay:1.7s}
+.main .bubbles i{width:7px;height:7px}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(6px,-46px);opacity:0}}
+
+/* needs approval: at the glass, facing you, sign up */
+.st-perm,.st-wait{z-index:14}
+.st-perm .body{transform:scale(1.3)}
+.st-perm .o-side,.st-wait .o-side{opacity:0}
+.st-perm .o-front,.st-wait .o-front{opacity:1}
+.st-perm .swim{animation:glass 1.6s ease-in-out infinite}
+@keyframes glass{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.035)}}
+.sign{position:absolute;left:calc(50% + 16px);bottom:calc(50% + 6px);display:none;flex-direction:column;align-items:center;transform-origin:bottom center;animation:holdup 1.2s ease-in-out infinite alternate}
+.sign b{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--sc,var(--state-perm));color:var(--on-accent);font:800 17px/1 var(--serif);
+  box-shadow:0 0 0 2px rgba(11,13,34,.55),0 6px 16px -4px var(--sc,var(--state-perm))}
+.sign i{width:2px;height:20px;background:#C9CEF2;border-radius:1px}
+.st-perm .sign{display:flex;--sc:var(--state-perm)}
+.st-wait .sign{display:flex;--sc:var(--state-wait)}
+@keyframes holdup{from{transform:rotate(-7deg)}to{transform:rotate(6deg) translateY(-2px)}}
+.fog{position:absolute;left:50%;top:56%;width:60px;height:26px;transform:translate(-50%,-50%);border-radius:50%;display:none;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(214,224,255,.16),transparent);animation:fog 1.6s ease-in-out infinite}
+.fog::after{content:"";position:absolute;inset:-6px -14px;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--state-perm) 70%,transparent);animation:knock 1.6s ease-out infinite}
+.st-perm .fog{display:block}
+@keyframes fog{50%{opacity:.5}}
+@keyframes knock{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.st-perm .lbl{box-shadow:0 0 0 1.5px var(--state-perm);color:var(--ink)}
+
+/* failed: sinks sideways */
+.st-err{z-index:9}
+.st-err .body{transform:rotate(100deg) scale(.95)}
+.st-err .swim{animation:none}
+.st-err .tail,.st-err .flip{animation:none}
+.xmark{position:absolute;left:62%;top:-14px;display:none;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--state-err);color:var(--on-accent);font:800 14px/1 var(--serif);box-shadow:0 4px 12px -3px var(--state-err)}
+.st-err .xmark{display:grid}
+.st-err .eye-open{display:none}.st-err .eye-shut{display:inline}
+
+/* finished: resting on the sand */
+.st-done{z-index:8;--w:48px}
+.st-done .lbl{opacity:0;transform:translate(6px,-50%);pointer-events:none}
+.st-done:hover .lbl,.st-done:focus-visible .lbl,.st-done.hl .lbl{opacity:1;transform:translateY(-50%)}
+.st-done .body{transform:rotate(-4deg)}
+.st-done .swim{animation:rest 5s ease-in-out infinite}
+.st-done .tail{animation:tail 3.2s ease-in-out infinite alternate}
+.st-done .flip{animation:none}
+.st-done .eye-open{display:none}.st-done .eye-shut{display:inline}
+@keyframes rest{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97) translateY(1px)}}
+.chk{position:absolute;left:50%;top:-12px;display:none;place-items:center;width:17px;height:17px;border-radius:50%;
+  background:rgba(8,10,32,.75);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--state-work) 70%,transparent)}
+.chk .g{--c:var(--state-work);transform:scale(.78) translate(-1px,-1px)}
+.st-done .chk{display:grid}
+.zz{position:absolute;left:84%;top:-6px;display:none;font:600 9.5px var(--mono);color:var(--ink-3);animation:zz 3s ease-in-out infinite}
+.st-done .zz{display:block}
+@keyframes zz{0%{transform:translate(0,4px);opacity:0}40%{opacity:.9}100%{transform:translate(6px,-10px);opacity:0}}
+
+/* a newcomer drops in from the surface */
+.splash{position:absolute;top:10px;z-index:13;width:0;height:0;pointer-events:none}
+.splash .rip{position:absolute;left:-22px;top:-5px;width:44px;height:10px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(214,228,255,.8);animation:rip .9s ease-out forwards}
+.splash .rip + .rip{animation-delay:.18s}
+.splash i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:rgba(214,228,255,.9);animation:drop .7s ease-out forwards;--x:0px}
+@keyframes rip{from{transform:scale(.3);opacity:1}to{transform:scale(2);opacity:0}}
+@keyframes drop{0%{transform:translate(0,0)}50%{transform:translate(calc(var(--x)*.6),-14px)}100%{transform:translate(var(--x),2px);opacity:0}}
+
+/* hover card */
+.hcard{position:absolute;z-index:40;width:236px;padding:10px 12px 9px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);
+  opacity:0;transform:translateY(4px) scale(.97);transition:opacity .16s var(--ease),transform .2s var(--bounce);pointer-events:none}
+.hcard.on{opacity:1;transform:none}
+.hcard .r1{display:flex;align-items:center;gap:7px;font-size:12px}
+.hcard .r1 .when{margin-left:auto;font:11px var(--mono);color:var(--ink-3)}
+.hcard p{margin:6px 0 0;font-size:12.5px;line-height:17px}
+.hcard .tool{margin-top:4px;font:11px/15px var(--mono);color:var(--ink-3)}
+.hcard .tool b{font-weight:500;color:var(--ink-2)}
+.hcard .hint{margin-top:7px;padding-top:6px;border-top:1px solid var(--hair);font-size:11px;color:var(--ink-3)}
+
+.role{flex:none;white-space:nowrap;height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--serif);color:var(--rc);background:color-mix(in srgb,var(--rc) 15%,transparent)}
+
+/* the plain list under the tank */
+.roll{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.row{position:relative;display:grid;grid-template-columns:16px 1fr auto;column-gap:8px;align-items:start;width:100%;padding:7px 10px 7px 8px;border-radius:10px;text-align:left;color:var(--ink-2);font-size:12.5px;line-height:18px}
+.row:hover,.row.hl{background:var(--elev);color:var(--ink)}
+.row .fin{width:12px;height:12px;margin-top:3px;background:var(--rc);clip-path:polygon(15% 100%,55% 0,100% 100%);border-radius:2px}
+.row .main-l{display:flex;align-items:center;gap:7px;min-width:0}
+.row .main-l .truncate{min-width:0}
+.row .when{font:11.5px/18px var(--mono);color:var(--ink-3);white-space:nowrap}
+.row .sub{grid-column:2 / 4;font:11.5px/16px var(--mono);color:var(--ink-3);margin-top:2px}
+.row .sub b{font-weight:500;color:var(--ink-2)}
+.row.main-row .who{font-weight:600;color:var(--ink)}
+.harn{height:18px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:500;color:var(--claude);background:color-mix(in srgb,var(--claude) 14%,transparent);line-height:18px}
+.row.need{background:color-mix(in srgb,var(--state-perm) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--state-perm) 45%,transparent);color:var(--ink)}
+.row.need .sub{color:var(--ink-2)}
+.row .ask{grid-column:2 / 4;display:flex;align-items:center;gap:8px;margin-top:7px}
+.row .ask .btn{height:26px;font-size:12px}
+.row .ask small{font-size:11.5px;color:var(--ink-3)}
+.row.done{padding-top:5px;padding-bottom:5px;color:var(--ink-3)}
+.row.done .role{opacity:.85}
+.row.fresh{animation:pop .45s var(--bounce) both}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.roll .fold{margin-top:6px;padding:8px 10px}
+.roll .fold[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.lonely{margin-top:4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--role-plan) 6%,transparent);box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink-3);font-size:12px;line-height:17px}
+.lonely b{color:var(--ink-2);font-weight:500}
+
+.toast{position:fixed;right:24px;bottom:72px;z-index:50;padding:9px 14px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);font-size:12.5px;color:var(--ink-2);opacity:0;transform:translateY(6px);transition:all .25s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.toast b{color:var(--ink);font-weight:600}
+
+/* demo controls */
+.mock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow-l);font-size:12px}
+.mock button{height:28px;padding:0 12px;border-radius:99px;color:var(--ink-2)}
+.mock button[aria-pressed="true"]{background:var(--blue);color:var(--on-accent);font-weight:600}
+.mock .sep{width:1px;height:18px;background:var(--hair-2);margin:0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="tb">
+    <div class="pill"><i></i>Session</div>
+    <div class="tab" aria-selected="true"><span class="g solid live s-work"></span>Agent rooms in the session page</div>
+    <div class="tab"><span class="g diamond s-perm"></span>Kioku labs toggle</div>
+    <div class="tab"><span class="g ring s-wait"></span>Fix budget pill reset</div>
+    <span class="sp"></span>
+    <span class="cnt"><span class="g diamond s-perm"></span>1 need you</span>
+    <span class="cnt"><span class="g solid s-work"></span>3 working</span>
+  </header>
+
+  <div class="dt" id="dt">
+    <section class="left">
+      <div class="head">
+        <div style="flex:1 1 320px;min-width:0">
+          <span class="sticker"><span class="g solid"></span>Working · <span class="mono" data-t="252">4m 12s</span></span>
+          <h1>Agent rooms in the session page</h1>
+          <div class="meta">
+            <span class="tchip">Feature</span>
+            <span class="mono" style="color:var(--ink-2)">feat/agent-rooms</span>
+            <span>worktree · orky</span>
+          </div>
+        </div>
+        <div class="figs">
+          <div class="fig"><b>38<small>%</small></b><span>Context · compacts at 80</span></div>
+          <div class="fig"><b>212<small>k</small></b><span>Tokens</span></div>
+          <div class="fig"><b>$3.40</b><span>Cost</span></div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="bar"><span>feat/agent-rooms — claude</span><span class="sp"></span><span style="color:var(--state-work)">connected</span></div>
+<pre><span class="acc">●</span> I'll split this into three parallel jobs.
+
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">Explore</span>: Find where hook events reach StateTracker)
+  <span class="dim">⎿  Grep "hookEvent" · 14 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">general-purpose</span>: Draft SubagentStart handling)
+  <span class="dim">⎿  Edit packages/core/src/claude-hooks.ts · 31 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">code-review</span>: Review the room panel diff)
+  <span class="dim">⎿  Waiting for permission: Bash(pnpm test)</span>
+
+<span class="dim">  ⎿  Explore (Map TaskDetail layout) </span><span class="ok">done · 1m 12s</span>
+<span class="dim">  ⎿  claude-code-guide (Which hooks cover subagents) </span><span class="ok">done · 2m 05s</span>
+
+<span class="acc">●</span> Editing packages/console/src/pages/TaskDetail.tsx<span class="dim">…</span>
+</pre>
+      </div>
+    </section>
+
+    <aside class="side" id="side">
+      <div>
+        <h4>Agents<span class="sp"></span><small id="summary"></small></h4>
+        <div class="tank-wrap" id="wrap">
+          <div class="tank" id="tank" role="img" aria-label="Aquarium of this session's agents. The same agents are listed below.">
+            <div class="layer rays"><i></i><i></i><i></i><i></i></div>
+            <div class="layer caustic"></div>
+            <div class="layer plankton" id="plankton"></div>
+            <div class="layer surface">
+              <svg viewBox="0 0 400 14" preserveAspectRatio="none"><path d="M0 7 Q25 1 50 7 T100 7 T150 7 T200 7 T250 7 T300 7 T350 7 T400 7" fill="none" stroke="rgba(214,228,255,.45)" stroke-width="1.4"/></svg>
+              <svg viewBox="0 0 400 14" preserveAspectRatio="none"><path d="M0 7 Q20 12 40 7 T80 7 T120 7 T160 7 T200 7 T240 7 T280 7 T320 7 T360 7 T400 7" fill="none" stroke="rgba(214,228,255,.35)" stroke-width="1"/></svg>
+            </div>
+            <div class="layer seabed">
+              <svg viewBox="0 0 380 84" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D3768"/><stop offset="1" stop-color="#26224A"/></linearGradient>
+                  <radialGradient id="sandlight" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="rgba(178,200,255,.18)"/><stop offset="1" stop-color="rgba(178,200,255,0)"/></radialGradient>
+                </defs>
+                <!-- seaweed behind -->
+                <path class="weed" d="M14 70 C8 52 20 40 12 22 C22 38 16 52 22 70 Z" fill="#2F8F7A" opacity=".75"/>
+                <path class="weed b" d="M26 72 C24 58 32 50 28 36 C36 50 32 60 33 72 Z" fill="#3BA88B" opacity=".6"/>
+                <path class="weed b" d="M364 70 C358 50 372 38 362 14 C376 34 368 50 372 70 Z" fill="#2F8F7A" opacity=".7"/>
+                <!-- sand -->
+                <path d="M0 36 C40 30 80 40 130 36 C180 32 220 42 270 37 C310 33 350 38 380 34 L380 84 L0 84 Z" fill="url(#sand)"/>
+                <path d="M0 36 C40 30 80 40 130 36 C180 32 220 42 270 37 C310 33 350 38 380 34 L380 84 L0 84 Z" fill="url(#sandlight)"/>
+                <path d="M0 36 C40 30 80 40 130 36 C180 32 220 42 270 37 C310 33 350 38 380 34" fill="none" stroke="rgba(214,220,255,.12)" stroke-width="1"/>
+                <!-- coral -->
+                <g fill="none" stroke-linecap="round" opacity=".85">
+                  <path d="M186 44 L186 28 M186 34 L178 22 M186 31 L194 20 M178 22 L174 16 M194 20 L198 14" stroke="#B062B8" stroke-width="4"/>
+                  <path d="M352 44 L352 30 M352 36 L344 26 M352 33 L360 24" stroke="#B062B8" stroke-width="3.4"/>
+                  <path d="M40 46 L40 34 M40 38 L34 30 M40 36 L46 28" stroke="#8C7BD0" stroke-width="3"/>
+                </g>
+                <ellipse cx="96" cy="46" rx="12" ry="6" fill="#2B2D6A"/>
+                <ellipse cx="278" cy="48" rx="15" ry="7" fill="#2B2D6A"/>
+                <ellipse cx="290" cy="44" rx="7" ry="4" fill="#33357A"/>
+                <circle cx="214" cy="46" r="3" fill="#E9997A" opacity=".55"/><circle cx="221" cy="48" r="2" fill="#E9997A" opacity=".4"/>
+                <g fill="rgba(214,220,255,.16)"><circle cx="60" cy="60" r=".9"/><circle cx="150" cy="66" r=".8"/><circle cx="240" cy="58" r="1"/><circle cx="320" cy="68" r=".8"/><circle cx="110" cy="74" r=".9"/><circle cx="200" cy="76" r=".7"/><circle cx="340" cy="56" r=".8"/></g>
+              </svg>
+            </div>
+            <div class="plaque" aria-hidden="true"><b id="led">04</b><span id="ledcap">in the<br>tank</span></div>
+            <div class="solo-note">Swimming solo. Subagents drop in from the surface while it delegates.</div>
+            <div id="school"></div>
+            <div class="layer glare"></div>
+          </div>
+          <div class="hcard" id="hcard" role="tooltip"></div>
+        </div>
+        <div class="roll" id="roll"></div>
+      </div>
+
+      <div><h4>Links</h4><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="btn">GitHub</span><span class="btn">Open in editor</span></div></div>
+      <button class="fold"><span>Session facts</span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">+214 −38 · 5 MCP</span><span class="chev">›</span></button>
+      <button class="fold"><span>Memory</span><span class="sp"></span><span style="font-size:11.5px;color:var(--ink-3)">orky · 42 pages</span><span class="chev">›</span></button>
+      <span style="flex:1"></span>
+      <button class="btn primary">Mark done</button>
+    </aside>
+  </div>
+</div>
+
+<div class="mock" role="group" aria-label="Mockup controls">
+  <button data-s="busy" aria-pressed="true">With subagents</button>
+  <button data-s="solo" aria-pressed="false">Main only</button>
+  <span class="sep"></span>
+  <button id="replay">Replay</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ROLES = { Explore:'--role-explore', 'general-purpose':'--role-general', 'code-review':'--role-review', 'claude-code-guide':'--role-guide', Plan:'--role-plan' }
+const SHORT = { 'general-purpose':'general', 'code-review':'review', 'claude-code-guide':'guide' }
+const STATE = {
+  work:{ cls:'s-work', glyph:'solid live', word:'Working' },
+  perm:{ cls:'s-perm', glyph:'diamond', word:'Needs approval' },
+  wait:{ cls:'s-wait', glyph:'ring', word:'Waiting' },
+  err: { cls:'s-err',  glyph:'cross', word:'Failed' },
+  done:{ cls:'s-done', glyph:'check', word:'Done' },
+}
+/* tank geometry (centre points, tank is 380 × 312) */
+const LANES = { A:[178,70], B:[322,150], D:[112,104], C:[322,222] }
+const LANE_ORDER = ['A','B','D','C']
+const GLASS = [[318,72],[250,64]]
+const REST = [[70,280],[128,284],[252,282],[312,281],[156,292]]
+const MAIN_AT = { busy:[150,172], solo:[196,140] }
+
+let scene = 'busy', t0 = Date.now(), timers = [], doneOpen = true
+const $ = (id) => document.getElementById(id)
+const fmt = (s) => s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s`
+const elapsed = () => Math.floor((Date.now() - t0) / 1000)
+const glyph = (st) => `<span class="g ${STATE[st].glyph} ${STATE[st].cls}"></span>`
+const T = (base) => `<span data-t="${base}">${fmt(Math.max(0, base + elapsed()))}</span>`
+const rc = (role) => `--rc:var(${ROLES[role] || '--role-general'})`
+const short = (role) => SHORT[role] || role
+
+function seed(){
+  return {
+    main:{ id:'main', name:'Main agent', state:'work', since:252, doing:['Edit','packages/console/src/pages/TaskDetail.tsx'] },
+    subs: scene === 'solo' ? [] : [
+      { id:'s1', role:'Explore', desc:'Find where hook events reach StateTracker', state:'work', since:52, tool:['Grep','"hookEvent"'], uses:14, lane:'A' },
+      { id:'s2', role:'general-purpose', desc:'Draft SubagentStart handling in claude-hooks.ts', state:'work', since:130, tool:['Edit','claude-hooks.ts'], uses:31, lane:'B' },
+      { id:'s3', role:'code-review', desc:'Review the room panel diff', state:'perm', since:18, tool:['Bash','pnpm test'], uses:6 },
+    ],
+    done: scene === 'solo' ? [] : [
+      { id:'d1', role:'Explore', desc:'Map TaskDetail layout', took:72, rest:0 },
+      { id:'d2', role:'claude-code-guide', desc:'Which hook events cover subagents', took:125, rest:1 },
+    ],
+  }
+}
+let data = seed()
+
+/* ---------- drawings ---------- */
+function sideSvg(main){
+  return `<svg class="o-side" viewBox="0 -12 104 66" aria-hidden="true">
+    <g class="tail"><path d="M18 27 C12 24 8 19 2 12 C4 20 6 25 9 28 C6 31 4 36 2 44 C8 37 12 32 18 30 Z" fill="var(--orca)" stroke="var(--orca-line)" stroke-width=".8"/></g>
+    <path d="M15 27 C26 16 46 10 68 11 C86 12 99 20 100 29 C100 36 90 42 72 43 C50 45 29 39 15 31 Z" fill="var(--orca)" stroke="var(--orca-line)" stroke-width=".8"/>
+    <ellipse cx="52" cy="16.5" rx="10" ry="3" fill="#3A4180" opacity=".85"/>
+    <path d="M45 14 C48 6 52 -1 59 -9 C58 1 59 8 64 12 Z" fill="var(--fin)"/>
+    <path d="M50 37 C64 41 84 39 98 31 C96 37 87 42 72 43 C61 44 55 41 50 37 Z" fill="var(--orca-belly)"/>
+    <path d="M28 33 C34 37 41 37 46 34 C41 39 33 39 28 33 Z" fill="var(--orca-belly)" opacity=".9"/>
+    <ellipse cx="81" cy="21" rx="6.8" ry="3.8" fill="var(--orca-belly)" transform="rotate(-12 81 21)"/>
+    <g class="eye-open"><circle cx="83" cy="21.6" r="2" fill="#0B0D22"/><circle cx="83.7" cy="20.9" r=".65" fill="#fff"/></g>
+    <g class="eye-shut"><path d="M79.5 21.4 Q82.5 24 85.5 21" stroke="#0B0D22" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>
+    <circle cx="89" cy="28" r="2.3" fill="#FF8FB0" opacity=".45"/>
+    <path d="M90 33.4 Q94 34.6 98.5 31.6" stroke="#0B0D22" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <g class="flip"><path d="M66 38 C65 45 61 50 54 52 C62 51 69 47 73 40 Z" fill="#1E2250" stroke="var(--orca-line)" stroke-width=".6"/></g>
+    ${main ? `<path d="M68 15 C69 3 86 2 89 13" stroke="#EEF0FF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <rect x="64" y="13" width="8" height="11" rx="3.5" fill="var(--fin)"/>
+      <path d="M69 23 C72 32 82 36 92 35.5" stroke="#9AA2D8" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="93" cy="35.4" r="2.2" fill="var(--fin)"/>` : ''}
+  </svg>`
+}
+function frontSvg(){
+  return `<svg class="o-front" viewBox="0 0 64 62" aria-hidden="true">
+    <path d="M30 13 C32 7 35 3 41 0 C38 6 38 10 40 14 Z" fill="var(--fin)"/>
+    <path d="M12 42 C10 25 19 12 32 12 C45 12 54 25 52 42 C51 50 44 54 32 54 C20 54 13 50 12 42 Z" fill="var(--orca)" stroke="var(--orca-line)" stroke-width="1"/>
+    <path d="M19 43 C19 35 25 31 32 31 C39 31 45 35 45 43 C45 48 39 50 32 50 C25 50 19 48 19 43 Z" fill="var(--orca-belly)"/>
+    <ellipse cx="23.5" cy="25" rx="5.2" ry="3.7" fill="var(--orca-belly)"/><ellipse cx="40.5" cy="25" rx="5.2" ry="3.7" fill="var(--orca-belly)"/>
+    <circle cx="24.5" cy="25.6" r="2.1" fill="#0B0D22"/><circle cx="39.5" cy="25.6" r="2.1" fill="#0B0D22"/>
+    <circle cx="25.2" cy="24.8" r=".7" fill="#fff"/><circle cx="40.2" cy="24.8" r=".7" fill="#fff"/>
+    <ellipse cx="32" cy="35" rx="3.2" ry="2.4" fill="#0B0D22"/>
+    <circle cx="18.5" cy="32" r="2.4" fill="#FF8FB0" opacity=".5"/><circle cx="45.5" cy="32" r="2.4" fill="#FF8FB0" opacity=".5"/>
+    <path d="M8 40 C4 44 3 49 5 53 C8 50 11 47 14 44 Z" fill="#1E2250" stroke="var(--orca-line)" stroke-width=".6"/>
+    <path d="M50 38 C54 32 56 26 55 20 C51 24 48 30 47 35 Z" fill="#1E2250" stroke="var(--orca-line)" stroke-width=".6"/>
+  </svg>`
+}
+
+/* ---------- the tank: fish are kept, never re-created on update ---------- */
+const fishEls = new Map()
+function makeFish(a, isMain){
+  const b = document.createElement('button')
+  b.className = 'fish' + (isMain ? ' main' : '')
+  b.dataset.id = a.id
+  b.style.setProperty('--fin', isMain ? 'var(--claude)' : `var(${ROLES[a.role]})`)
+  b.style.setProperty('--d', `${-(Math.random() * 4).toFixed(2)}s`)
+  b.innerHTML = `
+    <span class="body"><span class="swim">${sideSvg(isMain)}${isMain ? '' : frontSvg()}</span></span>
+    <span class="fog"></span>
+    <span class="bubbles"><i></i><i></i><i></i></span>
+    <span class="sign" aria-hidden="true"><b>!</b><i></i></span>
+    <span class="xmark" aria-hidden="true">×</span>
+    <span class="chk"><span class="g check"></span></span>
+    <span class="zz" aria-hidden="true">z</span>
+    <span class="lbl">${isMain ? 'main <em>claude</em>' : short(a.role)}</span>`
+  b.addEventListener('mouseenter', () => showCard(a.id))
+  b.addEventListener('focus', () => showCard(a.id))
+  b.addEventListener('mouseleave', hideCard)
+  b.addEventListener('blur', hideCard)
+  b.addEventListener('click', () => openTranscript(a.id))
+  return b
+}
+function find(id){
+  if (id === 'main') return { a:data.main, kind:'main' }
+  const s = data.subs.find(x => x.id === id); if (s) return { a:s, kind:'sub' }
+  const d = data.done.find(x => x.id === id); if (d) return { a:d, kind:'done' }
+  return null
+}
+function assignLanes(){
+  const used = new Set(data.subs.filter(s => s.lane && (s.state === 'work')).map(s => s.lane))
+  data.subs.forEach(s => {
+    if (s.state !== 'work') return
+    if (!s.lane) { s.lane = LANE_ORDER.find(l => !used.has(l)) || 'A'; used.add(s.lane) }
+  })
+}
+function placeOf(a, kind, i){
+  if (kind === 'main') return MAIN_AT[scene]
+  if (kind === 'done') return REST[a.rest % REST.length]
+  if (a.state === 'perm' || a.state === 'wait') return GLASS[i % GLASS.length]
+  const [x, y] = LANES[a.lane || 'A']
+  return a.state === 'err' ? [x, 238] : [x, y]
+}
+function splash(x){
+  const s = document.createElement('div'); s.className = 'splash'; s.style.left = x + 'px'
+  s.innerHTML = '<span class="rip"></span><span class="rip"></span>' + [-14,-7,0,8,15].map(v => `<i style="--x:${v}px"></i>`).join('')
+  $('tank').appendChild(s); setTimeout(() => s.remove(), 1300)
+}
+function syncTank(){
+  const school = $('school'), live = new Set()
+  assignLanes()
+  let glassI = 0
+  const all = [
+    { a:data.main, kind:'main' },
+    ...data.done.map(a => ({ a, kind:'done' })),
+    ...data.subs.map(a => ({ a, kind:'sub' })),
+  ]
+  all.forEach(({ a, kind }) => {
+    live.add(a.id)
+    let el = fishEls.get(a.id), born = false
+    if (!el) { el = makeFish(a, kind === 'main'); fishEls.set(a.id, el); school.appendChild(el); born = true }
+    const st = kind === 'done' ? 'done' : a.state
+    const at = placeOf(a, kind, (st === 'perm' || st === 'wait') ? glassI++ : 0)
+    el.className = `fish st-${st}${kind === 'main' ? ' main' : ''}`
+    el.style.setProperty('--w', kind === 'main' ? (scene === 'solo' ? '150px' : '132px') : (st === 'done' ? '48px' : '58px'))
+    el.setAttribute('aria-label', kind === 'main' ? `Main agent, ${STATE[st].word}` : `${a.role}, ${STATE[st].word}: ${a.desc}. Open transcript`)
+    const sign = el.querySelector('.sign b'); if (sign) sign.textContent = st === 'wait' ? '?' : '!'
+    if (born && a.fresh) {
+      el.classList.add('drop')
+      el.style.left = at[0] + 'px'; el.style.top = '-50px'
+      el.getBoundingClientRect()
+      splash(at[0])
+      requestAnimationFrame(() => { el.style.top = at[1] + 'px' })
+      setTimeout(() => el.classList.remove('drop'), 1300)
+    } else {
+      el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px'
+    }
+  })
+  fishEls.forEach((el, id) => { if (!live.has(id)) { el.remove(); fishEls.delete(id) } })
+  $('tank').classList.toggle('solo', data.subs.length === 0 && data.done.length === 0)
+  $('led').textContent = String(data.subs.length + 1).padStart(2, '0')
+  $('ledcap').innerHTML = data.subs.length ? 'in the<br>water' : 'swimming<br>solo'
+}
+
+/* ---------- the plain list ---------- */
+function syncRoll(){
+  const m = data.main
+  const need = data.subs.filter(s => s.state === 'perm' || s.state === 'wait').length
+  $('summary').innerHTML = data.subs.length
+    ? `1 main · ${data.subs.length} subagents${need ? ` · <span style="color:var(--state-perm)">${need} needs you</span>` : ''}`
+    : 'Main only'
+  const rows = []
+  rows.push(`<button class="row main-row" data-id="main" title="Open the main transcript">
+    ${glyph(m.state)}
+    <span class="main-l"><span class="who">Main agent</span><span class="harn">claude</span></span>
+    <span class="when">${T(m.since)}</span>
+    <span class="sub">⎿ <b>${m.doing[0]}</b> ${m.doing[1]}</span></button>`)
+  data.subs.forEach(s => {
+    const ask = s.state === 'perm'
+    rows.push(`<div class="row ${ask ? 'need' : ''} ${s.fresh ? 'fresh' : ''}" data-id="${s.id}" style="${rc(s.role)}" role="button" tabindex="0" title="Open this subagent's transcript">
+      ${glyph(s.state)}
+      <span class="main-l"><span class="role">${s.role}</span><span class="truncate">${s.desc}</span></span>
+      <span class="when">${ask ? '' : T(s.since)}</span>
+      <span class="sub">${ask ? `<span style="color:var(--state-perm)">Needs approval</span> · wants to run <b>${s.tool[0]}</b> ${s.tool[1]}` : s.state === "err" ? `<span style="color:var(--state-err)">Failed</span> · last ran <b>${s.tool[0]}</b> ${s.tool[1]}` : `⎿ <b>${s.tool[0]}</b> ${s.tool[1]} · ${s.uses} tool uses`}</span>
+      ${ask ? `<span class="ask"><span class="btn" data-go>Go to terminal</span><small>waiting ${T(s.since)}</small></span>` : ''}
+    </div>`)
+  })
+  if (!data.subs.length) {
+    rows.push(`<div class="lonely"><b>Only the main agent.</b> Subagents drop into the tank while it delegates, and settle on the sand when they finish.</div>`)
+  }
+  if (data.done.length) {
+    const total = data.done.reduce((t, d) => t + d.took, 0)
+    rows.push(`<button class="fold" id="doneFold" aria-expanded="${doneOpen}"><span class="g check s-done"></span>${data.done.length} finished, resting on the sand<span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">${fmt(total)}</span><span class="chev">⌄</span></button>`)
+    if (doneOpen) data.done.forEach(d => rows.push(`<div class="row done" data-id="${d.id}" style="${rc(d.role)}" role="button" tabindex="0" title="Open this subagent's transcript">
+      <span class="fin"></span>
+      <span class="main-l"><span class="role">${d.role}</span><span class="truncate">${d.desc}</span></span>
+      <span class="when">${fmt(d.took)}</span></div>`))
+  }
+  $('roll').innerHTML = rows.join('')
+  const fold = $('doneFold'); if (fold) fold.onclick = () => { doneOpen = !doneOpen; syncRoll() }
+  $('roll').querySelectorAll('.row').forEach(r => {
+    const id = r.dataset.id
+    r.onmouseenter = () => fishEls.get(id)?.classList.add('hl')
+    r.onmouseleave = () => fishEls.get(id)?.classList.remove('hl')
+    r.onclick = (e) => openTranscript(id, e.target.closest('[data-go]'))
+    r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTranscript(id) } }
+  })
+}
+
+/* ---------- hover card (same facts as the list) ---------- */
+function showCard(id){
+  const f = find(id); if (!f) return
+  const { a, kind } = f, card = $('hcard'), el = fishEls.get(id)
+  const st = kind === 'done' ? 'done' : a.state
+  const title = kind === 'main' ? 'Main agent' : a.role
+  const when = kind === 'done' ? `took ${fmt(a.took)}` : T(a.since)
+  const what = kind === 'main' ? 'Wiring the agents panel into TaskDetail' : a.desc
+  const tool = kind === 'main' ? `⎿ <b>${a.doing[0]}</b> ${a.doing[1].split('/').pop()}`
+    : kind === 'done' ? 'Finished, resting on the sand'
+    : st === 'perm' ? `Wants to run <b>${a.tool[0]}</b> ${a.tool[1]}` : `⎿ <b>${a.tool[0]}</b> ${a.tool[1]} · ${a.uses} tool uses`
+  card.innerHTML = `<div class="r1">${glyph(st)}<b>${title}</b><span style="color:var(--ink-3)">${STATE[st].word}</span><span class="when">${when}</span></div><p>${what}</p><div class="tool">${tool}</div><div class="hint">Click to open the transcript</div>`
+  const wr = $('wrap').getBoundingClientRect(), fr = el.getBoundingClientRect()
+  const cx = fr.left + fr.width / 2 - wr.left
+  const left = Math.max(0, Math.min(wr.width - 236, cx - 118))
+  card.style.left = left + 'px'
+  const h = card.offsetHeight
+  const above = fr.top - wr.top - h - 10
+  card.style.top = (above > -60 ? above : fr.bottom - wr.top + 10) + 'px'
+  card.classList.add('on')
+}
+function hideCard(){ $('hcard').classList.remove('on') }
+
+let toastT
+function openTranscript(id, go){
+  const f = find(id); if (!f) return
+  const name = f.kind === 'main' ? 'the main agent' : `${f.a.role} · ${f.a.desc}`
+  const t = $('toast')
+  t.innerHTML = go ? `Would jump to the terminal prompt for <b>${f.a.role}</b>` : `Would open the transcript of <b>${name}</b>`
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200)
+}
+
+function render(){ syncTank(); syncRoll(); data.subs.forEach(s => s.fresh = false) }
+
+/* plankton: made once, never touched again */
+;(function(){
+  const p = $('plankton'), rnd = (a, b) => a + Math.random() * (b - a)
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('i')
+    d.style.cssText = `left:${rnd(4,376)}px;top:${rnd(30,270)}px;--s:${rnd(1,2.6).toFixed(1)}px;--t:${rnd(10,22).toFixed(1)}s;--dl:${-rnd(0,20).toFixed(1)}s;--dx:${rnd(-14,14).toFixed(0)}px`
+    p.appendChild(d)
+  }
+})()
+
+/* the script: one subagent finishes, a Plan subagent drops in, the approval is granted */
+function play(){
+  timers.forEach(clearTimeout); timers = []
+  fishEls.forEach(el => el.remove()); fishEls.clear(); hideCard()
+  data = seed(); t0 = Date.now(); render()
+  if (scene === 'solo') return
+  const at = (ms, fn) => timers.push(setTimeout(() => { fn(); render() }, ms))
+  at(5000, () => { const s = data.subs.shift(); data.done.push({ id:s.id, role:s.role, desc:s.desc, took:s.since + elapsed(), rest:data.done.length }) })
+  at(8000, () => { data.subs.push({ id:'s4', role:'Plan', desc:'Plan the empty and many-subagent states', state:'work', since:-elapsed(), tool:['Read','TaskDetail.tsx'], uses:2, fresh:true }) })
+  at(12000, () => { const s = data.subs.find(x => x.id === 's3'); if (s) { s.state = 'work'; s.tool = ['Bash','pnpm test'] } })
+}
+/* only live time text changes each second */
+setInterval(() => document.querySelectorAll('[data-t]').forEach(n => { n.textContent = fmt(Math.max(0, +n.dataset.t + elapsed())) }), 1000)
+
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { scene = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); play() })
+$('replay').onclick = play
+play()
+</script>
+</body>
+</html>

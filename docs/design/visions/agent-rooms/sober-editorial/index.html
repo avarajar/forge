@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orky · Agents · Editorial log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D22;--bg-2:#0F1230;--card:#161A3D;--card-2:#1C2049;--elev:rgba(178,188,255,.055);
+  --hair:rgba(178,188,255,.10);--hair-2:rgba(178,188,255,.18);--ring:rgba(178,188,255,.09);
+  --ink:#EEF0FF;--ink-2:#B7BCE6;--ink-3:#8C92C6;--ink-4:#4B5183;--well:#0A0C1F;
+  --blue:#86A4FF;--on-accent:#0B0D22;--glass:rgba(15,18,48,.72);--lit:inset 0 1px 0 rgba(214,220,255,.06);
+  --shadow-m:0 0 0 1px var(--ring),0 2px 6px rgba(3,4,16,.35);--shadow-l:0 0 0 1px var(--hair-2),0 24px 48px -16px rgba(3,4,16,.7);
+  --term:#080A1C;--term-ink:#DCE0FF;--term-chrome:#8C92C6;
+  --claude:#E9997A;
+  --state-work:#4FE0A0;--state-wait:#FFC75F;--state-perm:#FF8A4C;--state-err:#FF6680;
+  --font:'Onest',-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--serif:'Bricolage Grotesque','Onest',sans-serif;--pixel:'Doto',var(--mono);
+  --ease:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.56,.64,1);
+  --type-feature:#86A4FF;--led-bg:#06071A;
+  /* subagent roles: reuse identity hues */
+  --role-explore:#47D3E3;--role-general:#AD95FF;--role-review:#E585EC;--role-guide:#C6E465;--role-plan:#6DB9FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/20px var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* state glyphs, same grammar as the console */
+.g{position:relative;display:inline-block;flex:none;width:10px;height:10px;color:var(--c)}
+.g.solid{border-radius:50%;background:currentColor}
+.g.live{animation:breathe 2.4s var(--ease) infinite}
+.g.ring{border-radius:50%;box-shadow:inset 0 0 0 2.2px currentColor}
+.g.diamond{width:9px;height:9px;margin:0 .5px;border-radius:1.5px;background:currentColor;transform:rotate(45deg)}
+.g.cross::before,.g.cross::after{content:"";position:absolute;left:4px;top:-1px;width:2.4px;height:12px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
+.g.cross::after{transform:rotate(-45deg)}
+.g.check{width:11px;height:11px}
+.g.check::before{content:"";position:absolute;left:2px;top:1px;width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.s-work{--c:var(--state-work)}.s-wait{--c:var(--state-wait)}.s-perm{--c:var(--state-perm)}.s-err{--c:var(--state-err)}.s-done{--c:var(--ink-3)}
+@keyframes breathe{50%{opacity:.45;transform:scale(.82)}}
+
+/* shell (simplified: sidebar collapsed to focus on the session page) */
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh;
+  background:radial-gradient(900px 500px at 100% -10%,color-mix(in srgb,#AD95FF 7%,transparent),transparent 70%),var(--bg)}
+.tb{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--hair)}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 6px;border-radius:99px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-weight:600}
+.pill i{width:20px;height:20px;border-radius:99px;background:var(--blue)}
+.tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:10px;color:var(--ink-2);font-size:12.5px}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--lit),0 0 0 1px var(--hair-2)}
+.tb .sp{flex:1}
+.tb .cnt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+
+.dt{display:grid;grid-template-columns:minmax(0,1fr) var(--side,360px);min-height:0}
+.left{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 32px}
+.left::before{content:"";position:absolute;left:0;top:0;width:640px;height:300px;background:radial-gradient(60% 70% at 0 0,color-mix(in srgb,var(--type-feature) 22%,transparent),transparent 70%);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:16px 32px;padding:22px 0 18px}
+.sticker{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:7px;background:var(--state-work);color:var(--on-accent);font:600 12px/1 var(--serif);transform:rotate(-2deg)}
+.sticker .g{--c:var(--on-accent)}
+h1{font:700 32px/1.1 var(--serif);letter-spacing:-.03em;margin:8px 0 10px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12.5px;color:var(--ink-3)}
+.tchip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:7px;background:var(--type-feature);color:var(--on-accent);font:600 11.5px/1 var(--serif);transform:rotate(-2deg)}
+.figs{display:flex;gap:24px}
+.fig b{display:block;font:600 32px/1 var(--serif);letter-spacing:-.03em}
+.fig b small{font-size:16px;color:var(--ink-3)}
+.fig span{font-size:12px;color:var(--ink-3)}
+.term{position:relative;flex:1;min-height:280px;margin:0 0 24px;border-radius:18px;overflow:hidden;background:var(--term);box-shadow:0 0 0 1px var(--hair-2),0 30px 60px -40px color-mix(in srgb,var(--type-feature) 60%,transparent);display:flex;flex-direction:column}
+.term .bar{display:flex;gap:7px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--hair);font:11px var(--mono);color:var(--term-chrome)}
+.term .bar .sp{flex:1}
+.term pre{margin:0;padding:14px 16px;font:12.5px/19px var(--mono);color:var(--term-ink);white-space:pre-wrap;overflow:hidden}
+.term .dim{color:#5D6399}.term .acc{color:var(--claude)}.term .ok{color:var(--state-work)}.term .sub{color:var(--role-explore)}
+
+/* right column */
+.side{display:flex;flex-direction:column;gap:22px;min-height:0;overflow:auto;padding:20px;border-left:1px solid var(--hair)}
+.side h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:600 13px/1 var(--serif);color:var(--ink-2);letter-spacing:.01em}
+.side h4 .sp{flex:1}
+.side h4 small{font:400 12px var(--font);color:var(--ink-3)}
+.fold{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:12px;background:var(--elev);color:var(--ink-2);font-size:12.5px;text-align:left}
+.fold:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.fold .sp{flex:1}.fold .chev{color:var(--ink-3);transition:transform .2s var(--ease)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{height:22px;padding:0 8px;border-radius:99px;background:var(--elev);box-shadow:0 0 0 1px var(--hair);font-size:11.5px;line-height:22px;color:var(--ink-2)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:10px;background:var(--card-2);box-shadow:var(--lit),0 0 0 1px var(--ring);font-size:12.5px}
+.btn.primary{width:100%;justify-content:center;background:var(--blue);color:var(--on-accent);font-weight:600;box-shadow:0 2px 0 #4E5F94}
+
+
+/* ===== Editorial log: hairlines, indentation and type, no cards ===== */
+.side{gap:22px;padding:20px 28px 22px 28px}
+.sc{font-family:var(--serif);font-variant-caps:all-small-caps;letter-spacing:.075em;font-weight:600}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:15px;line-height:16px;color:var(--ink-3)}
+.eyebrow .rule{flex:1;height:1px;background:var(--hair)}
+.eyebrow .mono{font-size:11.5px;letter-spacing:0;font-variant-caps:normal;font-weight:400}
+
+.lede{position:relative;padding-left:22px;margin-top:14px}
+.lede > .g{position:absolute;left:1px;top:9px}
+.lede h2{margin:0;font:500 21px/1.3 var(--serif);letter-spacing:-.018em;color:var(--ink-2);text-wrap:pretty}
+.lede h2 b{font-weight:700;color:var(--ink)}
+.lede h2 .t{white-space:nowrap;font:400 14px var(--mono);letter-spacing:0;color:var(--ink-3)}
+.lede .dek{margin-top:6px;font-size:12.5px;line-height:18px;color:var(--ink-3)}
+.lede .dek code{font:11.5px var(--mono);color:var(--ink-2)}
+
+.count{margin:20px 0 4px 22px;font:500 13.5px/1.4 var(--serif);color:var(--ink-2)}
+.count .need{color:var(--state-perm)}
+
+.subs{margin-left:26px}
+.sa{position:relative;display:block;padding:9px 0 11px 20px;border-left:1px solid var(--hair-2);cursor:pointer;outline:none}
+.sa:first-child{padding-top:6px}
+.sa:first-child > .g{top:11px}
+.sa > .g{position:absolute;left:-5.5px;top:14px;box-shadow:0 0 0 4px var(--bg)}
+.sa > .g.ring{box-shadow:inset 0 0 0 2.2px currentColor,0 0 0 4px var(--bg);background:var(--bg)}
+.sa > .g.cross{background:var(--bg);border-radius:50%}
+.sa.perm{border-left-color:var(--state-perm)}
+.sa .r1{display:flex;align-items:baseline;gap:10px}
+.sa .role{font-size:16px;line-height:18px;color:var(--rc)}
+.sa .open{margin-left:auto;font-size:11.5px;color:var(--ink-2);opacity:0;transform:translateX(-4px);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.sa .when{flex:none;font:11.5px var(--mono);color:var(--ink-3)}
+.sa .open + .when{margin-left:0}
+.sa.perm .when{color:var(--state-perm)}
+.sa .say{margin-top:3px;font:500 15px/1.36 var(--serif);letter-spacing:-.006em;color:var(--ink);text-wrap:pretty;text-decoration:underline 1px transparent;text-underline-offset:4px;transition:text-decoration-color .2s var(--ease)}
+.sa .act{margin-top:4px;font-size:12px;line-height:17px;color:var(--ink-3)}
+.sa .act code{font:11.5px var(--mono);color:var(--ink-2)}
+.sa.perm .act{color:var(--state-perm)}
+.sa.perm .act code{color:var(--ink)}
+.sa .answer{margin-top:7px;padding:0;font:600 12.5px/18px var(--font);color:var(--ink);text-decoration:underline 1px var(--state-perm);text-underline-offset:4px}
+.sa .answer:hover{color:var(--state-perm)}
+.sa:hover .open,.sa:focus-visible .open{opacity:1;transform:none}
+.sa:hover .say,.sa:focus-visible .say{text-decoration-color:var(--hair-2)}
+.sa:focus-visible .say{text-decoration-color:var(--blue)}
+.sa.enter{animation:rise .6s var(--ease) both}
+.sa.changed{animation:flash 1.6s var(--ease)}
+.sa.leaving{overflow:hidden;opacity:0;padding-top:0;padding-bottom:0;transition:height .45s var(--ease),opacity .3s var(--ease),padding .45s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(-5px)}}
+@keyframes flash{from{border-left-color:var(--state-work)}}
+
+.solo{margin:16px 0 0 26px;padding:2px 0 4px 20px;border-left:1px dashed var(--hair-2)}
+.solo p{margin:0;font:500 15px/1.36 var(--serif);color:var(--ink-2)}
+.solo small{display:block;margin-top:6px;font-size:12.5px;line-height:18px;color:var(--ink-3)}
+.solo small .sc{font-size:14.5px;color:var(--ink-2)}
+
+.fin{margin:12px 0 0 46px}
+.fin .label{font-size:14px;color:var(--ink-3);margin-bottom:3px}
+.fin button{display:flex;align-items:baseline;gap:8px;width:100%;padding:4px 0;text-align:left;font-size:12.5px;line-height:18px;color:var(--ink-3)}
+.fin button:hover .d,.fin button:focus-visible .d{color:var(--ink);text-decoration:underline 1px var(--hair-2);text-underline-offset:3px}
+.fin .g{transform:translateY(1px) scale(.85)}
+.fin .role{flex:none;font-size:14.5px;color:color-mix(in srgb,var(--rc) 70%,var(--ink-3))}
+.fin .d{flex:0 1 auto;min-width:0;color:var(--ink-2)}
+.fin .lead{flex:1 1 14px;min-width:14px;border-bottom:1px dotted var(--ink-4);transform:translateY(-4px)}
+.fin .when{flex:none;font:11.5px var(--mono)}
+.fin .enter{animation:rise .6s var(--ease) both}
+
+.story ol{list-style:none;margin:10px 0 0;padding:0}
+.story li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:6px 0;border-top:1px solid var(--hair)}
+.story li:first-child{border-top:0;padding-top:2px}
+.story .ago{font:11px/18px var(--mono);color:var(--ink-3);text-align:right;white-space:nowrap}
+.story .ev{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story .ev{font-size:12.5px;line-height:18px;color:var(--ink-3)}
+.story .ev .sc{font-size:15px;color:var(--rc)}
+.story .ev q{color:var(--ink-2);quotes:"\201C" "\201D"}
+.story .ev em{font-style:normal;color:var(--ink-2)}
+.story .ev .p{color:var(--state-perm)}
+.story li.enter{animation:rise .6s var(--ease) both}
+.story li.enter .ago{color:var(--ink)}
+.story .more{margin:4px 0 0 76px;font-size:11.5px;color:var(--ink-4)}
+
+.links{display:flex;align-items:baseline;gap:18px;font-size:12.5px}
+.links .sc{font-size:15px;color:var(--ink-3);margin-right:2px}
+.links a{color:var(--ink-2);text-decoration:underline 1px var(--hair-2);text-underline-offset:4px;cursor:pointer}
+.links a:hover{color:var(--ink)}
+.folds .fold{padding:11px 0;border-radius:0;background:none;border-bottom:1px solid var(--hair)}
+.folds .fold:first-child{border-top:1px solid var(--hair)}
+.folds .fold:hover{background:none;color:var(--ink)}
+
+.side > .btn.primary{position:sticky;bottom:0;flex:none;z-index:2;box-shadow:0 2px 0 #4E5F94,0 26px 0 6px var(--bg),0 -18px 22px 8px var(--bg)}
+.toast{position:fixed;right:24px;bottom:68px;z-index:30;max-width:380px;padding:10px 14px;border-radius:12px;background:var(--card-2);box-shadow:var(--shadow-l);font-size:12.5px;line-height:18px;color:var(--ink-2);opacity:0;transform:translateY(6px);transition:opacity .25s var(--ease),transform .25s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.toast b{color:var(--ink);font-weight:600}
+/* demo controls */
+.mock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow-l);font-size:12px}
+.mock button{height:28px;padding:0 12px;border-radius:99px;color:var(--ink-2)}
+.mock button[aria-pressed="true"]{background:var(--blue);color:var(--on-accent);font-weight:600}
+.mock .sep{width:1px;height:18px;background:var(--hair-2);margin:0 4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="tb">
+    <div class="pill"><i></i>Session</div>
+    <div class="tab" aria-selected="true"><span class="g solid live s-work"></span>Agent rooms in the session page</div>
+    <div class="tab"><span class="g diamond s-perm"></span>Kioku labs toggle</div>
+    <div class="tab"><span class="g ring s-wait"></span>Fix budget pill reset</div>
+    <span class="sp"></span>
+    <span class="cnt"><span class="g diamond s-perm"></span>1 need you</span>
+    <span class="cnt"><span class="g solid s-work"></span>3 working</span>
+  </header>
+
+  <div class="dt" id="dt">
+    <section class="left">
+      <div class="head">
+        <div style="flex:1 1 320px;min-width:0">
+          <span class="sticker"><span class="g solid"></span>Working · <span class="mono" data-t="252">4m 12s</span></span>
+          <h1>Agent rooms in the session page</h1>
+          <div class="meta">
+            <span class="tchip">Feature</span>
+            <span class="mono" style="color:var(--ink-2)">feat/agent-rooms</span>
+            <span>worktree · orky</span>
+          </div>
+        </div>
+        <div class="figs">
+          <div class="fig"><b>38<small>%</small></b><span>Context · compacts at 80</span></div>
+          <div class="fig"><b>212<small>k</small></b><span>Tokens</span></div>
+          <div class="fig"><b>$3.40</b><span>Cost</span></div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="bar"><span>feat/agent-rooms — claude</span><span class="sp"></span><span style="color:var(--state-work)">connected</span></div>
+<pre><span class="acc">●</span> I'll split this into three parallel jobs.
+
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">Explore</span>: Find where hook events reach StateTracker)
+  <span class="dim">⎿  Grep "hookEvent" · 14 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">general-purpose</span>: Draft SubagentStart handling)
+  <span class="dim">⎿  Edit packages/core/src/claude-hooks.ts · 31 tool uses</span>
+<span class="acc">●</span> <b>Agent</b>(<span class="sub">code-review</span>: Review the room panel diff)
+  <span class="dim">⎿  Waiting for permission: Bash(pnpm test)</span>
+
+<span class="dim">  ⎿  Explore (Map TaskDetail layout) </span><span class="ok">done · 1m 12s</span>
+<span class="dim">  ⎿  claude-code-guide (Which hooks cover subagents) </span><span class="ok">done · 2m 05s</span>
+
+<span class="acc">●</span> Editing packages/console/src/pages/TaskDetail.tsx<span class="dim">…</span>
+</pre>
+      </div>
+    </section>
+
+    <aside class="side" id="side"></aside>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="mock" role="group" aria-label="Mockup controls">
+  <button data-s="busy" aria-pressed="true">With subagents</button>
+  <button data-s="solo" aria-pressed="false">Main only</button>
+  <span class="sep"></span>
+  <button id="replay">Replay</button>
+</div>
+
+<script>
+const ROLES = { Explore:'--role-explore', 'general-purpose':'--role-general', 'code-review':'--role-review', 'claude-code-guide':'--role-guide', Plan:'--role-plan' }
+const STATE = {
+  work:{ cls:'s-work', glyph:'solid live', word:'working' },
+  perm:{ cls:'s-perm', glyph:'diamond', word:'needs approval' },
+  wait:{ cls:'s-wait', glyph:'ring', word:'waiting for you' },
+  err: { cls:'s-err',  glyph:'cross', word:'failed' },
+  done:{ cls:'s-done', glyph:'check', word:'done' },
+}
+const WORDS = ['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine']
+let scene = 'busy', t0 = Date.now(), timers = []
+
+function seed(){
+  const solo = scene === 'solo'
+  return {
+    main:{ state:'work', since:252, verb:'editing', file:'TaskDetail.tsx', dir:'packages/console/src/pages/', tool:'Edit' },
+    subs: solo ? [] : [
+      { id:'s1', role:'Explore', desc:'Find where hook events reach StateTracker', state:'work', since:52, tool:['Grep','"hookEvent"'], uses:14 },
+      { id:'s2', role:'general-purpose', desc:'Draft SubagentStart handling in claude-hooks.ts', state:'work', since:130, tool:['Edit','claude-hooks.ts'], uses:31 },
+      { id:'s3', role:'code-review', desc:'Review the room panel diff', state:'perm', since:18, tool:['Bash','pnpm test'], uses:6 },
+    ],
+    done: solo ? [] : [
+      { id:'d1', role:'Explore', desc:'Map TaskDetail layout', took:72 },
+      { id:'d2', role:'claude-code-guide', desc:'Which hook events cover subagents', took:125 },
+    ],
+    /* newest first; ago is seconds before the replay started */
+    story: solo ? [
+      { id:'e1', ago:3, html:`Main agent is editing <em>TaskDetail.tsx</em>.` },
+      { id:'e2', ago:252, html:`Main agent read <em>claude-hooks.ts</em> and <em>session-state.ts</em>.` },
+      { id:'e3', ago:400, html:`<em>pnpm test</em> passed, 312 tests.` },
+      { id:'e4', ago:610, html:`Session resumed on claude.` },
+    ] : [
+      { id:'e1', ago:18, html:`${R('code-review')} asked to run <em>pnpm test</em>.`, tip:'code-review · Review the room panel diff' },
+      { id:'e2', ago:41, html:`Spawned ${R('code-review')} to review the diff.`, tip:'code-review · Review the room panel diff' },
+      { id:'e3', ago:52, html:`Spawned ${R('Explore')} to trace hook events.`, tip:'Explore · Find where hook events reach StateTracker' },
+      { id:'e4', ago:96, html:`${R('Explore')} finished in 1m 12s.`, tip:'Explore · Map TaskDetail layout' },
+      { id:'e5', ago:118, html:`${R('claude-code-guide')} finished in 2m 05s.`, tip:'claude-code-guide · Which hook events cover subagents' },
+    ],
+  }
+}
+function R(role){ return `<span class="sc" style="${rc(role)}">${role}</span>` }
+let data
+
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild }
+const fmt = (s) => s < 60 ? `${s}s` : `${Math.floor(s/60)}m ${String(s%60).padStart(2,'0')}s`
+const ago = (s) => s < 5 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.floor(s/60)}m ago`
+const elapsed = () => Math.floor((Date.now() - t0) / 1000)
+const glyph = (st) => `<span class="g ${STATE[st].glyph} ${STATE[st].cls}" aria-hidden="true"></span>`
+const T = (base) => `<span data-t="${base}">${fmt(Math.max(0, base + elapsed()))}</span>`
+const A = (base) => `<span data-ago="${base}">${ago(Math.max(0, base + elapsed()))}</span>`
+const rc = (role) => `--rc:var(${ROLES[role] || '--role-general'})`
+const plural = (n, one, many) => n === 1 ? one : many
+
+/* ---------- pieces ---------- */
+function ledeHTML(){
+  const m = data.main
+  return `<div class="lede">${glyph(m.state)}
+    <h2>Main agent is ${m.verb} <b>${m.file}</b> <span class="t">· ${T(m.since)}</span></h2>
+    <div class="dek"><code>${m.tool}</code> in <code>${m.dir}</code> on claude</div>
+  </div>`
+}
+function countHTML(){
+  const n = data.subs.length
+  if (!n) return ''
+  const need = data.subs.filter(s => s.state === 'perm' || s.state === 'wait').length
+  const out = `${WORDS[n] || n} ${plural(n, 'subagent is', 'subagents are')} out`
+  return need ? `${out}, <span class="need">${need === n ? 'all' : WORDS[need].toLowerCase()} ${plural(need, 'needs', 'need')} you</span>.` : `${out}, all working.`
+}
+function subHTML(s){
+  const perm = s.state === 'perm', wait = s.state === 'wait'
+  const act = perm ? `Asks to run <code>${s.tool[0]}(${s.tool[1]})</code>`
+    : wait ? `Waiting for your answer`
+    : `<code>${s.tool[0]}</code> ${s.tool[1]} · ${s.uses} tool uses`
+  return `<div class="sa ${perm ? 'perm' : ''} ${STATE[s.state].cls}" style="${rc(s.role)}" role="button" tabindex="0"
+      data-open="${s.role}" data-desc="${s.desc}" aria-label="${s.role}, ${STATE[s.state].word}: ${s.desc}. Open its transcript">
+    ${glyph(s.state)}
+    <div class="r1"><span class="role sc">${s.role}</span><span class="open">Transcript →</span><span class="when">${perm ? 'waiting ' : ''}${T(s.since)}</span></div>
+    <div class="say">${s.desc}</div>
+    <div class="act">${act}</div>
+    ${perm ? `<button class="answer" data-answer>Answer in the terminal</button>` : ''}
+  </div>`
+}
+function finHTML(d){
+  return `<button style="${rc(d.role)}" data-open="${d.role}" data-desc="${d.desc}" aria-label="${d.role} finished in ${fmt(d.took)}: ${d.desc}. Open its transcript">
+    ${glyph('done')}<span class="role sc">${d.role}</span><span class="d truncate">${d.desc}</span><span class="lead"></span><span class="when">${fmt(d.took)}</span></button>`
+}
+function storyHTML(e){
+  return `<li${e.tip ? ` title="${e.tip}"` : ''}><span class="ago">${A(e.ago)}</span><span class="ev">${e.html}</span></li>`
+}
+function soloHTML(){
+  return `<div class="solo"><p>Working alone for now.</p>
+    <small>When it delegates, each subagent shows up here as one line: <span class="sc">Explore</span>, <span class="sc">Plan</span>, a <span class="sc">code-review</span>. Finished ones fold into a short list below.</small></div>`
+}
+function rest(){
+  return `
+    <div class="links"><span class="sc">Links</span><a>GitHub pull request</a><a>Open in editor</a></div>
+    <div class="folds">
+      <button class="fold"><span>Session facts</span><span class="sp"></span><span class="mono" style="font-size:11.5px;color:var(--ink-3)">+214 −38 · 5 MCP</span><span class="chev">›</span></button>
+      <button class="fold"><span>Memory</span><span class="sp"></span><span style="font-size:11.5px;color:var(--ink-3)">orky · 42 pages</span><span class="chev">›</span></button>
+    </div>
+    <span style="flex:1"></span>
+    <button class="btn primary">Mark done</button>`
+}
+
+/* ---------- skeleton once, then keyed patches (no full re-render) ---------- */
+function mount(){
+  document.getElementById('dt').style.setProperty('--side', '420px')
+  document.getElementById('side').innerHTML = `
+    <section aria-labelledby="agents-h">
+      <div class="eyebrow sc"><span id="agents-h">Agents</span><i class="rule"></i><span class="mono" id="tally"></span></div>
+      <div id="lede"></div>
+      <div class="count" id="count"></div>
+      <div class="subs" id="subs" role="list"></div>
+      <div id="solo"></div>
+      <div class="fin" id="finWrap"><div class="label sc" id="finLabel"></div><div id="fin"></div></div>
+    </section>
+    <section class="story" aria-labelledby="story-h">
+      <div class="eyebrow sc"><span id="story-h">The story so far</span><i class="rule"></i></div>
+      <ol id="story"></ol>
+      <div class="more">Earlier events are in the transcript.</div>
+    </section>
+    ${rest()}`
+  patch(true)
+}
+function setIf(id, html){ const n = document.getElementById(id); if (n.dataset.sig !== html) { n.dataset.sig = html; n.innerHTML = html } }
+function patchList(box, items, key, sig, html, initial){
+  const live = new Map([...box.children].filter(n => !n.classList.contains('leaving')).map(n => [n.dataset.k, n]))
+  let prev = null
+  for (const it of items){
+    const k = key(it), sg = sig(it)
+    let n = live.get(k)
+    if (!n){ n = el(html(it)); n.dataset.k = k; n.dataset.sig = sg; if (!initial) n.classList.add('enter') }
+    else if (n.dataset.sig !== sg){ const m = el(html(it)); m.dataset.k = k; m.dataset.sig = sg; m.classList.add('changed'); n.replaceWith(m); n = m }
+    live.delete(k)
+    const ref = prev ? prev.nextSibling : box.firstChild
+    if (n !== ref) box.insertBefore(n, ref)
+    prev = n
+  }
+  live.forEach(n => {
+    n.style.height = n.offsetHeight + 'px'; n.offsetHeight
+    n.classList.add('leaving'); n.style.height = '0px'
+    setTimeout(() => n.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 460)
+  })
+}
+function patch(initial = false){
+  const n = data.subs.length
+  setIf('tally', n ? `main + ${n}` : 'main only')
+  setIf('lede', ledeHTML())
+  setIf('count', countHTML())
+  document.getElementById('count').hidden = !n
+  setIf('solo', n || data.done.length ? '' : soloHTML())
+  patchList(document.getElementById('subs'), data.subs, s => s.id, s => `${s.state}|${s.tool.join(' ')}`, subHTML, initial)
+  document.getElementById('finWrap').hidden = !data.done.length
+  setIf('finLabel', `Finished · ${data.done.length}`)
+  patchList(document.getElementById('fin'), data.done, d => d.id, d => String(d.took), finHTML, initial)
+  patchList(document.getElementById('story'), data.story.slice(0, 4), e => e.id, () => '', storyHTML, initial)
+}
+
+/* ---------- the replay: one subagent finishes, a Plan subagent spawns, the approval is granted ---------- */
+function event(html, extra = {}){ data.story.unshift({ id:'e' + Math.random().toString(36).slice(2), ago:-elapsed(), html, ...extra }) }
+function play(){
+  timers.forEach(clearTimeout); timers = []
+  data = seed(); t0 = Date.now(); mount()
+  if (scene === 'solo') return
+  const at = (ms, fn) => timers.push(setTimeout(() => { fn(); patch() }, ms))
+  at(5000, () => {
+    const s = data.subs.shift(), took = s.since + elapsed()
+    data.done.unshift({ id:s.id, role:s.role, desc:s.desc, took })
+    event(`${R(s.role)} finished in ${fmt(took)}.`, { tip:`${s.role} · ${s.desc}` })
+  })
+  at(8000, () => {
+    data.subs.push({ id:'s4', role:'Plan', desc:'Plan the empty and many-subagent states', state:'work', since:-elapsed(), tool:['Read','TaskDetail.tsx'], uses:2 })
+    event(`Spawned ${R('Plan')} to plan the empty states.`, { tip:'Plan · Plan the empty and many-subagent states' })
+  })
+  at(12000, () => {
+    const s = data.subs.find(x => x.id === 's3'); if (!s) return
+    s.state = 'work'; s.uses = 7
+    event(`You allowed ${R('code-review')} to run <em>pnpm test</em>.`, { tip:'code-review · Review the room panel diff' })
+  })
+}
+
+/* only live time text changes each second */
+setInterval(() => {
+  const e = elapsed()
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = fmt(Math.max(0, +n.dataset.t + e)) })
+  document.querySelectorAll('[data-ago]').forEach(n => { n.textContent = ago(Math.max(0, +n.dataset.ago + e)) })
+}, 1000)
+
+let toastTimer
+function toast(html){ const t = document.getElementById('toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600) }
+const side = document.getElementById('side')
+side.addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-answer]')){ toast(`<b>Go to terminal</b> · the approval prompt for code-review is waiting there.`); return }
+  const o = ev.target.closest('[data-open]')
+  if (o) toast(`Opens the <b>${o.dataset.open}</b> transcript · ${o.dataset.desc}`)
+})
+side.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.sa')){ ev.preventDefault(); ev.target.click() } })
+
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { scene = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); play() })
+document.getElementById('replay').onclick = play
+play()
+</script>
+</body>
+</html>
