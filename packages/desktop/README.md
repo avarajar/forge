@@ -6,7 +6,7 @@ Orky as a macOS app: an Electron shell that runs the Orky server inside its main
 pnpm --filter @forge-dev/desktop app:install   # build Orky.app and copy it to ~/Applications
 pnpm --filter @forge-dev/desktop app           # build only: out/Orky-darwin-<arch>/Orky.app
 pnpm --filter @forge-dev/desktop start         # run from the checkout (needs pnpm build first)
-FORGE_PORT=3417 pnpm --filter @forge-dev/desktop start   # next to a Forge already on 3000
+FORGE_PORT=3417 pnpm --filter @forge-dev/desktop start   # next to an Orky already on 3000
 pnpm --filter @forge-dev/desktop icon          # re-render build/icon.icns from build/icon.svg
 ```
 

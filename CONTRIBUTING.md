@@ -1,6 +1,6 @@
-# Contributing to Forge
+# Contributing to Orky
 
-Thank you for your interest in contributing to Forge. This document covers everything you need to get started — development setup, project conventions, testing practices, and the PR process.
+Thank you for your interest in contributing to Orky. This document covers everything you need to get started — development setup, project conventions, testing practices, and the PR process.
 
 ---
 
@@ -240,7 +240,7 @@ Do not store API keys, tokens, or passwords in `config.json` or committed files.
 
 ## 6. Commit Message Format
 
-Forge uses [Conventional Commits](https://www.conventionalcommits.org/):
+Orky uses [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
 <type>(<scope>): <short summary>
@@ -344,7 +344,7 @@ The short version:
 
 Open a GitHub issue with:
 
-- Forge version (`forge --version`)
+- Orky version (`orky --version`)
 - Node.js version (`node --version`)
 - Steps to reproduce
 - Expected behavior
