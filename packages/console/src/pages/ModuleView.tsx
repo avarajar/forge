@@ -52,7 +52,7 @@ const RemoveModule: FunctionComponent<{ status: ModuleStatus; onClose: () => voi
       }
     >
       <p style={{ fontSize: '13px', color: 'var(--ink-2)' }}>
-        Forge uninstalls <span class="mono">{status.name}</span> and stops it now. Its settings stay saved, so installing it again brings them back.
+        Orky uninstalls <span class="mono">{status.name}</span> and stops it now. Its settings stay saved, so installing it again brings them back.
       </p>
     </Modal>
   )

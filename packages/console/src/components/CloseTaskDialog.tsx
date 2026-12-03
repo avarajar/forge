@@ -25,7 +25,7 @@ export function closeWarningText(warning: CloseWarning, state: TaskReviewState |
       return `PR #${number} is still open. If changes are requested, reopening starts the agent without this conversation.`
     }
     case 'state-unknown':
-      return "Forge could not read this task's changes."
+      return "Orky could not read this task's changes."
   }
 }
 

@@ -1,6 +1,6 @@
 import { type FunctionComponent } from 'preact'
 
-export type StateGlyphShape = 'solid' | 'ring' | 'diamond' | 'cross' | 'hollow'
+export type StateGlyphShape = 'solid' | 'ring' | 'diamond' | 'cross' | 'hollow' | 'exit'
 
 // a session state as a shape, so it reads without hue; only the solid one moves, and only when live
 export const StateGlyph: FunctionComponent<{ shape: StateGlyphShape; color?: string; live?: boolean; size?: number }> = ({
@@ -15,6 +15,15 @@ export const StateGlyph: FunctionComponent<{ shape: StateGlyphShape; color?: str
       <span aria-hidden="true" style={base}>
         <span style={{ ...bar, transform: 'rotate(45deg)' }} />
         <span style={{ ...bar, transform: 'rotate(-45deg)' }} />
+      </span>
+    )
+  }
+
+  // a hollow ring with a stop bar, so a finished session differs from an idle one
+  if (shape === 'exit') {
+    return (
+      <span aria-hidden="true" style={{ ...base, borderRadius: '50%', boxShadow: 'inset 0 0 0 1.5px currentColor' }}>
+        <span style={{ position: 'absolute', left: '25%', right: '25%', top: '50%', height: '1.5px', marginTop: '-0.75px', background: 'currentColor', borderRadius: '1px' }} />
       </span>
     )
   }

@@ -2,13 +2,13 @@ import type { FunctionComponent } from 'preact'
 import { useEffect, useMemo, useRef } from 'preact/hooks'
 import { useSignal } from '@preact/signals'
 import type { CWSession, SessionStateEntry } from '@forge-dev/core'
-import { StateGlyph } from '@forge-dev/ui'
-import { getHarnessStyle, projectOf, sessionKey, sessionLabel, stateLabel, stateShape, stateToken, ticketId } from '../config/types.js'
+import { getHarnessStyle, projectOf, sessionKey, sessionLabel, soft, stateToken, ticketId } from '../config/types.js'
 import { laneSessions, rowVerb } from '../config/lane.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { modalOpen, useShortcut } from '../hooks/useShortcut.js'
 import { StateAge } from './StateAge.js'
 import { Key } from './Key.js'
+import { StateSticker } from './StateSticker.js'
 
 /* ── Cards ── */
 
@@ -38,34 +38,43 @@ const LaneButton: FunctionComponent<{ label: string; keycap?: string; solid?: bo
   </button>
 )
 
-const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry; selected: boolean; onSelect: () => void; onOpen: () => void }> = ({
-  session, entry, selected, onSelect, onOpen,
+const AskCard: FunctionComponent<{ session: CWSession; entry: SessionStateEntry; position: number; selected: boolean; onSelect: () => void; onOpen: () => void }> = ({
+  session, entry, position, selected, onSelect, onOpen,
 }) => {
-  const tone = `var(${stateToken(entry)})`
+  const token = stateToken(entry)
+  const tone = `var(${token})`
   const where = [projectOf(session) || 'No project', getHarnessStyle(session.harness).label, ticketId(session)].filter(Boolean).join(' · ')
   return (
     <div
       data-lane-key={sessionKey(session)}
       aria-current={selected ? 'true' : undefined}
-      class="relative flex flex-col cursor-pointer"
+      class="lift sticker-host relative grid cursor-pointer"
       style={{
-        gap: '8px', padding: '12px 16px 16px 20px', borderRadius: '12px', background: 'var(--card)',
-        boxShadow: selected ? '0 0 0 1px var(--hair-2), 0 12px 32px -24px rgba(40,30,20,.45)' : '0 0 0 1px var(--hair)',
-        transition: 'box-shadow .15s var(--ease)',
+        gridTemplateColumns: '30px minmax(0,1fr)', gap: '12px', padding: '14px 16px 16px 14px', borderRadius: 'var(--r-md)',
+        background: soft('--card', 96),
+        boxShadow: selected
+          ? `var(--lit), 0 0 0 1px ${soft(token, 50)}, 0 24px 44px -26px color-mix(in srgb, ${tone} var(--underlight), transparent)`
+          : 'var(--lit), 0 0 0 1px var(--hair)',
       }}
       onClick={() => { onSelect(); onOpen() }}
     >
-      <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: '12px', bottom: '12px', width: selected ? '4px' : '3px', borderRadius: '0 2px 2px 0', background: tone }} />
-      <div class="flex items-center" style={{ gap: '8px', fontSize: '12px', fontWeight: 500, color: tone }}>
-        <StateGlyph shape={stateShape(entry)} color={tone} size={9} />
-        <span class="truncate">{stateLabel(entry)}</span>
-        <span style={{ marginLeft: 'auto', fontWeight: 400, color: 'var(--ink-3)' }}><StateAge entry={entry} /></span>
-      </div>
-      <h3 style={{ font: '400 18px/1.25 var(--serif)', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h3>
-      <div class="truncate" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{where}</div>
-      <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-2)' }}>{BODY[entry.state] ?? 'Open it to see what happened'}</p>
-      <div class="flex flex-wrap" style={{ gap: '8px', opacity: selected ? 1 : 0.72 }}>
-        <LaneButton label={rowVerb(entry).label} keycap={KEYCAP[entry.state]} solid={entry.state === 'permission'} onClick={onOpen} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: '14px', bottom: '14px', width: selected ? '4px' : '3px', borderRadius: '0 3px 3px 0', background: tone }} />
+      <span
+        class="led slot"
+        aria-label={`Queue position ${position}`}
+        style={{ '--lc': selected ? tone : 'var(--led-off)' }}
+      >{position}</span>
+      <div class="flex flex-col min-w-0" style={{ gap: '9px' }}>
+        <div class="flex items-center" style={{ gap: '8px', paddingTop: '2px' }}>
+          <StateSticker entry={entry} />
+          <span class="mono" style={{ marginLeft: 'auto', fontSize: '11.5px', color: 'var(--ink-3)' }}><StateAge entry={entry} /></span>
+        </div>
+        <h3 style={{ font: '600 17.5px/1.25 var(--serif)', letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{sessionLabel(session)}</h3>
+        <div class="truncate" style={{ fontSize: '12px', color: 'var(--ink-2)' }}>{where}</div>
+        <p style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--ink-2)' }}>{BODY[entry.state] ?? 'Open it to see what happened'}</p>
+        <div class="flex flex-wrap" style={{ gap: '8px', opacity: selected ? 1 : 0.75, transition: 'opacity .2s var(--ease)' }}>
+          <LaneButton label={rowVerb(entry).label} keycap={KEYCAP[entry.state]} solid={entry.state === 'permission'} onClick={onOpen} />
+        </div>
       </div>
     </div>
   )
@@ -106,19 +115,23 @@ export const Lane: FunctionComponent<{ spaces: CWSession[]; project: string | nu
   }, [selectedKey])
 
   return (
-    <aside class="task-lane flex flex-col min-h-0" style={{ background: 'var(--bg-2)', boxShadow: 'inset -1px 0 0 var(--hair)', overflowY: 'auto' }} aria-label="Sessions that need you">
-      <div class="flex items-baseline justify-between" style={{ gap: '12px', padding: '20px 20px 12px' }}>
-        <h2 style={{ font: '400 26px/1.1 var(--serif)', letterSpacing: '-0.01em' }}>
-          {asks.length > 0 ? <><span style={{ color: 'var(--state-perm)' }}>{asks.length}</span> need you</> : 'All clear'}
+    <aside class="task-lane relative flex flex-col min-h-0" style={{ background: soft('--bg-2', 82), boxShadow: 'inset -1px 0 0 var(--hair)', overflowY: 'auto' }} aria-label="Sessions that need you">
+      <div class="aurora" aria-hidden="true" />
+      <div class="relative flex items-baseline justify-between" style={{ gap: '12px', padding: '22px 20px 14px' }}>
+        <h2 style={{ font: '600 30px/1.05 var(--serif)', letterSpacing: '-0.025em' }}>
+          {asks.length > 0
+            ? <><span class="led lg" style={{ marginRight: '8px', verticalAlign: '4px', '--lc': 'var(--state-perm)' }}>{asks.length}</span>need you</>
+            : 'All clear'}
         </h2>
         <span class="truncate" style={{ fontSize: '12px', color: 'var(--ink-3)' }}>{project ?? 'oldest first'}</span>
       </div>
-      <div ref={listRef} class="flex flex-col" style={{ gap: '8px', padding: '0 12px' }}>
-        {asks.map(s => (
+      <div ref={listRef} class="relative flex flex-col" style={{ gap: '10px', padding: '0 12px' }}>
+        {asks.map((s, i) => (
           <AskCard
             key={sessionKey(s)}
             session={s}
             entry={states[sessionKey(s)]!}
+            position={i + 1}
             selected={sessionKey(s) === selectedKey}
             onSelect={() => { chosen.value = sessionKey(s) }}
             onOpen={() => onOpen(s)}
@@ -131,7 +144,7 @@ export const Lane: FunctionComponent<{ spaces: CWSession[]; project: string | nu
           </div>
         )}
       </div>
-      <div class="flex flex-wrap" style={{ marginTop: 'auto', gap: '8px 16px', padding: '16px 20px', boxShadow: 'inset 0 1px 0 var(--hair)', fontSize: '12px', color: 'var(--ink-3)' }}>
+      <div class="relative flex flex-wrap" style={{ marginTop: 'auto', gap: '8px 16px', padding: '16px 20px', boxShadow: 'inset 0 1px 0 var(--hair)', fontSize: '12px', color: 'var(--ink-3)' }}>
         <span class="inline-flex items-center" style={{ gap: '4px' }}><Key>J</Key><Key>K</Key> move</span>
         <span class="inline-flex items-center" style={{ gap: '4px' }}><Key>↵</Key> open</span>
         <span class="inline-flex items-center" style={{ gap: '4px' }}><Key>R</Key> reply</span>

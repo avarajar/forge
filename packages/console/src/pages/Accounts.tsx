@@ -189,7 +189,7 @@ export const Accounts: FunctionComponent<AccountsProps> = ({ projects, onOpenSes
 
         {doctor && remote && (
           <Notice tone="--orange">
-            Forge is not opened on localhost. Browser logins redirect to localhost on the machine running the harness, so only device-code logins work from here.
+            Orky is not opened on localhost. Browser logins redirect to localhost on the machine running the harness, so only device-code logins work from here.
           </Notice>
         )}
 

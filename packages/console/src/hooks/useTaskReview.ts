@@ -57,8 +57,8 @@ export function loadReviewState(session: CWSession, fresh = false, first = fresh
     .then(() => fetch(url).finally(release))
     .then(async (res): Promise<ReviewEntry> => res.ok
       ? { state: await res.json() as TaskReviewState, error: null }
-      : { state: null, error: `Forge could not read this task (HTTP ${res.status})` })
-    .catch((): ReviewEntry => ({ state: null, error: 'Could not reach the Forge server' }))
+      : { state: null, error: `Orky could not read this task (HTTP ${res.status})` })
+    .catch((): ReviewEntry => ({ state: null, error: 'Could not reach the Orky server' }))
     .then((entry) => {
       reviewEntries.value = { ...reviewEntries.value, [key]: entry }
       if (inFlight.get(key) === request) inFlight.delete(key)

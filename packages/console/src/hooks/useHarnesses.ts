@@ -21,7 +21,7 @@ export function loadHarnesses(fresh = false): Promise<HarnessesResponse> {
   if (inFlight) return inFlight
   inFlight = fetch(`/api/cw/harnesses${fresh ? '?fresh=1' : ''}`)
     .then(r => r.json() as Promise<HarnessesResponse>)
-    .catch((): HarnessesResponse => ({ available: false, reason: 'Could not reach the Forge server' }))
+    .catch((): HarnessesResponse => ({ available: false, reason: 'Could not reach the Orky server' }))
     .then((result) => {
       harnesses.value = result
       inFlight = null

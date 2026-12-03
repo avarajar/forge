@@ -2,18 +2,11 @@
 
 <br />
 
-```
-                                                                        
-    ███████╗ ██████╗ ██████╗  ██████╗ ███████╗
-    ██╔════╝██╔═══██╗██╔══██╗██╔════╝ ██╔════╝
-    █████╗  ██║   ██║██████╔╝██║  ███╗█████╗  
-    ██╔══╝  ██║   ██║██╔══██╗██║   ██║██╔══╝  
-    ██║     ╚██████╔╝██║  ██║╚██████╔╝███████╗
-    ╚═╝      ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
-                                                
-```
+<img src="packages/console/public/favicon.svg" width="96" height="96" alt="Orky logo: an O shaped like an orca's head, with a dorsal fin on top and the white eye patch inside" />
 
-**Where ideas are shaped into software.**
+# Orky
+
+**The command post for your coding agents.**
 
 [![MIT License](https://img.shields.io/badge/license-MIT-0a84ff?style=for-the-badge)](LICENSE)
 [![npm](https://img.shields.io/npm/v/forge-cw?style=for-the-badge&color=bf5af2)](https://www.npmjs.com/package/forge-cw)
@@ -23,7 +16,7 @@
 
 <br />
 
-**Forge** is a visual dashboard for your coding agents. Start a task from a pull request or a ticket, watch each agent's terminal, see which one needs you and what it costs, on Claude Code, Codex, Pi or OpenCode.
+**Orky** (formerly Forge) is a visual dashboard for your coding agents. Start a task from a pull request or a ticket, watch each agent's terminal, see which one needs you and what it costs, on Claude Code, Codex, Pi or OpenCode.
 
 ```bash
 npx forge-cw
@@ -43,7 +36,7 @@ npx forge-cw
 
 Every task runs in its own git worktree, on the account and harness you pick. From one web dashboard you get:
 
-- **Start from anything** — paste a pull request, a Linear or Notion link, or type a name; Forge picks review or dev and starts it
+- **Start from anything** — paste a pull request, a Linear or Notion link, or type a name; Orky picks review or dev and starts it
 - **Task list** — most recently opened first, or grouped by project, with type, harness and done filters
 - **Sidebar** — sections, projects grouped by account with a filter, and a card per live session with its context meter
 - **Know which agent needs you** — each live session reads as working, waiting for you, asking for approval or stopped on an error; the ones that need you move to the top, the page title counts them, and a browser notification can tell you (Claude Code has its own rules; other harnesses report activity)
@@ -61,7 +54,7 @@ Every task runs in its own git worktree, on the account and harness you pick. Fr
 
 ### Under the hood
 
-Forge runs on [CW (Coding Workspace)](https://github.com/avarajar/cw), an open-source command line tool that creates a git worktree per task and starts the agent on the right account and harness. The npm package installs it for you, and you can also use it from a terminal (`~/.cw/bin/cw`). Forge reads `~/.cw/` (sessions, projects, accounts, skills) and `~/.claude/` (MCPs, plugins, settings).
+Orky runs on [CW (Coding Workspace)](https://github.com/avarajar/cw), an open-source command line tool that creates a git worktree per task and starts the agent on the right account and harness. The npm package installs it for you, and you can also use it from a terminal (`~/.cw/bin/cw`). Orky reads `~/.cw/` (sessions, projects, accounts, skills) and `~/.claude/` (MCPs, plugins, settings).
 
 <br />
 
@@ -70,7 +63,7 @@ Forge runs on [CW (Coding Workspace)](https://github.com/avarajar/cw), an open-s
 > Screenshots use demo data.
 
 ### Tasks
-Paste a pull request, a ticket or a name into the start card: Forge detects the type and starts it on the right project and harness. Tasks are listed most recently opened first.
+Paste a pull request, a ticket or a name into the start card: Orky detects the type and starts it on the right project and harness. Tasks are listed most recently opened first.
 
 ![Task list](docs/screenshots/task-list.png)
 
@@ -140,7 +133,7 @@ It opens `http://localhost:3000` (`--port` and `--no-open` change that). Then:
 
 ### Prerequisites
 
-Forge runs on macOS and Linux. On Windows, run it inside WSL.
+Orky runs on macOS and Linux. On Windows, run it inside WSL.
 
 | Requirement | Version | Install |
 |-------------|---------|---------|
@@ -150,17 +143,17 @@ Forge runs on macOS and Linux. On Windows, run it inside WSL.
 | **Git** | any recent | Worktree support required |
 | **A harness** | latest | At least one of Claude Code (`npm i -g @anthropic-ai/claude-code`), Codex, Pi or OpenCode |
 | **[CW](https://github.com/avarajar/cw)** | >= 0.3.0 | Installed by the npm package. From source: `git clone https://github.com/avarajar/cw.git && cd cw && ./install.sh` |
-| **pnpm** | >= 11 | Only to run Forge from source: `corepack enable && corepack prepare pnpm@latest --activate` |
+| **pnpm** | >= 11 | Only to run Orky from source: `corepack enable && corepack prepare pnpm@latest --activate` |
 
-### How Forge installs CW
+### How Orky installs CW
 
-The package carries CW, so you don't install it separately. With CW on your PATH, `cw forge` starts Forge too. Each time Forge starts it checks `~/.cw`:
+The package carries CW, so you don't install it separately. With CW on your PATH, `cw forge` starts Orky too. Each time Orky starts it checks `~/.cw`:
 
 - No CW: it installs the one it carries.
-- A CW it installed: it updates it when this Forge carries a newer one, so updating Forge updates CW.
+- A CW it installed: it updates it when this Orky carries a newer one, so updating Orky updates CW.
 - A CW you installed yourself: it leaves it alone unless the one it carries has a higher version. A `cw` elsewhere on your PATH is always left alone.
 
-It never edits `.zshrc` or `.bashrc`. Forge's sessions find `cw` on their own; to run `cw` in a terminal, add `~/.cw/bin` to your PATH. `FORGE_SKIP_CW_INSTALL=1` turns all of this off.
+It never edits `.zshrc` or `.bashrc`. Orky's sessions find `cw` on their own; to run `cw` in a terminal, add `~/.cw/bin` to your PATH. `FORGE_SKIP_CW_INSTALL=1` turns all of this off.
 
 The only native module is `node-pty`, for the terminals. It ships ready to use for macOS and for Linux with glibc (Debian, Ubuntu, Fedora…) on x64 and arm64, so the package installs even where npm skips install scripts, as npm 12 does by default. On Alpine and other musl systems it has to compile: that needs Python 3, `make`, a C++ compiler and, on npm 12, approving `node-pty`'s install script (see `npm help approve-scripts`).
 
@@ -176,13 +169,13 @@ That's it — installs dependencies, builds, and opens the dashboard at `http://
 
 ### Remote access
 
-Forge listens on `127.0.0.1` and only answers requests from your own machine, because its API starts agents, logs accounts in, imports API keys and can delete project files. A page on another site can't call it, and neither can another computer on your network.
+Orky listens on `127.0.0.1` and only answers requests from your own machine, because its API starts agents, logs accounts in, imports API keys and can delete project files. A page on another site can't call it, and neither can another computer on your network.
 
-To reach it from another computer, set `FORGE_HOST` and a token (for example `FORGE_HOST=0.0.0.0 FORGE_AUTH_TOKEN=$(openssl rand -hex 24) forge`). Forge refuses to start without one. That turns the same-machine check off, so the token is what protects the API and the terminals: open `http://<host>:3000/auth?token=<token>` once in each browser, and scripts send `Authorization: Bearer <token>`. Prefer a private network such as Tailscale over an open one. From a remote browser, only Codex's device code can connect an account; the other harnesses' browser logins redirect to `localhost` on the machine running Forge.
+To reach it from another computer, set `FORGE_HOST` and a token (for example `FORGE_HOST=0.0.0.0 FORGE_AUTH_TOKEN=$(openssl rand -hex 24) forge`). Orky refuses to start without one. That turns the same-machine check off, so the token is what protects the API and the terminals: open `http://<host>:3000/auth?token=<token>` once in each browser, and scripts send `Authorization: Bearer <token>`. Prefer a private network such as Tailscale over an open one. From a remote browser, only Codex's device code can connect an account; the other harnesses' browser logins redirect to `localhost` on the machine running Orky.
 
 ### Development
 
-To work on Forge itself:
+To work on Orky itself:
 
 ```bash
 pnpm install
@@ -303,7 +296,7 @@ Design tokens (colors, shadows, motion) live in `styles/theme.css` for both them
 
 ## Modules
 
-A module adds a page to the sidebar and code to the server, and installs into a running Forge with no rebuild:
+A module adds a page to the sidebar and code to the server, and installs into a running Orky with no rebuild:
 
 ```bash
 forge module install @yourorg/mod-yourname   # shows its permissions and asks first (or + next to Modules in the sidebar)
@@ -312,13 +305,13 @@ forge module dev ./mod-yourname              # load it, rebuild and reload on ch
 ```
 
 A module is an npm package with a `forge-module.json` that declares what it may touch (`network`, `fs:read`,
-`fs:write`, `shell`, `pty`); Forge checks every call against those permissions. Its server half defines routes,
-actions, jobs and event handlers with `@forge-dev/sdk`; its view is a Preact component that shares Forge's Preact and
+`fs:write`, `shell`, `pty`); Orky checks every call against those permissions. Its server half defines routes,
+actions, jobs and event handlers with `@forge-dev/sdk`; its view is a Preact component that shares Orky's Preact and
 `@forge-dev/ui` through an import map. Actions that reach a third party or spend money (`effect: "external"`) always go
-through Forge's confirmation, enforced by the server. A broken module shows as disabled with its reason, and a view
+through Orky's confirmation, enforced by the server. A broken module shows as disabled with its reason, and a view
 that crashes stays in its own area.
 
-Permissions are a contract, not a sandbox: module code runs in Forge's process, so install only modules you trust.
+Permissions are a contract, not a sandbox: module code runs in Orky's process, so install only modules you trust.
 
 See [docs/module-authoring.md](docs/module-authoring.md) and [docs/sdk-reference.md](docs/sdk-reference.md). mod-qa
 still uses the older manifest (shell `actions` with `params` passed as `FORGE_PARAM_<NAME>` environment variables) and
@@ -328,7 +321,7 @@ backs the QA view.
 
 ## Development
 
-To work on Forge itself:
+To work on Orky itself:
 
 ```bash
 pnpm install
@@ -451,7 +444,7 @@ Design tokens (colors, shadows, motion) live in `styles/theme.css` for both them
 
 > The server loads module manifests from `~/.forge/modules` (`forge module add`) and runs their actions through `/api/actions`. mod-qa ships with `forge-cw` and backs the QA view, so it needs no install. The dashboard does not render module panels today: they were dropped when the console became a CW task launcher.
 
-Forge supports extensible modules via `forge-module.json` manifests. Each module declares panels, actions, and detectors:
+Orky supports extensible modules via `forge-module.json` manifests. Each module declares panels, actions, and detectors:
 
 ```json
 {
@@ -487,7 +480,7 @@ pnpm test             # Run all tests
 
 ### Publishing
 
-`packages/platform` is the only published package, as `forge-cw`. `pnpm pack` in `packages/platform` runs `scripts/pack.mjs`, which builds the workspace, bundles the server into `dist/index.js` (the workspace packages inlined, npm dependencies left external), copies the console and mod-qa's manifest, and copies the CW commit pinned in `packages/platform/cw.lock.json` into `cw/`. The `Release` workflow publishes it: every push to `main` that changes the version in `packages/platform/package.json` runs the tests, packs and publishes through npm trusted publishing, and skips a version npm already has. `Bump CW` pins each new CW `main`, raises the patch version, merges once tests and the pack pass, and starts `Release`, so a CW change reaches `npx forge-cw` on its own. To release Forge changes, raise the version in a pull request.
+`packages/platform` is the only published package, as `forge-cw`. `pnpm pack` in `packages/platform` runs `scripts/pack.mjs`, which builds the workspace, bundles the server into `dist/index.js` (the workspace packages inlined, npm dependencies left external), copies the console and mod-qa's manifest, and copies the CW commit pinned in `packages/platform/cw.lock.json` into `cw/`. The `Release` workflow publishes it: every push to `main` that changes the version in `packages/platform/package.json` runs the tests, packs and publishes through npm trusted publishing, and skips a version npm already has. `Bump CW` pins each new CW `main`, raises the patch version, merges once tests and the pack pass, and starts `Release`, so a CW change reaches `npx forge-cw` on its own. To release Orky changes, raise the version in a pull request.
 
 The Bump CW workflow checks CW's `main` every day and opens a pull request that moves the pin. CW can also trigger it after a merge with `gh api repos/avarajar/forge/dispatches -f event_type=cw-updated`. To bundle something else locally, set `FORGE_CW_SOURCE` (a clone or URL) and `FORGE_CW_REF`.
 
@@ -505,7 +498,7 @@ cd packages/console && pnpm vite       # Dashboard dev server
 | `FORGE_PORT` | `3000` | Listen port |
 | `FORGE_HOST` | `127.0.0.1` | Listen address; a non-loopback value turns off the same-machine check and requires `FORGE_AUTH_TOKEN` |
 | `FORGE_DB_URL` | — | PostgreSQL URL for team mode |
-| `FORGE_AUTH_TOKEN` | — | Required when Forge is reachable from other machines (`FORGE_HOST` or team mode), 16+ characters; browsers sign in at `/auth?token=…` |
+| `FORGE_AUTH_TOKEN` | — | Required when Orky is reachable from other machines (`FORGE_HOST` or team mode), 16+ characters; browsers sign in at `/auth?token=…` |
 | `FORGE_NO_OPEN` | — | `1` skips opening the browser |
 | `FORGE_SKIP_CW_INSTALL` | — | `1` stops the npm package from installing or updating CW |
 
@@ -534,7 +527,7 @@ MIT &copy; [Jose Andrade](https://github.com/avarajar)
 
 <br />
 
-**Built with Forge + [CW](https://github.com/avarajar/cw) + [Claude Code](https://claude.ai/code)**
+**Built with Orky + [CW](https://github.com/avarajar/cw) + [Claude Code](https://claude.ai/code)**
 
 <sub>Powered by [Hono](https://hono.dev), [Preact](https://preactjs.com), [xterm.js](https://xtermjs.org), and the open-source community.</sub>
 

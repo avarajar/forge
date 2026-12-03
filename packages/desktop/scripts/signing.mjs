@@ -1,4 +1,4 @@
-// The certificate Forge.app is signed with. macOS keeps an app's privacy grants (folders, other apps' data,
+// The certificate Orky.app is signed with. macOS keeps an app's privacy grants (folders, other apps' data,
 // microphone) against its signature: an ad hoc one changes with every build, so each new version asks again,
 // while one certificate keeps the same identity from version to version.
 

@@ -1,0 +1,205 @@
+/* Arcade: Forge token values. Paste over theme.css's :root/dark and light blocks. */
+/* Fonts: Archivo (wdth 62..125), Doto, JetBrains Mono */
+
+:root,
+[data-theme="dark"] {
+  --bg: #16151D;
+  --bg-2: #1C1B25;
+  --card: #24222F;
+  --card-2: #2D2A3A;
+  --elev: rgba(245,241,230,.05);
+  --hair: rgba(245,241,230,.10);
+  --hair-2: rgba(245,241,230,.20);
+  --ink: #F5F1E6;
+  --ink-2: #D2CCDD;
+  --ink-3: #A39DB3;                 /* 5.9 on --card */
+  --blue: #6B8BFF;
+  --blue-2: #8AA3FF;
+  --green: #2EE06F;
+  --orange: #FF9A2E;
+  --red: #FF5449;
+  --purple: #B79BFF;
+  --teal: #4FD9EA;
+  --glass: rgba(22,21,29,.86);
+  --shadow-s: 0 0 0 2px var(--line);
+  --shadow-m: 0 0 0 2px var(--line), 3px 3px 0 var(--pop);
+  --shadow-l: 0 0 0 2px var(--line), 8px 8px 0 var(--pop);
+  --term: #0E0D13;
+  --sel: rgba(255,45,135,.32);
+  --forge-harness-claude: #FF9BD0;
+  --forge-harness-codex: #4FD9EA;
+  --forge-harness-pi: #6B8BFF;
+  --forge-harness-opencode: #B79BFF;
+  --font: 'Archivo', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --state-work: #2EE06F;
+  --state-wait: #FFD43B;
+  --state-perm: #FF9A2E;
+  --state-err: #FF5449;
+  --state-idle: #6A6579;
+  --run: #A39DB3;
+  --serif: 'Archivo', sans-serif;   /* titles now use the display cut, see --display */
+  --ease: cubic-bezier(.2,.9,.3,1.25);
+  --ink-4: #5E5A6C;
+  --well: #0F0E14;
+  --hair-soft: rgba(245,241,230,.06);
+  --ring: var(--line);
+  --lit: none;
+  --inset-s: inset 2px 2px 0 rgba(0,0,0,.45);
+  --shadow-card: 0 0 0 2px var(--line), 4px 4px 0 var(--pop);
+  --shadow-primary: 3px 3px 0 var(--pop);
+  --chrome-edge: 0 2px 0 var(--line);
+  --accent-top: var(--accent);
+  --accent-bot: var(--accent);
+  --on-accent: #121117;
+  --blue-ink: #A5B8FF;
+  --focus: #FF2D87;
+  --indigo: #6B8BFF;
+  --indigo-ink: #A5B8FF;
+  --green-ink: #6BEB98;
+  --orange-ink: #FFB566;
+  --red-ink: #FF8A82;
+  --purple-ink: #CDBBFF;
+  --teal-ink: #7FE4F0;
+  --red-fill: #D6302A;
+  --tint: 22%;
+  --seg-on: var(--accent);
+  --forge-harness-claude-ink: #FFB8DD;
+  --forge-harness-codex-ink: #7FE4F0;
+  --forge-harness-pi-ink: #A5B8FF;
+  --forge-harness-opencode-ink: #CDBBFF;
+  --scrim: rgba(8,7,12,.6);
+  --sheen: transparent;
+  --term-ink: #F1ECDF;
+  --term-chrome: #A39DB3;
+  --topbar-h: 52px;
+  --r-xs: 3px; --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px; --r-pill: 99px;
+  --fs-micro: 11px; --lh-micro: 16px;
+  --fs-meta: 12px;  --lh-meta: 16px;
+  --fs-body: 13px;  --lh-body: 20px;
+  --fs-row: 14px;   --lh-row: 20px;
+  --fs-head: 17px;  --lh-head: 24px;
+  --fs-title: 22px; --lh-title: 28px;
+  color-scheme: dark;
+
+  /* ── new: Arcade ── */
+  --line: #F5F1E6;                  /* the 2px outline on blocks */
+  --line-w: 2px;
+  --pop: #3B32C9;                   /* hard offset shadow: cobalt, black vanished on the dark floor */
+  --shadow-hard: 4px 4px 0 var(--pop);
+  --shadow-hard-s: 2px 2px 0 var(--pop);
+  --press: translate(3px,3px);
+  --accent: #FF2D87;                /* the one hot accent: primary, selection, focus */
+  --accent-ink: #FF6FAE;
+  --rail: #2633E8;                  /* sidebar block */
+  --rail-ink: #FFFFFF;              /* 7.7 on --rail */
+  --rail-ink-2: #C9CEFF;
+  --bar: #0B0A10;                   /* top bar */
+  --bar-ink: #F5F1E6;
+  --bar-ink-2: #A39DB3;
+  --led: #000000;                   /* scoreboard digit wells */
+  --type-feature: #6B8BFF;
+  --type-fix: #B79BFF;
+  --type-review: #4FD9EA;
+  --type-loop: #FF9BD0;
+  --type-general: #F5F1E6;
+  --type-on: #121117;               /* type tiles always carry dark text */
+  --proj-1: #6B8BFF; --proj-2: #4FD9EA; --proj-3: #B79BFF; --proj-4: #FF9BD0; --proj-5: #F5F1E6; --proj-6: #FF2D87;
+  --cart: #F5F1E6;                  /* harness cartridge */
+  --cart-ink: #121117;
+  --state-on: #121117;              /* glyph and text on a state fill */
+  --display: 'Archivo', sans-serif; /* use with font-stretch: 112%; weight 800 */
+  --pixel: 'Doto', var(--mono);     /* dot-matrix: scoreboard digits only */
+}
+
+[data-theme="light"] {
+  --bg: #F1EEE4;
+  --bg-2: #E9E5D8;
+  --card: #FFFFFF;
+  --card-2: #F8F6EF;
+  --elev: rgba(18,17,23,.04);
+  --hair: rgba(18,17,23,.12);
+  --hair-2: rgba(18,17,23,.24);
+  --ink: #121117;
+  --ink-2: #393743;
+  --ink-3: #5C5967;                 /* 6.8 on white, 5.9 on --bg */
+  --blue: #3A55F0;
+  --blue-2: #2B3BFF;
+  --green: #1FB85A;
+  --orange: #F58A12;
+  --red: #F2392F;
+  --purple: #8A5CF5;
+  --teal: #12B8CF;
+  --glass: rgba(241,238,228,.9);
+  --shadow-s: 0 0 0 2px var(--line);
+  --shadow-m: 0 0 0 2px var(--line), 3px 3px 0 var(--pop);
+  --shadow-l: 0 0 0 2px var(--line), 8px 8px 0 var(--pop);
+  --term: #121117;                  /* the terminal stays a dark screen in both themes */
+  --sel: rgba(255,45,135,.24);
+  --forge-harness-claude: #FF8FC7;
+  --forge-harness-codex: #3FD0E3;
+  --forge-harness-pi: #6B8BFF;
+  --forge-harness-opencode: #B08CFF;
+  --ink-4: #ABA7B5;
+  --well: #E4E0D2;
+  --hair-soft: rgba(18,17,23,.07);
+  --ring: var(--line);
+  --lit: none;
+  --inset-s: inset 2px 2px 0 rgba(18,17,23,.12);
+  --shadow-card: 0 0 0 2px var(--line), 4px 4px 0 var(--pop);
+  --shadow-primary: 3px 3px 0 var(--pop);
+  --chrome-edge: 0 2px 0 var(--line);
+  --accent-top: var(--accent);
+  --accent-bot: var(--accent);
+  --on-accent: #121117;
+  --blue-ink: #2236C9;
+  --focus: #FF2D87;
+  --indigo: #3A55F0;
+  --indigo-ink: #2236C9;
+  --green-ink: #0E6E33;
+  --orange-ink: #8F4D00;
+  --red-ink: #B3211A;
+  --purple-ink: #5B2FC2;
+  --teal-ink: #066878;
+  --red-fill: #C4261D;
+  --tint: 18%;
+  --seg-on: var(--accent);
+  --forge-harness-claude-ink: #A12E6A;
+  --forge-harness-codex-ink: #066878;
+  --forge-harness-pi-ink: #2236C9;
+  --forge-harness-opencode-ink: #5B2FC2;
+  --scrim: rgba(18,17,23,.4);
+  --sheen: transparent;
+  --term-ink: #F1ECDF;
+  --term-chrome: #A39DB3;
+  --state-work: #22C55E;
+  --state-wait: #FFD23F;
+  --state-perm: #FF8A1F;
+  --state-err: #FF4B3E;
+  --state-idle: #C9C5D1;
+  --run: #5C5967;
+  color-scheme: light;
+
+  /* ── new: Arcade ── */
+  --line: #121117;
+  --pop: #121117;
+  --accent: #FF2D87;
+  --accent-ink: #C2125F;            /* 5.9 on white */
+  --rail: #2B3BFF;
+  --rail-ink: #FFFFFF;              /* 6.6 on --rail */
+  --rail-ink-2: #D3D7FF;
+  --bar: #121117;
+  --bar-ink: #F5F1E6;
+  --bar-ink-2: #A9A4B6;
+  --led: #000000;
+  --type-feature: #6F8DFF;
+  --type-fix: #B08CFF;
+  --type-review: #3FD0E3;
+  --type-loop: #FF9BD0;
+  --type-general: #FFFFFF;
+  --type-on: #121117;
+  --proj-1: #6F8DFF; --proj-2: #3FD0E3; --proj-3: #B08CFF; --proj-4: #FF9BD0; --proj-5: #FFFFFF; --proj-6: #FF2D87;
+  --cart: #121117;
+  --cart-ink: #F5F1E6;
+  --state-on: #121117;
+}

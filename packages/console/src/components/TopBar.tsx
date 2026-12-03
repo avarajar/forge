@@ -1,7 +1,7 @@
 import { type FunctionComponent } from 'preact'
 import { useState, useRef, useEffect, useCallback } from 'preact/hooks'
 import type { CWSession } from '@forge-dev/core'
-import { QUICK_TYPES, type DotShape, formatReset, getHarnessStyle, projectOf, quickLabel, sessionKey, sessionLabel, stateLabel, stateShape, stateToken } from '../config/types.js'
+import { QUICK_TYPES, navOn, type DotShape, formatReset, getHarnessStyle, projectOf, quickLabel, sessionKey, sessionLabel, stateLabel, stateShape, stateToken } from '../config/types.js'
 import { sessionStates } from '../hooks/useSessionStates.js'
 import { usage, watchUsage } from '../hooks/useUsage.js'
 import { tightest, unreadCount, warmTone, windowPace } from '../config/limits.js'
@@ -79,19 +79,29 @@ const AddMenu: FunctionComponent<{
   )
 }
 
+// glass tabs: the selected one is a lit card
 const pill = (on: boolean) => ({
-  gap: '8px', height: '30px', padding: '0 11px', borderRadius: 'var(--r-sm)', fontSize: '13px',
+  gap: '8px', height: '32px', padding: '0 10px', borderRadius: '10px', fontSize: '12.5px', border: 0,
   background: on ? 'var(--card)' : 'transparent',
-  border: `1px solid ${on ? 'var(--hair-2)' : 'transparent'}`,
+  boxShadow: on ? 'var(--lit), 0 0 0 1px var(--hair-2)' : 'none',
   color: on ? 'var(--ink)' : 'var(--ink-2)',
   fontWeight: on ? 600 : 500,
 })
 
-const Counter: FunctionComponent<{ n: number; label: string; shape: DotShape; token: string; strong?: boolean }> = ({ n, label, shape, token, strong }) => (
-  <span class="flex items-center shrink-0 whitespace-nowrap" style={{ gap: '6px', fontSize: '12.5px', color: 'var(--ink-2)' }}>
-    <Dot size={7} shape={shape} color={`var(${token})`} />
-    <span class="mono num" style={{ fontWeight: 600, color: strong && n > 0 ? `var(${token})` : 'var(--ink)' }}>{n}</span>
-    <span class="tb-count-label">{label}</span>
+// the page this bar belongs to: a round pill with the page's initial in a blue tile
+const pagePill = (on: boolean) => ({
+  gap: '8px', height: '32px', padding: '0 12px 0 6px', borderRadius: '99px', fontSize: '13px', fontWeight: 600, border: 0,
+  ...(on ? navOn : { background: 'transparent', boxShadow: 'inset 0 0 0 1px var(--hair)' }),
+  color: on ? 'var(--ink)' : 'var(--ink-2)',
+})
+
+// glyph, the count in a lit LED well (idle digits in --led-idle), and a label that folds away when the bar is narrow
+const Counter: FunctionComponent<{ n: number; label: string; shape: DotShape; token: string }> = ({ n, label, shape, token }) => (
+  <span class="flex items-center shrink-0 whitespace-nowrap" style={{ gap: '7px', fontSize: '12px', color: 'var(--ink-2)' }} title={`${n} ${label}`}>
+    <span aria-hidden="true" class="flex"><Dot size={9} shape={shape} color={`var(${token})`} /></span>
+    <span class="led" aria-hidden="true" style={{ '--lc': n === 0 ? 'var(--led-off)' : token === '--state-idle' ? 'var(--led-idle)' : `var(${token})` }}>{n}</span>
+    <span class="tb-count-label" aria-hidden="true">{label}</span>
+    <span class="sr-only">{n} {label}</span>
   </span>
 )
 
@@ -196,35 +206,42 @@ const BudgetPill: FunctionComponent<{ onAccounts: () => void }> = ({ onAccounts 
   const unread = usage.value?.available ? unreadCount(usage.value.usage) : 0
   if (!top) return null
   const { window: w } = top
+  const pct = Math.round(w.percent)
   const filled = Math.min(CELLS, Math.ceil(Math.max(0, w.percent) / 10))
-  const color = `var(${warmTone(w.percent)})`
+  const tone = warmTone(w.percent)
+  // the cells past 70% light in the warm tone once the window runs warm
+  const lc = tone === '--run' ? 'var(--led-ink)' : `var(${tone})`
   const reset = formatReset(w.resetsAt)
+  const harness = getHarnessStyle(top.harness).label
+  const label = [
+    `Usage limits: ${top.account} on ${harness}, ${pct}% of the ${w.label} window`,
+    reset,
+    unread > 0 ? `${unread} ${unread === 1 ? 'account' : 'accounts'} could not be read` : null,
+  ].filter(Boolean).join(', ')
   return (
     <>
       <button
         ref={btnRef}
         type="button"
-        class="flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors duration-140 hover:bg-elev"
-        style={{ gap: '8px', height: '28px', padding: '0 9px', borderRadius: 'var(--r-sm)', border: '1px solid var(--hair-2)', background: 'transparent', color: 'var(--ink-2)', fontSize: '12px' }}
+        class="lift flex items-center shrink-0 whitespace-nowrap cursor-pointer"
+        style={{ gap: '8px', height: '34px', padding: '0 2px', border: 0, background: 'transparent', color: 'var(--ink-2)', fontSize: '12px' }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={`Usage limits: ${top.account} on ${getHarnessStyle(top.harness).label}`}
+        aria-label={label}
+        title={`Usage limits: ${top.account} on ${harness}`}
         onClick={() => setOpen(o => !o)}
       >
-        <span class="tb-count-label">{getHarnessStyle(top.harness).label} {w.label}</span>
-        <span class="flex" style={{ gap: '2px' }} aria-hidden="true">
-          {Array.from({ length: CELLS }, (_, i) => (
-            <span key={i} style={{ width: '5px', height: '12px', borderRadius: '1.5px', background: i < filled ? color : 'var(--hair-2)' }} />
-          ))}
-        </span>
-        <span class="mono num" style={{ fontWeight: 600, color }}>{Math.round(w.percent)}%</span>
-        {reset && <span class="tb-count-label" style={{ color: 'var(--ink-3)' }}>{reset.replace(/^resets /, '')}</span>}
-        {unread > 0 && (
-          <span style={{ color: 'var(--ink-3)', fontSize: '11.5px' }}>
-            <span aria-hidden="true">· {unread} unread</span>
-            <span class="sr-only">{unread} {unread === 1 ? 'account' : 'accounts'} could not be read</span>
+        <span class="led" style={{ height: '30px', padding: '0 9px 0 8px', '--lc': lc }}>
+          <span class="led-cells" aria-hidden="true">
+            {Array.from({ length: CELLS }, (_, i) => (
+              <i key={i} class={i < filled ? (tone !== '--run' && i >= 7 ? 'on warm' : 'on') : undefined} />
+            ))}
           </span>
-        )}
+          <span>{pct}%</span>
+        </span>
+        <span>{w.label}</span>
+        {reset && <span class="tb-count-label" style={{ color: 'var(--ink-3)' }}>{reset.replace(/^resets /, '')}</span>}
+        {unread > 0 && <span aria-hidden="true" style={{ color: 'var(--ink-3)', fontSize: '11.5px' }}>· {unread} unread</span>}
       </button>
       {open && <BudgetPopover anchor={btnRef.current} onClose={close} onAccounts={onAccounts} />}
     </>
@@ -250,11 +267,16 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
     <>
       <div
         class="flex items-center shrink-0"
-        style={{ position: 'sticky', top: 0, zIndex: 30, height: 'var(--topbar-h)', gap: '12px', padding: '0 16px', background: 'var(--bg)', boxShadow: 'inset 0 -1px 0 var(--hair)' }}
+        style={{ position: 'sticky', top: 0, zIndex: 30, height: 'var(--topbar-h)', gap: '12px', padding: '0 16px', boxShadow: '0 1px 0 var(--hair)' }}
       >
+        {/* the glass sits on its own layer, so fixed popovers inside the bar still place against the viewport */}
+        <span aria-hidden="true" class="glass absolute pointer-events-none" style={{ inset: 0, zIndex: -1 }} />
         <MenuButton />
-        <div class="flex items-center flex-1 min-w-0 overflow-x-auto" role="tablist" aria-label="Open sessions" style={{ gap: '4px' }}>
-          <button type="button" role="tab" aria-selected={!detailShown} class="flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors duration-140 hover:bg-elev" style={pill(!detailShown)} onClick={onPage}>
+        <div class="flex items-center flex-1 min-w-0 overflow-x-auto" role="tablist" aria-label="Open sessions" style={{ gap: '4px', scrollbarWidth: 'none' }}>
+          <button type="button" role="tab" aria-selected={!detailShown} class="flex items-center shrink-0 whitespace-nowrap cursor-pointer transition-colors duration-140 hover:bg-elev" style={pagePill(!detailShown)} onClick={onPage}>
+            <span aria-hidden="true" class="grid place-items-center shrink-0" style={{ width: '20px', height: '20px', borderRadius: '99px', background: 'var(--blue)', color: 'var(--on-accent)', font: '700 11px/1 var(--serif)' }}>
+              {pageLabel.charAt(0).toUpperCase()}
+            </span>
             {pageLabel}
           </button>
           {tabs.map((session, i) => {
@@ -272,7 +294,7 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
                 onClick={() => onActivate(i)}
                 onKeyDown={(e: KeyboardEvent) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(i) } }}
               >
-                <Dot size={7} live={state?.state === 'working'} color={state ? `var(${stateToken(state)})` : undefined} shape={state ? stateShape(state) : 'hollow'} />
+                <Dot size={8} live={state?.state === 'working'} color={state ? `var(${stateToken(state)})` : undefined} shape={state ? stateShape(state) : 'hollow'} />
                 <span class="truncate" style={{ maxWidth: '180px' }}>{sessionLabel(session)}</span>
                 <button
                   type="button"
@@ -291,7 +313,7 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
             ref={addBtnRef}
             type="button"
             class="grid place-items-center shrink-0 cursor-pointer text-ink2 hover:text-ink hover:bg-elev"
-            style={{ width: '28px', height: '28px', borderRadius: 'var(--r-sm)', border: 0, background: 'none' }}
+            style={{ width: '30px', height: '30px', borderRadius: '10px', border: 0, background: 'none' }}
             onClick={toggleMenu}
             aria-expanded={menu !== null}
             title="Open or create a tab"
@@ -300,8 +322,8 @@ export const TopBar: FunctionComponent<TopBarProps> = ({
             <span class="i-lucide-plus" style={{ width: '15px', height: '15px' }} />
           </button>
         </div>
-        <div class="flex items-center shrink-0" style={{ gap: '16px' }} aria-label="Session states">
-          <Counter n={counts.need} label="need you" shape="diamond" token="--state-perm" strong />
+        <div class="flex items-center shrink-0" style={{ gap: '12px' }} role="group" aria-label="Session states">
+          <Counter n={counts.need} label="need you" shape="diamond" token="--state-perm" />
           <Counter n={counts.working} label="working" shape="solid" token="--state-work" />
           <Counter n={counts.idle} label="idle" shape="hollow" token="--state-idle" />
         </div>

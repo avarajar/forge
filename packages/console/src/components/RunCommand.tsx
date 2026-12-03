@@ -76,7 +76,7 @@ const RunDialog: FunctionComponent<{ command: string; plugin: string; note?: str
           </label>
         )}
         {spaces === null && <p style={small}>Looking for open sessions…</p>}
-        {spaces && sessions.length === 0 && <p style={small}>No Claude Code session of an account with {plugin} is open in Forge. Start one from Tasks, then run it here.</p>}
+        {spaces && sessions.length === 0 && <p style={small}>No Claude Code session of an account with {plugin} is open in Orky. Start one from Tasks, then run it here.</p>}
         {sessions.length > 0 && (
           <div class="flex flex-col" style={{ gap: '4px' }}>
             <span style={small}>Session</span>
@@ -93,7 +93,7 @@ const RunDialog: FunctionComponent<{ command: string; plugin: string; note?: str
         )}
         <code style={{ fontSize: '11.5px', color: 'var(--ink-2)' }}>{line}</code>
         {note && <p style={small}>{note}</p>}
-        <p style={small}>Forge types it into the session's terminal, as if you had.</p>
+        <p style={small}>Orky types it into the session's terminal, as if you had.</p>
       </div>
     </Modal>
   )

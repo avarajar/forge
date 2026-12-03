@@ -165,7 +165,7 @@ export function buildLaunch(session: CWSession, isNew: boolean, hook?: LaunchHoo
 
 // Where a session's terminal starts. A general session without a folder gets a folder of its own instead of the
 // home folder: Claude Code started there reads Pictures, Music, /Volumes and other apps' data, and macOS asks
-// Forge.app for each of them on every start
+// Orky.app for each of them on every start
 export function launchCwd(session: CWSession, places: { home: string; generalDir: string | null }): string {
   if (session.worktree && existsSync(session.worktree)) return session.worktree
   if (session.type === 'general' && places.generalDir) {

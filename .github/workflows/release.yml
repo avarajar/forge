@@ -5,8 +5,8 @@ name: Release
 # Bump CW is published as it is. The packed tarball must start and answer /api/health first.
 # The release commit and tag are pushed with GITHUB_TOKEN, which starts no workflow, so it never loops.
 # Uses npm trusted publishing (OIDC): no token, set up once on npmjs.com for this workflow.
-# Each published version also gets a GitHub Release with Forge.app (packages/desktop) zipped,
-# signed ad hoc only: after downloading, `xattr -dr com.apple.quarantine Forge.app` lets it open.
+# Each published version also gets a GitHub Release with Orky.app (packages/desktop) zipped,
+# signed ad hoc only: after downloading, `xattr -dr com.apple.quarantine Orky.app` lets it open.
 
 on:
   push:
@@ -138,7 +138,7 @@ jobs:
           npm install -g npm@latest
           npm publish "forge-cw-${{ steps.version.outputs.version }}.tgz" --access public
 
-  # Forge.app for the version just published, or, run by hand, for the version main is on
+  # Orky.app for the version just published, or, run by hand, for the version main is on
   mac-app:
     needs: publish
     if: needs.publish.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
@@ -166,7 +166,7 @@ jobs:
           FORGE_SIGN_P12: ${{ secrets.FORGE_SIGN_P12 }}
           FORGE_SIGN_PASSWORD: ${{ secrets.FORGE_SIGN_PASSWORD }}
         run: |
-          if [ -z "$FORGE_SIGN_P12" ]; then echo "No FORGE_SIGN_P12: Forge.app is signed ad hoc"; exit 0; fi
+          if [ -z "$FORGE_SIGN_P12" ]; then echo "No FORGE_SIGN_P12: Orky.app is signed ad hoc"; exit 0; fi
           keychain="$RUNNER_TEMP/forge-signing.keychain-db"
           keychain_password=$(openssl rand -hex 24)
           printf '%s' "$FORGE_SIGN_P12" | base64 --decode > "$RUNNER_TEMP/forge-signing.p12"
@@ -185,17 +185,17 @@ jobs:
           echo "FORGE_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
           echo "FORGE_SIGN_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
 
-      - name: Build Forge.app
+      - name: Build Orky.app
         run: |
           pnpm install --frozen-lockfile
           node packages/desktop/scripts/ensure-electron.mjs
           node packages/desktop/scripts/pack.mjs
 
-      # the app must start its own Forge and serve the console before it is attached
+      # the app must start its own server and serve the console before it is attached
       - name: Start the app
         run: |
-          app=$(ls -d packages/desktop/out/Forge-darwin-*/Forge.app)
-          "$app/Contents/MacOS/Forge" > app.log 2>&1 &
+          app=$(ls -d packages/desktop/out/Orky-darwin-*/Orky.app)
+          "$app/Contents/MacOS/Orky" > app.log 2>&1 &
           pid=$!
           ok=false
           for _ in $(seq 1 60); do
@@ -206,13 +206,13 @@ jobs:
           done
           kill "$pid" 2>/dev/null || true
           cat app.log
-          [ "$ok" = true ] || { echo "Forge.app did not start"; exit 1; }
+          [ "$ok" = true ] || { echo "Orky.app did not start"; exit 1; }
 
       - name: Attach it to the GitHub Release
         run: |
-          app=$(ls -d packages/desktop/out/Forge-darwin-*/Forge.app)
-          arch=$(basename "$(dirname "$app")" | sed 's/^Forge-darwin-//')
-          zip="Forge-$VERSION-mac-$arch.zip"
+          app=$(ls -d packages/desktop/out/Orky-darwin-*/Orky.app)
+          arch=$(basename "$(dirname "$app")" | sed 's/^Orky-darwin-//')
+          zip="Orky-$VERSION-mac-$arch.zip"
           ditto -c -k --keepParent "$app" "$zip"
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release upload "v$VERSION" "$zip" --clobber
@@ -220,6 +220,6 @@ jobs:
             # this version's CHANGELOG section, without its heading
             awk -v v="$VERSION" '$0 ~ "^## " v " " {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
             signed=$([ -n "${FORGE_SIGN_IDENTITY:-}" ] && echo 'self-signed' || echo 'signed ad hoc')
-            printf '\n---\n\n**Forge.app** (%s, %s, not notarized): unzip, move it to Applications, then run `xattr -dr com.apple.quarantine /Applications/Forge.app` once so macOS opens it.\n' "$arch" "$signed" >> notes.md
+            printf '\n---\n\n**Orky.app** (formerly Forge.app; %s, %s, not notarized): unzip, move it to Applications, then run `xattr -dr com.apple.quarantine /Applications/Orky.app` once so macOS opens it.\n' "$arch" "$signed" >> notes.md
             gh release create "v$VERSION" "$zip" --title "forge-cw $VERSION" --notes-file notes.md --verify-tag
           fi

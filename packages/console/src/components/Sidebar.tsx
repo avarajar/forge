@@ -5,9 +5,12 @@ import { theme, setTheme, sidebarOpen } from '../shell.js'
 import { forgeVersion, loadForgeVersion } from '../hooks/useForgeVersion.js'
 import { skills } from '../hooks/useSkills.js'
 import { Dot } from './Dot.js'
+import { Key } from './Key.js'
+import { navOn, soft } from '../config/types.js'
 import { ProjectNav, type ProjectNavItem } from './ProjectNav.js'
 import { notificationsSupported, notifySessions, setNotifySessions } from '../state/notifications.js'
 import { addModuleOpen, modules, moduleWarning, sidebarModules } from '../hooks/useModules.js'
+import { OrkyMark } from './OrkyMark.js'
 import { moduleCounts } from '../hooks/useModuleNotifications.js'
 
 export type BuiltinView = 'list' | 'accounts' | 'skills' | 'prototypes' | 'qa' | 'memory'
@@ -38,20 +41,29 @@ export interface SidebarProps {
 
 const rowBase = 'flex items-center w-full text-left cursor-pointer transition-colors duration-140 hover:bg-elev'
 
-// the selected row is a card-colored step with a hairline
+// the selected row is a lit card with a faint ring
 const rowStyle = (on: boolean) => ({
-  gap: '9px', height: '32px', padding: '0 9px', fontSize: '13.5px', fontWeight: on ? 600 : 500,
-  borderRadius: 'var(--r-sm)', border: `1px solid ${on ? 'var(--hair-2)' : 'transparent'}`,
-  background: on ? 'var(--card)' : 'transparent', color: on ? 'var(--ink)' : 'var(--ink-2)',
+  gap: '10px', height: '34px', padding: '0 10px', fontSize: '13.5px', fontWeight: on ? 600 : 500,
+  borderRadius: 'var(--r-sm)', border: 0, color: on ? 'var(--ink)' : 'var(--ink-2)',
+  ...(on ? navOn : { background: 'transparent', boxShadow: 'none' }),
 })
 
 const tile = (on: boolean) => ({
   width: '18px', height: '18px', borderRadius: 'var(--r-xs)', fontSize: '11px', fontWeight: 600,
-  background: on ? 'var(--elev)' : 'transparent', color: on ? 'var(--ink)' : 'var(--ink-3)',
+  background: on ? soft('--blue', 18) : 'transparent', color: on ? 'var(--blue)' : 'var(--ink-3)',
 })
 
+const NAV_ICON: Record<BuiltinView, string> = {
+  list: 'i-lucide-list',
+  accounts: 'i-lucide-users',
+  skills: 'i-lucide-star',
+  prototypes: 'i-lucide-monitor',
+  qa: 'i-lucide-shield-check',
+  memory: 'i-lucide-brain',
+}
+
 const Label: FunctionComponent = ({ children }) => (
-  <span style={{ display: 'block', paddingTop: '4px', fontSize: '11px', fontWeight: 600, color: 'var(--ink-3)' }}>{children}</span>
+  <span style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: 'var(--ink-3)' }}>{children}</span>
 )
 
 // one entry per module view; disabled ones stay listed with their reason
@@ -61,7 +73,7 @@ const ModuleNav: FunctionComponent<{ view: View; onNavigate: (view: View) => voi
   const add = () => { sidebarOpen.value = false; addModuleOpen.value = true }
   return (
     <nav class="flex flex-col sb-section" style={{ gap: '2px' }} aria-label="Modules">
-      <div class="flex items-center justify-between" style={{ padding: '0 9px 4px' }}>
+      <div class="flex items-center justify-between" style={{ padding: '0 10px 6px' }}>
         <Label>Modules</Label>
         <button type="button" aria-label="Add a module" title="Add a module" class="grid place-items-center cursor-pointer" style={{ border: 0, background: 'none', color: 'var(--ink-3)', padding: '0 2px' }} onClick={add}>
           <span class="i-lucide-plus" style={{ width: '14px', height: '14px' }} />
@@ -113,7 +125,7 @@ const NotifySwitch: FunctionComponent = () => (
       checked={notifySessions.value}
       label="Notify me when a session or module needs me"
       onChange={(on) => {
-        void setNotifySessions(on).then((ok) => { if (!ok) showToast('The browser blocked notifications for Forge', 'error') })
+        void setNotifySessions(on).then((ok) => { if (!ok) showToast('The browser blocked notifications for Orky', 'error') })
       }}
     />
   </label>
@@ -131,29 +143,30 @@ export const Sidebar: FunctionComponent<SidebarProps> = ({
     aria-label="Sidebar"
     style={{
       position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', overscrollBehavior: 'contain',
-      gap: '20px', padding: '14px 10px 12px', background: 'var(--bg-2)', boxShadow: 'inset -1px 0 0 var(--hair)',
+      gap: '18px', padding: '16px 12px 14px', background: 'var(--glass)', boxShadow: 'inset -1px 0 0 var(--hair)',
     }}
   >
-    <div role="button" tabIndex={0} class="flex items-center cursor-pointer" style={{ gap: '9px', padding: '2px 8px' }}
+    <div role="button" tabIndex={0} aria-label="Orky, go to tasks" class="flex items-center cursor-pointer" style={{ gap: '10px', padding: '2px 8px' }}
       onClick={() => onNavigate('list')}
       onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') onNavigate('list') }}
     >
-      <span style={{ fontFamily: 'var(--serif)', fontSize: '21px', fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1 }}>F<span class="sb-label">orge</span></span>
+      <OrkyMark size={26} />
+      <span class="sb-label" style={{ fontFamily: 'var(--serif)', fontSize: '19px', fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1 }}>Orky</span>
       <span class="flex-1 sb-label" />
-      {version && <span class="mono sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title="Forge version">{version}</span>}
+      {version && <span class="mono sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title="Orky version">{version}</span>}
     </div>
 
     {onSearch && (
       <button
         type="button"
         class="flex items-center text-left cursor-pointer transition-colors duration-140 text-ink2 hover:text-ink"
-        style={{ gap: '8px', padding: '6px 9px', borderRadius: 'var(--r-sm)', border: '1px solid var(--hair)', background: 'transparent', fontSize: '12.5px' }}
+        style={{ gap: '8px', height: '34px', padding: '0 10px', borderRadius: 'var(--r-sm)', border: 0, background: 'var(--well)', boxShadow: 'inset 0 0 0 1px var(--hair)', fontSize: '13px' }}
         onClick={onSearch}
         aria-label="Search (⌘K)"
       >
-        <span class="i-lucide-search shrink-0" style={{ width: '13px', height: '13px', opacity: 0.7 }} />
-        <span class="flex-1 sb-label">Search</span>
-        <kbd class="sb-label" style={{ fontSize: '11px', padding: '1px 5px', borderRadius: 'var(--r-xs)', background: 'var(--well)' }}>⌘K</kbd>
+        <span class="i-lucide-search shrink-0" style={{ width: '14px', height: '14px', color: 'var(--ink-3)' }} />
+        <span class="flex-1 sb-label" style={{ color: 'var(--ink-3)' }}>Search</span>
+        <span class="sb-label"><Key>⌘K</Key></span>
       </button>
     )}
 
@@ -170,11 +183,11 @@ export const Sidebar: FunctionComponent<SidebarProps> = ({
             style={rowStyle(on)}
             onClick={() => onNavigate(n.view)}
           >
-            <span class="grid place-items-center shrink-0" style={tile(on)}>{n.glyph}</span>
+            <span aria-hidden="true" class={`${NAV_ICON[n.view]} shrink-0`} style={{ width: '16px', height: '16px', color: on ? 'var(--blue)' : 'var(--ink-3)' }} />
             <span class="flex-1 sb-label">{n.label}</span>
             {n.view === 'list' && n.count !== null && need > 0 ? (
               <span class="mono num sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }} title={`${need} need you · ${n.count} tasks`}>
-                <span style={{ color: 'var(--state-perm)', fontWeight: 600 }}>{need}</span> · {n.count}
+                <span class="inline-flex items-center" style={{ gap: '6px', color: 'var(--state-perm)', fontWeight: 600 }}><Dot size={7} shape="diamond" color="var(--state-perm)" />{need}</span> · {n.count}
               </span>
             ) : n.count !== null && <span class="mono num sb-label" style={{ fontSize: '11px', color: 'var(--ink-3)' }}>{n.count}</span>}
           </button>
@@ -193,7 +206,7 @@ export const Sidebar: FunctionComponent<SidebarProps> = ({
           fill
           size="xs"
           label="Appearance"
-          tabs={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]}
+          tabs={[{ id: 'dark', label: 'Night' }, { id: 'light', label: 'Day' }]}
           active={theme.value}
           onChange={(id) => setTheme(id === 'light' ? 'light' : 'dark')}
         />

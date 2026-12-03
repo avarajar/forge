@@ -18,7 +18,7 @@ export function loadUsage(fresh = false): Promise<UsageResponse> {
   if (inFlight) return inFlight
   inFlight = fetch(`/api/cw/usage${fresh ? '?fresh=1' : ''}`)
     .then(r => r.json() as Promise<UsageResponse>)
-    .catch((): UsageResponse => ({ available: false, reason: 'Could not reach the Forge server' }))
+    .catch((): UsageResponse => ({ available: false, reason: 'Could not reach the Orky server' }))
     .then((result) => {
       usage.value = result
       inFlight = null

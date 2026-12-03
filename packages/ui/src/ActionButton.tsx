@@ -23,7 +23,7 @@ const SIZES: Record<Size, { pad: string; primaryPad: string; font: string; radiu
 }
 
 const VARIANTS: Record<Variant, Record<string, string>> = {
-  primary: { background: 'var(--accent-top)', color: 'var(--on-accent)', border: '0', boxShadow: 'var(--shadow-primary)', fontWeight: '500' },
+  primary: { background: 'var(--accent-top)', color: 'var(--on-accent)', border: '0', boxShadow: '0 2px 0 var(--blue-edge, transparent), var(--shadow-primary)', fontWeight: '600' },
   secondary: { background: 'var(--card)', color: 'var(--ink)', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '500' },
   // a quiet secondary with red ink, for deletes that sit next to other actions
   danger: { background: 'var(--card)', color: 'var(--red-ink, var(--red))', border: '0', boxShadow: 'var(--shadow-s)', fontWeight: '500' },
@@ -59,7 +59,7 @@ export const ActionButton: FunctionComponent<ActionButtonProps> = ({
   return (
     <button
       type="button"
-      class={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-180 ease-spring ${
+      class={`${variant === 'primary' && !inactive ? 'key-press ' : ''}inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-180 ease-spring ${
         inactive ? 'cursor-not-allowed' : `cursor-pointer ${hover}`
       }${block ? ' w-full' : ''}`}
       style={{ ...look, padding: filled ? s.primaryPad : s.pad, fontSize: s.font, borderRadius: s.radius }}

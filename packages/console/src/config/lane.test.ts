@@ -73,8 +73,8 @@ describe('formatWait', () => {
 
 describe('docTitle', () => {
   it('titles the tab', () => {
-    expect(docTitle(3)).toBe('3 need you · Forge')
-    expect(docTitle(0)).toBe('Forge')
+    expect(docTitle(3)).toBe('3 need you · Orky')
+    expect(docTitle(0)).toBe('Orky')
   })
 })
 
