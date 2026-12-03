@@ -67,7 +67,7 @@ export function readCwBundle(dir: string): CwBundle | null {
 
 export function decideCwInstall({ bundle, installed, marker, cwOnPath, skip }: CwInstallInput): CwInstallDecision {
   if (skip) return { action: 'skip', reason: 'FORGE_SKIP_CW_INSTALL is set' }
-  if (!bundle) return { action: 'skip', reason: 'this Forge carries no CW' }
+  if (!bundle) return { action: 'skip', reason: 'this Orky carries no CW' }
   if (!installed) {
     return cwOnPath
       ? { action: 'skip', reason: 'using the cw found on PATH' }

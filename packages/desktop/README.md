@@ -43,7 +43,7 @@ The app does not install CW: it uses the one in `~/.cw` (or on the login shell's
 
 - **Server in process.** `createForgeServer` runs in Electron's main process (Node 24 in Electron 45). `node:sqlite` and `node-pty` (N-API) load without a rebuild.
 - **PATH from the login shell.** A Finder-launched app only gets launchd's PATH, so `shell-path.ts` asks `$SHELL -ilc` for the real one before CW, claude, gh, kioku or lf are looked up.
-- **Reuses a running Orky.** If `npx forge-cw` or `cw forge` already answers on the port, the window shows that one. If something else holds the port, it listens on a free one (the origin guard only checks for loopback).
+- **Reuses a running Orky.** If `npx orky` or `cw forge` already answers on the port, the window shows that one. If something else holds the port, it listens on a free one (the origin guard only checks for loopback).
 - **Window.** Closing it keeps Orky and its terminals alive. Quit (⌘Q) stops them. Links that leave Orky (GitHub, Linear, kioku web) open in the browser. The menu leaves ⌘W, ⌘K, ⌘J and ⌘L to the console. Close Window is ⌘⇧W.
 - **Menu bar item.** Polls `/api/cw/session-states` every 3 s and shows how many sessions are waiting, asking for permission or failed, both in the menu bar and as the Dock badge.
 

@@ -36,7 +36,7 @@ async function startForge(): Promise<string> {
   const port = parseInt(process.env.FORGE_PORT ?? String(DEFAULT_PORT), 10)
   // FORGE_DB_URL is ignored on purpose: the app is local, team mode is the npm package's
   const started = await core.startForge({ port, version: forgeVersion, consoleDist, bundledModulesDir, fallbackToFreePort: true })
-  // A Forge already running (npx forge-cw, cw forge) keeps its terminals; the window just shows it
+  // A Forge already running (npx orky, cw orky) keeps its terminals; the window just shows it
   if (started.status === 'in-use') return `http://localhost:${port}`
   // only with FORGE_HOST in the app's environment; the error dialog shows the reason
   if (started.status === 'refused') throw new Error(started.reason)

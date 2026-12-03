@@ -27,10 +27,10 @@ export async function probePort(port: number, timeoutMs = 1500): Promise<PortHol
 export function portInUseMessage(port: number, holder: PortHolder): string {
   const next = `Start on another port with --port ${port + 1} (or FORGE_PORT=${port + 1}).`
   const find = `Find it with: lsof -nP -iTCP:${port} -sTCP:LISTEN`
-  if (holder === 'forge') return `Forge is already running at http://localhost:${port}.`
+  if (holder === 'forge') return `Orky is already running at http://localhost:${port}.`
   if (holder === 'unresponsive') {
     return [
-      `Port ${port} is taken by a process that does not answer, often a Forge suspended with Ctrl+Z.`,
+      `Port ${port} is taken by a process that does not answer, often an Orky suspended with Ctrl+Z.`,
       `${find}, then bring it back with \`fg\` in its terminal or stop it with \`kill <pid>\`.`,
       next
     ].join('\n  ')

@@ -11,6 +11,7 @@
   },
   "homepage": "https://avarajar.github.io/forge/",
   "bin": {
+    "orky": "dist/index.js",
     "forge": "dist/index.js"
   },
   "files": [

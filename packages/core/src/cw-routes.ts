@@ -330,7 +330,7 @@ export function cwRoutes(reader: CWReader, options: { loginManager?: LoginManage
 
   app.post('/open-in-editor', async (c) => {
     if (!localOnly) {
-      return c.json({ ok: false, error: 'Opening an editor only works on the machine running Forge' }, 403)
+      return c.json({ ok: false, error: 'Opening an editor only works on the machine running Orky' }, 403)
     }
     const { project, sessionDir, editor } = await c.req.json<{ project: string; sessionDir: string; editor: string }>()
     const target = editors.find(e => e.id === editor)

@@ -37,7 +37,7 @@ async function ask(question: string): Promise<boolean> {
 }
 
 export function moduleCommand() {
-  const cmd = new Command('module').description('Manage Forge modules')
+  const cmd = new Command('module').description('Manage Orky modules')
 
   cmd
     .command('list')
@@ -47,12 +47,12 @@ export function moduleCommand() {
       try {
         modules = await (await fetch(api(''))).json() as ModuleStatus[]
       } catch {
-        console.log('Forge is not running. Start it with `forge console`.')
+        console.log('Orky is not running. Start it with `orky console`.')
         process.exitCode = 1
         return
       }
       if (modules.length === 0) {
-        console.log('No modules installed. Run `forge module install <name>` to install one.')
+        console.log('No modules installed. Run `orky module install <name>` to install one.')
         return
       }
       for (const m of modules) {
@@ -91,8 +91,8 @@ export function moduleCommand() {
       }
       const list = await rescan()
       const loaded = list?.find(s => s.name === m.name)
-      if (!list) console.log(`Installed ${m.name}. Forge loads it the next time it starts.`)
-      else if (loaded?.state === 'disabled') console.log(`Installed ${m.name}, but Forge disabled it: ${loaded.reason}`)
+      if (!list) console.log(`Installed ${m.name}. Orky loads it the next time it starts.`)
+      else if (loaded?.state === 'disabled') console.log(`Installed ${m.name}, but Orky disabled it: ${loaded.reason}`)
       else console.log(`Installed ${m.name}. Refresh the console to see it.`)
     })
 
@@ -147,12 +147,12 @@ export function moduleCommand() {
       console.log(`Created ${pkgName} in ${target}\n`)
       console.log(`  cd ${relative(process.cwd(), target) || '.'}`)
       console.log('  npm install && npm test')
-      console.log('  forge module dev .')
+      console.log('  orky module dev .')
     })
 
   cmd
     .command('dev <path>')
-    .description('Load a module from a folder, rebuild it on change and reload it in the running Forge')
+    .description('Load a module from a folder, rebuild it on change and reload it in the running Orky')
     .action(async (path: string) => {
       const dir = resolve(path)
       let id: string
@@ -169,7 +169,7 @@ export function moduleCommand() {
       try {
         registered = await (await send('POST', '/dev', { path: dir })).json() as { status?: ModuleStatus }
       } catch {
-        console.error('Forge is not running. Start it with `forge console`, then run this again.')
+        console.error('Orky is not running. Start it with `orky console`, then run this again.')
         process.exitCode = 1
         return
       }
@@ -186,7 +186,7 @@ export function moduleCommand() {
           try {
             report(await (await send('POST', `/${encodeURIComponent(id)}/reload`)).json() as ModuleStatus)
           } catch {
-            console.error('Forge stopped answering; the module reloads when it is back')
+            console.error('Orky stopped answering; the module reloads when it is back')
           }
         }, 300)
       }

@@ -31,7 +31,7 @@ async function main() {
   const { created } = ensureForgeDir()
 
   if (created) {
-    console.log('First run — initialized Forge.')
+    console.log('First run — initialized Orky.')
   }
 
   // install or update the CW this package carries (packages/platform/cw), then put it on PATH
@@ -62,7 +62,7 @@ async function main() {
 
   if (started.status === 'in-use') {
     console.log(`\n  ${portInUseMessage(port, started.holder)}\n`)
-    // a second `npx forge-cw` opens the Forge already running instead of failing
+    // a second `npx orky` opens the Orky already running instead of failing
     if (started.holder === 'forge' && args.open && process.env.FORGE_NO_OPEN !== '1') {
       try {
         const open = (await import('open')).default
@@ -74,7 +74,7 @@ async function main() {
 
   const { isTeam, authRequired } = started
   console.log(`
-  Forge Console running at http://localhost:${port}
+  Orky running at http://localhost:${port}
   Mode: ${isTeam ? 'team (PostgreSQL)' : 'local (SQLite)'}
 ${authRequired ? `  Auth: token required. Browsers sign in once at http://<this host>:${port}/auth?token=<FORGE_AUTH_TOKEN>;\n  the CLI and scripts send Authorization: Bearer <FORGE_AUTH_TOKEN>\n` : ''}
      Dashboard:  http://localhost:${port}
