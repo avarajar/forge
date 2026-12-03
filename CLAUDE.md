@@ -2,7 +2,7 @@
 
 ## What is this
 
-Forge is the web dashboard for CW (Coding Workspace), shown to people as **Orky** (tab title, sidebar, favicon `packages/console/public/favicon.svg`, `components/OrkyMark.tsx`, `Orky.app`); the npm package is `orky-cw` (still also published as `forge-cw`) and the command `orky` (`forge` stays an alias); code, `@forge-dev/*`, the SDK, `~/.forge` and `FORGE_*` keep the Forge name, and `Orky.app` keeps bundle id `dev.forge.desktop`, the `Forge Local Signing` certificate and the `Forge` userData folder so macOS grants carry over. It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
+Forge is the web dashboard for CW (Coding Workspace), shown to people as **Orky** (tab title, sidebar, favicon `packages/console/public/favicon.svg`, `components/OrkyMark.tsx`, `Orky.app`); the npm package is `orky-cw` (still also published as `forge-cw`) whose command is `orky` (forge-cw keeps `forge`); code, `@forge-dev/*`, the SDK, `~/.forge` and `FORGE_*` keep the Forge name, and `Orky.app` keeps bundle id `dev.forge.desktop`, the `Forge Local Signing` certificate and the `Forge` userData folder so macOS grants carry over. It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
 
 ## Stack
 
@@ -26,7 +26,7 @@ packages/
   ui/         → Shared UI components (Terminal, StatusCard, ActionButton, Toast, Modal, Drawer...)
   sdk/        → Module SDK v1 1.1.0 (types, define* helpers, errors, forge-module.schema.json); `pnpm --filter @forge-dev/sdk reference` writes docs/sdk-reference.md
   cli/        → CLI commands (orky init/console/doctor/module install|remove|list|dev|create/project/run); `templates/module` is the scaffold
-  platform/   → Entry point and the published package (`orky-cw` on npm, also published as `forge-cw`; bins `orky` and `forge`), carries CW
+  platform/   → Entry point and the published package (`orky-cw` on npm with bins `orky` and `orky-cw`, set by `release.yml`; still published as `forge-cw` with its one bin `forge`, since npx needs a single bin or one named like the package), carries CW
   desktop/    → macOS app (personal use, self-signed with `signing-cert`, ad hoc without it): Electron shell, server in the main process, login-shell PATH, menu bar session count; `pnpm --filter @forge-dev/desktop app:install`
 modules/
   mod-hello/      — Minimal example manifest

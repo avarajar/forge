@@ -101,7 +101,6 @@ jobs:
           cd "$smoke"
           npm init -y >/dev/null
           npm install --no-audit --no-fund "./$TARBALL"
-          test -x ./node_modules/.bin/orky
           HOME="$smoke/home" FORGE_PORT=3999 FORGE_NO_OPEN=1 FORGE_SKIP_CW_INSTALL=1 \
             ./node_modules/.bin/forge > forge.log 2>&1 &
           pid=$!
@@ -148,7 +147,9 @@ jobs:
         run: |
           work=$(mktemp -d)
           tar -xzf "forge-cw-$VERSION.tgz" -C "$work"
-          npm pkg set name=orky-cw --prefix "$work/package"
+          # npx runs the bin named like the package, so orky-cw carries orky-cw beside orky
+          npm pkg set name=orky-cw bin.orky=dist/index.js bin.orky-cw=dist/index.js --prefix "$work/package"
+          npm pkg delete bin.forge --prefix "$work/package"
           npm pack --ignore-scripts --pack-destination . "$work/package"
           npm publish "orky-cw-$VERSION.tgz" --access public
 
