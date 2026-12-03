@@ -18,6 +18,9 @@ import { useAutoFocus } from '../hooks/useAutoFocus.js'
 import { theme } from '../shell.js'
 import { loadedMcps, toolsUrl, type ToolsInfo } from '../components/ClaudeTools.js'
 import { VoiceButton } from '../components/VoiceButton.js'
+import { AgentRooms } from '../components/AgentRooms.js'
+import { SubagentDrawer } from '../components/SubagentDrawer.js'
+import { useSubagents } from '../hooks/useSubagents.js'
 
 
 interface TaskDetailProps {
@@ -199,6 +202,11 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
   const isLogin = session.type === 'login'
   const stack = stackParts(useProjectStack(isLogin ? '' : projectOf(session)))
   const metrics = metricsFor(key).value
+  // Claude Code sessions report their subagents through the hooks Forge gives them; other harnesses have none
+  const showRooms = !isLogin && (session.harness ?? 'claude') === 'claude'
+  const subagents = useSubagents(session.project, sessionDir, showRooms && active)
+  const [openAgent, setOpenAgent] = useState<string | null>(null)
+  const openedAgent = openAgent ? subagents?.agents.find(a => a.id === openAgent) ?? null : null
 
   // Branch-style task names become sessionDirs like `task-task/form-header`; encode so the slash stays in one segment
   const projectEnc = encodeURIComponent(session.project)
@@ -251,7 +259,7 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
   const type = getTypeStyle(session.type)
 
   return (
-    <div class="dt h-full min-w-0" style={{ display: 'grid', gridTemplateColumns: isLogin ? 'minmax(0,1fr)' : 'minmax(0,1fr) 300px' }}>
+    <div class="dt h-full min-w-0" style={{ display: 'grid', gridTemplateColumns: isLogin ? 'minmax(0,1fr)' : `minmax(0,1fr) ${showRooms ? 380 : 300}px` }}>
       <div class="relative flex flex-col min-w-0 min-h-0" style={{ padding: '0 32px' }}>
         <span aria-hidden="true" class="absolute pointer-events-none" style={{ left: 0, top: 0, width: '640px', maxWidth: '100%', height: '300px', background: `radial-gradient(60% 70% at 0% 0%, ${soft(hueToken, 22)}, transparent 70%)` }} />
         <div class="relative flex items-center flex-wrap shrink-0" style={{ padding: '22px 0 18px', gap: '16px 32px' }}>
@@ -336,6 +344,10 @@ export const TaskDetail: FunctionComponent<TaskDetailProps> = ({ session, active
 
       {!isLogin && (
         <aside class="dside flex flex-col min-h-0" style={{ borderLeft: '1px solid var(--hair)', padding: '20px', gap: '24px', overflow: 'auto' }}>
+          {showRooms && (
+            <AgentRooms view={subagents} mainState={entry?.state} mainSince={entry?.since} title={sessionLabel(session)} onOpen={(a) => setOpenAgent(a.id)} />
+          )}
+          {openedAgent && <SubagentDrawer project={session.project} sessionDir={sessionDir} agent={openedAgent} onClose={() => setOpenAgent(null)} />}
           <Side title="Links">
             <div class="flex flex-wrap" style={{ gap: '7px' }}>
               <TicketButton session={session} />

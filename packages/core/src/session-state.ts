@@ -47,13 +47,26 @@ export interface RemoteCall {
 
 const TAIL_CHARS = 32_000
 
-// what Forge keeps of a Claude Code hook event; never tool input, output or messages
+// what Forge keeps of a Claude Code hook event; never tool output or messages, and of a tool's input only a
+// short target (`toolTarget` in subagents.ts) and an Agent call's description and type
 export interface HookEvent {
   name: string
   sessionId?: string
   // SessionStart: startup, resume, clear or compact
   source?: string
   notificationType?: string
+  // set on events from inside a subagent, and on SubagentStart and SubagentStop
+  agentId?: string
+  agentType?: string
+  toolName?: string
+  toolTarget?: string
+  // the main agent's Agent call: the task it hands to the subagent it is about to start
+  task?: { description: string; subagentType?: string }
+  // the session's own transcript, and a finished subagent's
+  transcriptPath?: string
+  agentTranscriptPath?: string
+  // SubagentStop: the subagent's description as Claude Code lists its background tasks
+  description?: string
 }
 
 // Subagent events and SessionEnd change no state; SessionEnd hands the session back to the screen
@@ -165,34 +178,36 @@ export class StateTracker {
     tracked.entry.exitCode = exitCode
   }
 
-  hookEvent(key: string, event: HookEvent): void {
+  // true when the event belongs to the session this key follows (not a teammate's, not an older run's)
+  hookEvent(key: string, event: HookEvent): boolean {
     const tracked = this.sessions.get(key)
-    if (!tracked || tracked.exitedAt !== null) return
+    if (!tracked || tracked.exitedAt !== null) return false
     const id = event.sessionId ?? null
     if (event.name === 'SessionStart') {
       // a teammate starts while the lead runs (source startup); /clear and /resume switch the lead's own session
       const switches = event.source === 'clear' || event.source === 'resume'
-      if (tracked.hook?.sessionId && id !== tracked.hook.sessionId && !switches) return
+      if (tracked.hook?.sessionId && id !== tracked.hook.sessionId && !switches) return false
       tracked.hook = { sessionId: id }
     } else if (!tracked.hook) {
-      if (event.name === 'SessionEnd') return
+      if (event.name === 'SessionEnd') return false
       tracked.hook = { sessionId: id }
     } else if (tracked.hook.sessionId && id && id !== tracked.hook.sessionId) {
-      return
+      return false
     } else if (!tracked.hook.sessionId) {
       tracked.hook.sessionId = id
     }
     if (event.name === 'SessionEnd') {
       tracked.hook = null
-      return
+      return true
     }
     const state = hookState(event)
-    if (!state) return
+    if (!state) return true
     // a remote answer about an older screen must not land after this
     tracked.version++
     // output drawn before the event (the spinner before a permission dialog) is not a burst after it
     tracked.burstStart = null
     this.apply(tracked, { state, confidence: 1, source: 'hook' })
+    return true
   }
 
   resize(key: string, cols: number, rows: number): void {

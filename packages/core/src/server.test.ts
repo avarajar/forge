@@ -281,6 +281,34 @@ describe('POST /api/cw/hook-events', () => {
     server.close()
   })
 
+  it('follows the subagents of the session it tracks and serves a finished one\'s transcript', async () => {
+    mkdirSync(join(HOOK_DIR, 'subagents'), { recursive: true })
+    const server = createForgeServer({ dataDir: join(HOOK_DIR, 'subagents'), port: 0 })
+    server.listening(4557)
+    const a = server.hooks.launch('app::a')!
+    const as = { 'X-Forge-Hook-Session': 'app%3A%3Aa', 'X-Forge-Hook-Token': a.token }
+    // not tracked yet: nothing is kept
+    await post(server, as, event('SubagentStart', { agent_id: 'early', agent_type: 'Explore' }))
+    server.states.track('app::a', 'claude')
+    const transcript = join(HOOK_DIR, 'subagents', 'agent-a1.jsonl')
+    writeFileSync(transcript, JSON.stringify({ type: 'user', message: { content: 'Find it' } }) + '\n')
+    await post(server, as, event('SessionStart', { source: 'startup' }))
+    await post(server, as, event('PreToolUse', { tool_name: 'Agent', tool_input: { description: 'Find it', subagent_type: 'Explore' } }))
+    await post(server, as, event('SubagentStart', { agent_id: 'a1', agent_type: 'Explore' }))
+    await post(server, as, event('PreToolUse', { agent_id: 'a1', agent_type: 'Explore', tool_name: 'Grep', tool_input: { pattern: 'x' } }))
+    // a teammate's subagent is not this session's
+    await post(server, as, event('SubagentStart', { session_id: 'mate', agent_id: 'm1', agent_type: 'Plan' }))
+    let view = await (await server.fetch('/api/cw/subagents/app/a')).json() as { agents: Array<{ id: string; description: string; state: string; tool: { name: string } }> }
+    expect(view.agents.map(x => [x.id, x.description, x.state, x.tool?.name])).toEqual([['a1', 'Find it', 'working', 'Grep']])
+    expect((await server.fetch('/api/cw/subagents/app/a/a1')).status).toBe(404)
+    await post(server, as, event('SubagentStop', { agent_id: 'a1', agent_transcript_path: transcript }))
+    view = await (await server.fetch('/api/cw/subagents/app/a')).json() as typeof view
+    expect(view.agents[0].state).toBe('done')
+    expect(await (await server.fetch('/api/cw/subagents/app/a/a1')).json()).toEqual({ prompt: 'Find it', steps: [], answer: null })
+    expect((await server.fetch('/api/cw/subagents/app/a/nope')).status).toBe(404)
+    server.close()
+  })
+
   it('needs no FORGE_AUTH_TOKEN, while every other route still does', async () => {
     mkdirSync(join(HOOK_DIR, 'remote'), { recursive: true })
     const token = 'remote-token-0123456789abcdef'
@@ -296,7 +324,31 @@ describe('POST /api/cw/hook-events', () => {
 })
 
 describe('parseHookEvent', () => {
-  it('keeps four short fields and nothing else', async () => {
+  it('keeps the subagent fields and a short tool target, never tool input or output', async () => {
+    const { parseHookEvent } = await import('./server.js')
+    const agentCall = parseHookEvent(JSON.stringify({
+      hook_event_name: 'PreToolUse', session_id: 's', transcript_path: '/t/s.jsonl', tool_name: 'Agent', tool_use_id: 'u',
+      tool_input: { description: 'Read a.txt', prompt: 'the whole long prompt', subagent_type: 'Explore' },
+    }))
+    expect(agentCall).toEqual({
+      name: 'PreToolUse', sessionId: 's', source: undefined, notificationType: undefined,
+      toolName: 'Agent', toolTarget: 'Read a.txt', transcriptPath: '/t/s.jsonl', task: { description: 'Read a.txt', subagentType: 'Explore' },
+    })
+    const inside = parseHookEvent(JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's', agent_id: 'a1', agent_type: 'Explore', tool_name: 'Write', tool_input: { file_path: '/r/notes.md', content: 'secret' } }))
+    expect(inside).toMatchObject({ agentId: 'a1', agentType: 'Explore', toolName: 'Write', toolTarget: 'notes.md' })
+    expect(JSON.stringify(inside)).not.toContain('secret')
+    const stop = parseHookEvent(JSON.stringify({
+      hook_event_name: 'SubagentStop', session_id: 's', agent_id: 'a1', agent_transcript_path: '/t/s/subagents/agent-a1.jsonl', last_assistant_message: 'secret',
+      background_tasks: [{ id: 'zz', description: 'other' }, { id: 'a1', description: 'Read a.txt', type: 'subagent' }],
+    }))
+    expect(stop).toMatchObject({ agentId: 'a1', agentTranscriptPath: '/t/s/subagents/agent-a1.jsonl', description: 'Read a.txt' })
+    expect(JSON.stringify(stop)).not.toContain('secret')
+    // a large event is read from its head
+    const big = parseHookEvent(JSON.stringify({ session_id: 's', agent_id: 'a1', hook_event_name: 'PostToolUse', tool_name: 'Read', tool_response: 'x'.repeat(400 * 1024) }))
+    expect(big).toMatchObject({ name: 'PostToolUse', agentId: 'a1', toolName: 'Read' })
+  })
+
+  it('keeps four short fields of a plain event and nothing else', async () => {
     const { parseHookEvent } = await import('./server.js')
     expect(parseHookEvent(JSON.stringify({ hook_event_name: 'Notification', session_id: 's', notification_type: 'permission_prompt', message: 'secret' })))
       .toEqual({ name: 'Notification', sessionId: 's', source: undefined, notificationType: 'permission_prompt' })
