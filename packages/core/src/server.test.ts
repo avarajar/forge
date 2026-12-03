@@ -348,6 +348,12 @@ describe('parseHookEvent', () => {
     expect(big).toMatchObject({ name: 'PostToolUse', agentId: 'a1', toolName: 'Read' })
   })
 
+  it('keeps a prompt\'s first words on one line', async () => {
+    const { parseHookEvent } = await import('./server.js')
+    expect(parseHookEvent(JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 's', prompt: '  Sort out\n\nthe shorts   script  ' }))?.prompt).toBe('Sort out the shorts script')
+    expect(parseHookEvent(JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 's', prompt: 'x'.repeat(500) }))?.prompt).toHaveLength(90)
+  })
+
   it('keeps four short fields of a plain event and nothing else', async () => {
     const { parseHookEvent } = await import('./server.js')
     expect(parseHookEvent(JSON.stringify({ hook_event_name: 'Notification', session_id: 's', notification_type: 'permission_prompt', message: 'secret' })))
@@ -377,14 +383,13 @@ describe('General sessions in /api/cw/spaces', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  it('a killed general session is gone from /spaces', async () => {
+  it('a general session whose tab closes stays in /spaces until it is marked done', async () => {
     const dirs = async () => ((await (await server.fetch('/api/cw/spaces')).json()) as { sessionDir: string }[]).map((s) => s.sessionDir)
+    const post = (path: string, body: unknown) => server.fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     expect(await dirs()).toContain('general-default-9')
-    const res = await server.fetch('/api/cw/terminal/kill', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ project: '__general', sessionDir: 'general-default-9' }),
-    })
-    expect(res.status).toBe(200)
+    expect((await post('/api/cw/terminal/kill', { project: '__general', sessionDir: 'general-default-9' })).status).toBe(200)
+    expect(await dirs()).toContain('general-default-9')
+    expect((await post('/api/cw/done', { project: '__general', sessionDir: 'general-default-9', type: 'general' })).status).toBe(200)
     expect(await dirs()).not.toContain('general-default-9')
   })
 })

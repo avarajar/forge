@@ -104,6 +104,8 @@ function withHook(env: Record<string, string>, session: CWSession, hook: LaunchH
   return Boolean(hook)
 }
 
+const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export function buildLaunch(session: CWSession, isNew: boolean, hook?: LaunchHook, cwHome = join(process.env.HOME ?? '', '.cw')): Launch {
   const env = envWithoutHarness()
   const hooked = withHook(env, session, hook, () => cwSkipPermissionsDefault(cwHome))
@@ -117,6 +119,7 @@ export function buildLaunch(session: CWSession, isNew: boolean, hook?: LaunchHoo
     if (session.account) cmd += ` ${shellQuote(session.account)}`
     if (harness === 'claude') {
       if (session.model) cmd += ` --model ${shellQuote(session.model)}`
+      if (session.harness_session_id && CLAUDE_SESSION_ID.test(session.harness_session_id)) cmd += ` --resume ${shellQuote(session.harness_session_id)}`
       if (session.skipPermissions) cmd += ' --dangerously-skip-permissions'
       if (hooked && hook) cmd += ` --settings ${shellQuote(hook.settingsPath)}`
       const disallowed = disallowedMcpFlag(session)

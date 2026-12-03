@@ -343,9 +343,12 @@ export function takeSession(reader: CWReader, project: string, sessionDir: strin
   }
   const session = reader.getSession(project, sessionDir)
   if (session) return { session, isNew: false }
-  // a general session cannot resume, so it relaunches with the same account, harness and folder
+  // CW cannot resume a general session, so it relaunches with the same account, harness and folder, and Claude Code
+  // resumes its last conversation while that transcript is still on disk
   const known = general?.get(sessionId)
-  return known ? { session: known, isNew: true } : null
+  if (!known) return null
+  const resumable = Boolean(known.harness_session_id && known.transcriptPath && existsSync(known.transcriptPath))
+  return { session: resumable ? known : { ...known, harness_session_id: undefined }, isNew: true }
 }
 
 // Sessions launched headless, kept until CW has written their session.json, so the console can open a tab for one in the meantime

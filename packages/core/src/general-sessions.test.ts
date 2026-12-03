@@ -37,6 +37,20 @@ describe('GeneralSessions', () => {
     expect(store.get('fresh')).toBeDefined()
   })
 
+  it('keeps the conversation and the first prompt its hooks report', () => {
+    const file = join(dir, 'hooks.json')
+    const store = new GeneralSessions(file)
+    store.remember('k', session(new Date().toISOString()))
+    store.noteHook('k', { name: 'SessionStart', sessionId: 'c1', source: 'startup', transcriptPath: '/t/c1.jsonl' })
+    store.noteHook('k', { name: 'UserPromptSubmit', sessionId: 'c1', prompt: 'Sort out the shorts script' })
+    store.noteHook('k', { name: 'UserPromptSubmit', sessionId: 'c1', prompt: 'and another thing' })
+    // /clear starts another conversation, which a relaunch should resume
+    store.noteHook('k', { name: 'SessionStart', sessionId: 'c2', source: 'clear', transcriptPath: '/t/c2.jsonl' })
+    store.noteHook('missing', { name: 'SessionStart', sessionId: 'x' })
+    expect(new GeneralSessions(file).get('k')).toMatchObject({ harness_session_id: 'c2', transcriptPath: '/t/c2.jsonl', firstPrompt: 'Sort out the shorts script' })
+    expect(store.get('missing')).toBeUndefined()
+  })
+
   it('ignores an unreadable file', () => {
     const file = join(dir, 'broken.json')
     writeFileSync(file, '{')
