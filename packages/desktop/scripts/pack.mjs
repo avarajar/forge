@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Builds Forge.app for this Mac: main process in one file (core inlined), the console,
+// Builds Orky.app for this Mac: main process in one file (core inlined), the console,
 // bundled modules (v1 ones with package.json and dist) and node-pty, packaged with @electron/packager and signed with the certificate from signing-cert.mjs, or ad hoc without it (no Apple account).
-//   pnpm app            → out/Forge-darwin-<arch>/Forge.app
+//   pnpm app            → out/Orky-darwin-<arch>/Orky.app
 //   pnpm app:install    → also copies it to ~/Applications
 
 import { execFileSync } from 'node:child_process'
@@ -42,7 +42,7 @@ await build({
   banner: { js: "import { createRequire as __forgeRequire } from 'node:module'; const require = __forgeRequire(import.meta.url);" },
   logLevel: 'warning',
 })
-writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'forge', productName: 'Forge', version, type: 'module', main: 'main.js' }, null, 2))
+writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'forge', productName: 'Orky', version, type: 'module', main: 'main.js' }, null, 2))
 console.log('Bundled the main process into main.js')
 
 const consoleDist = join(repo, 'packages', 'console', 'dist')
@@ -73,13 +73,13 @@ console.log('Copied the console, modules and node-pty')
 const [appDir] = await packager({
   dir: stage,
   out,
-  name: 'Forge',
-  executableName: 'Forge',
+  name: 'Orky',
+  executableName: 'Orky',
   appBundleId: 'dev.forge.desktop',
   appVersion: version,
   appCategoryType: 'public.app-category.developer-tools',
   // macOS refuses the microphone to an app that does not say why it wants it
-  extendInfo: { NSMicrophoneUsageDescription: 'Forge records your voice to dictate into sessions; Whisper transcribes it on this Mac.' },
+  extendInfo: { NSMicrophoneUsageDescription: 'Orky records your voice to dictate into sessions; Whisper transcribes it on this Mac.' },
   icon: join(root, 'build', 'icon.icns'),
   platform: 'darwin',
   arch,
@@ -89,7 +89,7 @@ const [appDir] = await packager({
   overwrite: true,
   quiet: true,
 })
-const appPath = join(appDir, 'Forge.app')
+const appPath = join(appDir, 'Orky.app')
 
 // Apple Silicon refuses to run unsigned code. With the certificate from signing-cert.mjs macOS keeps the app's
 // privacy grants from one version to the next; without it the signature is ad hoc, and every build asks again
@@ -98,9 +98,11 @@ execFileSync('codesign', codesignArgs(appPath, signer), { stdio: 'inherit' })
 console.log(`Built ${appPath} (${signer ? `signed with ${CERT_NAME}` : `signed ad hoc: run pnpm signing-cert so macOS stops asking for permissions after each update`})`)
 
 if (install) {
-  const target = join(homedir(), 'Applications', 'Forge.app')
+  const target = join(homedir(), 'Applications', 'Orky.app')
   mkdirSync(dirname(target), { recursive: true })
   rmSync(target, { recursive: true, force: true })
+  // the app was called Forge before; same bundle id and signature, so one copy is enough
+  rmSync(join(homedir(), 'Applications', 'Forge.app'), { recursive: true, force: true })
   execFileSync('ditto', [appPath, target])
   console.log(`Installed ${target}`)
 }

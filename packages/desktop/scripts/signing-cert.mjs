@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the certificate Forge.app is signed with, once per person: a self-signed code signing certificate
+// Makes the certificate Orky.app is signed with, once per person: a self-signed code signing certificate
 // (no Apple account) in ~/.forge/signing, imported into a keychain of its own there, so `pnpm app` and
 // `pnpm app:install` sign without asking for any password, and the same one can go to GitHub Actions.
 //   pnpm signing-cert            → makes it, or the keychain again if it is missing
@@ -56,7 +56,7 @@ if (!existsSync(paths.keychain) || identityIn(paths.keychain) === null) {
 if (process.argv.includes('--github')) {
   run('gh', ['secret', 'set', 'FORGE_SIGN_P12'], { input: readFileSync(paths.p12).toString('base64'), stdio: ['pipe', 'inherit', 'inherit'] })
   run('gh', ['secret', 'set', 'FORGE_SIGN_PASSWORD'], { input: password, stdio: ['pipe', 'inherit', 'inherit'] })
-  console.log('Set FORGE_SIGN_P12 and FORGE_SIGN_PASSWORD: the released Forge.app is signed with the same certificate.')
+  console.log('Set FORGE_SIGN_P12 and FORGE_SIGN_PASSWORD: the released Orky.app is signed with the same certificate.')
 } else {
-  console.log('Run it again with --github so the released Forge.app is signed with the same certificate.')
+  console.log('Run it again with --github so the released Orky.app is signed with the same certificate.')
 }

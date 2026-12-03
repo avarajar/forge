@@ -316,7 +316,7 @@ describe('launchCwd', () => {
   })
 
   // Claude Code started in the home folder reads Pictures, Music, /Volumes and other apps' data, and macOS asks
-  // Forge.app for each of them
+  // Orky.app for each of them
   it('runs a general session without a folder in its own folder, made on demand, not in the home folder', () => {
     rmSync(generalDir, { recursive: true, force: true })
     const cwd = launchCwd(makeSession({ type: 'general', project: '__general', worktree: '' }), { home, generalDir })

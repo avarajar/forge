@@ -20,6 +20,8 @@ let baseUrl = ''
 let stopServer: (() => void) | null = null
 let quitting = false
 
+// the data folder keeps its pre-rename name, so storage and the single-instance lock carry over
+app.setPath('userData', join(app.getPath('appData'), 'Forge'))
 if (!app.requestSingleInstanceLock()) app.quit()
 app.on('second-instance', () => showWindow())
 
@@ -48,7 +50,7 @@ function createWindow(): BrowserWindow {
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    title: 'Forge',
+    title: 'Orky',
     backgroundColor: '#0f0f10',
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false }
@@ -90,7 +92,7 @@ function showWindow(): void {
 function buildMenu(): void {
   const template: MenuItemConstructorOptions[] = [
     {
-      label: 'Forge',
+      label: 'Orky',
       submenu: [
         { role: 'about' },
         { type: 'separator' },
@@ -146,7 +148,7 @@ async function refreshTray(): Promise<void> {
   const waiting = Object.entries(states).filter(([, s]) => ATTENTION.has(s.state))
   const live = Object.values(states).filter((s) => s.state !== 'exited').length
   tray.setTitle(waiting.length ? ` ${waiting.length}` : '')
-  tray.setToolTip(waiting.length ? `${waiting.length} session(s) need you` : `Forge — ${live} live session(s)`)
+  tray.setToolTip(waiting.length ? `${waiting.length} session(s) need you` : `Orky — ${live} live session(s)`)
   app.dock?.setBadge(waiting.length ? String(waiting.length) : '')
 
   const items: MenuItemConstructorOptions[] = waiting.length
@@ -155,10 +157,10 @@ async function refreshTray(): Promise<void> {
   tray.setContextMenu(Menu.buildFromTemplate([
     ...items,
     { type: 'separator' },
-    { label: 'Open Forge', click: showWindow },
+    { label: 'Open Orky', click: showWindow },
     { label: 'Open in Browser', click: () => { void shell.openExternal(baseUrl) } },
     { type: 'separator' },
-    { label: 'Quit Forge', role: 'quit' }
+    { label: 'Quit Orky', role: 'quit' }
   ]))
 }
 
@@ -171,10 +173,12 @@ function createTray(): void {
   setInterval(() => { void refreshTray() }, 3000)
 }
 
-// 16×16 anvil-ish glyph, black on transparent (template image)
+// 16×16 Orky mark, black on transparent (template image)
 const TRAY_ICON = 'data:image/svg+xml;base64,' + Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 16 16">' +
-  '<path d="M2 4h9c0 1.7 1.3 3 3 3v1H9.5L8.5 10H11v2H4v-2h2.5L5.5 8C3.6 8 2 6.4 2 4.5z" fill="#000"/></svg>'
+  '<circle cx="8" cy="9.5" r="3.9" fill="none" stroke="#000" stroke-width="1.9"/>' +
+  '<path d="M5.6 6.9C7 5.5 7.8 4 10 1.6 9 3.4 9 5.2 10.3 6.5 9 5.9 7.2 5.9 5.6 6.9z" fill="#000"/>' +
+  '<path d="M7.2 8.3C8.2 7.4 10 7.6 10.1 8.9 10.3 10 9 10.1 8.1 9.6 7.5 9.3 7.1 8.9 7.2 8.3z" fill="#000"/></svg>'
 ).toString('base64')
 
 app.on('before-quit', () => {
@@ -192,7 +196,7 @@ app.whenReady().then(async () => {
     baseUrl = await startForge()
   } catch (err) {
     const { dialog } = await import('electron')
-    dialog.showErrorBox('Forge could not start', err instanceof Error ? err.message : String(err))
+    dialog.showErrorBox('Orky could not start', err instanceof Error ? err.message : String(err))
     app.exit(1)
     return
   }

@@ -2,7 +2,7 @@
   "name": "@forge-dev/desktop",
   "version": "0.0.0",
   "private": true,
-  "description": "Prototype: Forge as a macOS app (Electron shell around the local server)",
+  "description": "Prototype: Orky as a macOS app (Electron shell around the local server)",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
