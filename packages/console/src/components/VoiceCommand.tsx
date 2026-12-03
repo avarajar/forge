@@ -6,7 +6,7 @@ import type { CWSession } from '@forge-dev/core'
 import { findCell, getHarnessStyle, getTypeStyle, projectOf, quickLabel, resolveHarness, sessionLabel, sessionTypeOf, soft } from '../config/types.js'
 import { isTypingTarget } from '../config/lane.js'
 import { errorText, postJson, requestJson } from '../config/api.js'
-import { findExisting, misheard, missingFor, parseVoiceCommand, withClipboard, type VoiceCommand as Command } from '../config/voiceCommand.js'
+import { findExisting, misheard, missingFor, parseVoiceCommand, ticketPrefixesOf, withClipboard, type VoiceCommand as Command } from '../config/voiceCommand.js'
 import { behindModal, useDictation, useRightOption } from '../hooks/useDictation.js'
 import { harnesses, missingTicketToken } from '../hooks/useHarnesses.js'
 import { disabledMcpsFor, loadMcpDefaults, mcpDefaults } from '../config/mcps.js'
@@ -83,11 +83,12 @@ export const VoiceCommand: FunctionComponent<VoiceCommandProps> = ({ projects, a
   // Start new on the card sets this, for a command that matched a running session by mistake
   const [forceNew, setForceNew] = useState(false)
   useEffect(() => { void loadMcpDefaults() }, [])
-  const known = useRef({ projects, accounts })
-  known.current = { projects, accounts }
+  const known = useRef({ projects, accounts, sessions })
+  known.current = { projects, accounts, sessions }
 
   const heard = async (text: string) => {
-    let c = parseVoiceCommand(text, { projects: Object.keys(known.current.projects), accounts: known.current.accounts })
+    const k = known.current
+    let c = parseVoiceCommand(text, { projects: Object.keys(k.projects), accounts: k.accounts, ticketPrefixes: ticketPrefixesOf(k.sessions) })
     if (c.clipboard) {
       try { c = withClipboard(c, await navigator.clipboard.readText()) } catch { /* the card says it could not */ }
     }

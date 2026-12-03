@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseVoiceCommand, voiceTicket, missingFor, withClipboard, findExisting, misheard } from './voiceCommand.js'
+import { parseVoiceCommand, voiceTicket, missingFor, withClipboard, findExisting, misheard, ticketPrefixesOf } from './voiceCommand.js'
 
 const known = {
   projects: ['orky', 'kioku', 'acmeacme', 'acmeacme-pos', 'reviews', 'summer-general', 'studioOS', 'cw'],
@@ -226,5 +226,35 @@ describe('what whisper really wrote', () => {
   })
   it('never falls back to another session when a number names none', () => {
     expect(find('retoma la sesión 55555 en atlas')).toBeUndefined()
+  })
+})
+
+describe('ticket ids without the word ticket', () => {
+  const withPrefixes = { ...known, ticketPrefixes: ['ABC', 'BE'] }
+  const p = (text: string) => parseVoiceCommand(text, withPrefixes)
+
+  it('reads an id after tarea, task, card or issue', () => {
+    expect(p('crea una tarea en orky de TIK 123')).toMatchObject({ type: 'dev', ticket: 'TIK-123', project: 'orky' })
+    expect(p('crea una tarea tik 123 en orky').ticket).toBe('TIK-123')
+    expect(p('nueva tarjeta en orky la tik 45').ticket).toBe('TIK-45')
+    expect(p('start a task in orky for tik 9').ticket).toBe('TIK-9')
+  })
+  it('reads an id whisper wrote in capitals', () => {
+    expect(p('en orky TIK 123 saltando permisos').ticket).toBe('TIK-123')
+  })
+  it('reads an id whose prefix is a known team', () => {
+    expect(p('abre la de abc 9355 en orky').ticket).toBe('ABC-9355')
+    expect(p('la de be 30').ticket).toBe('BE-30')
+  })
+  it('does not take common words for a team', () => {
+    expect(p('una tarea en orky para 3 cosas').ticket).toBeUndefined()
+    expect(p('general en orky con opus 4').ticket).toBeUndefined()
+    expect(p('review de la PR 45 en orky').ticket).toBeUndefined()
+  })
+})
+
+describe('ticketPrefixesOf', () => {
+  it('reads team prefixes from session names', () => {
+    expect(ticketPrefixesOf([{ task: 'ABC-9355' }, { task: 'BE-30' }, { task: 'fix-login' }, { task: undefined }, { task: 'abc-1' }])).toEqual(['ABC', 'BE'])
   })
 })

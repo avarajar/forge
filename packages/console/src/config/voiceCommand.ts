@@ -29,7 +29,8 @@ export interface VoiceCommand {
   resume: boolean
 }
 
-export interface VoiceKnown { projects: string[]; accounts: string[] }
+// ticketPrefixes: Linear team keys seen in session names (ABC-123), so "abc 123" reads as a ticket
+export interface VoiceKnown { projects: string[]; accounts: string[]; ticketPrefixes?: string[] }
 
 interface Token { word: string; key: string; start: number; end: number }
 
@@ -91,15 +92,34 @@ const DEV_RE = /\b(?:tarea|task)\b/
 const GENERAL_RE = /\bgeneral\b/
 const JOB_RE = /\b(?:para|llamad[ao]|que\s+se\s+llame|called|named|to)\s+/g
 
-const TICKET_DASH_RE = /\b([a-z]{2,6})-(\d{1,6})\b/
-const TICKET_SAID_RE = /\b(?:ticket|tiquet|tiket|issue|incidencia)\s+(?:(?:el|la|de|del|numero|number|no)\s+)*((?:[a-z]\s+){2,5}|[a-z]{2,6}\s*)(?:(?:guion|dash|menos)\s*)?(\d{1,6})\b/
+// letters then digits: "mon 123", "M O N 123", "mon-123", "mon guion 123"
+const TICKET_CANDIDATE_RE = /\b((?:[a-z]\s+){1,4}[a-z]|[a-z]{2,6})\s*(-|\s+(?:guion|dash|menos)\s+)?\s*(\d{1,6})\b/g
+// words that may stand before a ticket id, a few words back: "una tarea en orky de MON 123"
+const TICKET_ANCHORS = new Set(['ticket', 'tiquet', 'tiket', 'tickets', 'issue', 'incidencia', 'tarea', 'task', 'tarjeta', 'card', 'historia', 'story', 'linear'])
+// never a team key, even after an anchor
+const NOT_A_TEAM = new Set(['pr', 'para', 'con', 'las', 'los', 'una', 'uno', 'del', 'que', 'por', 'the', 'and', 'for', 'with', 'sin', 'mas', 'solo', 'opus', 'sonnet', 'sonet', 'haiku', 'fable', 'la', 'el', 'de', 'en', 'in', 'of', 'to', 'no', 'numero', 'number', 'version', 'sesion', 'session', 'review', 'tarea', 'task', 'loop', 'top', 'cada', 'every', 'hace', 'ago'])
 
-function findTicket(plain: string): (Match & { id: string }) | null {
-  const said = TICKET_SAID_RE.exec(plain)
-  if (said) return { id: `${said[1].replace(/\s+/g, '').toUpperCase()}-${said[2]}`, start: said.index, end: said.index + said[0].length }
-  const dashed = TICKET_DASH_RE.exec(plain)
-  if (dashed) return { id: `${dashed[1].toUpperCase()}-${dashed[2]}`, start: dashed.index, end: dashed.index + dashed[0].length }
+function findTicket(plain: string, spoken = plain, prefixes: string[] = []): (Match & { id: string }) | null {
+  const teams = new Set(prefixes.map(p => p.toLowerCase()))
+  for (const m of plain.matchAll(TICKET_CANDIDATE_RE)) {
+    const letters = m[1].replace(/\s+/g, '')
+    if (NOT_A_TEAM.has(letters) || letters.length < 2) continue
+    const start = m.index
+    const raw = spoken.slice(start, start + m[1].length)
+    const before = plain.slice(Math.max(0, start - 40), start).match(/[a-z]+/g) ?? []
+    const anchored = before.slice(-5).some(w => TICKET_ANCHORS.has(w))
+    const capitals = /^[A-Z](?:\s*[A-Z])+$/.test(raw)
+    const dashed = m[2] === '-'
+    if (anchored || capitals || dashed || teams.has(letters)) {
+      return { id: `${letters.toUpperCase()}-${m[3]}`, start, end: start + m[0].length }
+    }
+  }
   return null
+}
+
+// Linear team keys among session names (ABC-9355, BE-30), in the order they appear
+export function ticketPrefixesOf(sessions: Array<{ task?: string }>): string[] {
+  return [...new Set(sessions.map(s => /^([A-Z]{2,6})-\d+$/.exec(s.task ?? '')?.[1]).filter((p): p is string => !!p))]
 }
 
 // a Linear id however whisper wrote it: "mon 123", "M O N 123", "MON-123"
@@ -161,7 +181,7 @@ export function parseVoiceCommand(transcript: string, known: VoiceKnown): VoiceC
   const removed: Match[] = []
   const take = (m: Match | null) => { if (m) removed.push(m); return m }
 
-  const ticket = findTicket(plain)
+  const ticket = findTicket(plain, spoken, known.ticketPrefixes)
   take(ticket)
   const pr = PR_RE.exec(plain)
   if (pr) take({ start: pr.index, end: pr.index + pr[0].length })
