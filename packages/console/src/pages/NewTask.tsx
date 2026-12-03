@@ -8,6 +8,7 @@ import { startInput, setStartInput, startAccount, startProject, typeOverride } f
 import { harnesses, loadHarnesses, missingTicketToken, supportsIn, ticketSourceOf } from '../hooks/useHarnesses.js'
 import { HarnessPicker, harnessUnavailableReason } from '../components/HarnessPicker.js'
 import { ClaudeTools } from '../components/ClaudeTools.js'
+import { MAX_DISABLED } from '../config/mcps.js'
 import { InferenceLine, TypeSegmented, type ProjectMap } from '../components/StartCard.js'
 import { Field, labelStyle } from '../components/Field.js'
 import { Combobox, projectOptions } from '../components/Combobox.js'
@@ -62,8 +63,6 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
 
   useEffect(() => { loadHarnesses() }, [])
   useEffect(() => { setDisabledMcps([]) }, [selectedAccount, project])
-  const toggleMcp = (prefix: string) =>
-    setDisabledMcps(list => list.includes(prefix) ? list.filter(p => p !== prefix) : [...list, prefix])
 
   const response = harnesses.value
   const doctor = response?.available ? response.doctor : null
@@ -167,7 +166,7 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
         body.project = project
       }
       body.model = showModel ? (model || undefined) : undefined
-      if (harness === 'claude' && disabledMcps.length > 0) body.disabledMcps = disabledMcps
+      if (harness === 'claude' && disabledMcps.length > 0) body.disabledMcps = disabledMcps.slice(0, MAX_DISABLED)
 
       const res = await fetch('/api/cw/start', {
         method: 'POST',
@@ -279,7 +278,7 @@ export const NewTask: FunctionComponent<NewTaskProps> = ({
       )}
 
       {harness === 'claude' && selectedAccount && (
-        <ClaudeTools project={project} account={selectedAccount} disabled={disabledMcps} onToggle={toggleMcp} />
+        <ClaudeTools project={project} account={selectedAccount} disabled={disabledMcps} onChange={setDisabledMcps} />
       )}
 
       {showModel && (

@@ -1,3 +1,4 @@
+import { MAX_DEFAULT_MCPS, checkMcpDefaults, readMcpDefaults, writeMcpDefaults } from './mcp-defaults.js'
 import { Hono } from 'hono'
 import { CWReader, sessionFolder } from './cw-reader.js'
 import { ACCOUNT_NAME_RE, HARNESS_NAME_RE, PROVIDER_NAME_RE, MODEL_NAME_RE, type CWSession } from './cw-types.js'
@@ -54,7 +55,7 @@ async function runCw(bin: string, args: string[], timeoutMs: number): Promise<Ru
   }
 }
 
-export function cwRoutes(reader: CWReader, options: { loginManager?: LoginManager; localOnly?: boolean; runner?: Runner; editors?: DetectedEditor[]; cwDoneTimeoutMs?: number; usage?: UsageClientDeps; connectors?: ClaudeConnectorsDeps; events?: EventEmitter; general?: GeneralSessions; killSession?: (key: string) => void } = {}): Hono {
+export function cwRoutes(reader: CWReader, options: { loginManager?: LoginManager; localOnly?: boolean; runner?: Runner; editors?: DetectedEditor[]; cwDoneTimeoutMs?: number; usage?: UsageClientDeps; connectors?: ClaudeConnectorsDeps; events?: EventEmitter; general?: GeneralSessions; killSession?: (key: string) => void; mcpDefaultsFile?: string } = {}): Hono {
   const app = new Hono()
   const cwBin = resolveCwBin(reader.cwHome)
   const logins = options.loginManager ?? new LoginManager(cwBin)
@@ -321,6 +322,18 @@ export function cwRoutes(reader: CWReader, options: { loginManager?: LoginManage
     reviewCache.set(key, { at: Date.now(), value })
     value.catch(() => reviewCache.delete(key))
     return c.json(await value)
+  })
+
+  // the MCPs a new Claude Code session loads by default; { names: null } loads them all
+  app.get('/mcp-defaults', (c) => c.json({ names: options.mcpDefaultsFile ? readMcpDefaults(options.mcpDefaultsFile) : null }))
+
+  app.put('/mcp-defaults', async (c) => {
+    if (!options.mcpDefaultsFile) return c.json({ error: 'MCP defaults are not kept here' }, 404)
+    const body = await c.req.json<{ names?: unknown }>().catch(() => ({} as { names?: unknown }))
+    const names = body.names === null ? null : checkMcpDefaults(body.names)
+    if (body.names !== null && !names) return c.json({ error: `names takes up to ${MAX_DEFAULT_MCPS} MCP names, or null for all` }, 400)
+    writeMcpDefaults(options.mcpDefaultsFile, names)
+    return c.json({ names })
   })
 
   app.get('/editors', (c) => c.json({

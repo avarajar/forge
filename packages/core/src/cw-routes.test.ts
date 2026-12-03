@@ -1265,3 +1265,24 @@ describe('GET /api/cw/usage', () => {
     expect(text).not.toMatch(/sk-ant|accessToken|Bearer/)
   })
 })
+
+describe('MCP defaults routes', () => {
+  const dir = join(tmpdir(), `forge-mcp-defaults-${process.pid}`)
+  const file = join(dir, 'mcp-defaults.json')
+  const app = new Hono()
+  app.route('/api/cw', cwRoutes(new CWReader(join(dir, 'cw')), { mcpDefaultsFile: file }))
+  const put = (body: unknown) => app.request('/api/cw/mcp-defaults', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('answers null before a list is saved, then the saved list', async () => {
+    expect(await (await app.request('/api/cw/mcp-defaults')).json()).toEqual({ names: null })
+    expect((await put({ names: ['linear', 'github'] })).status).toBe(200)
+    expect(await (await app.request('/api/cw/mcp-defaults')).json()).toEqual({ names: ['linear', 'github'] })
+    expect(await (await put({ names: null })).json()).toEqual({ names: null })
+  })
+
+  it('refuses anything but names', async () => {
+    expect((await put({ names: 'linear' })).status).toBe(400)
+    expect((await put({ names: ['a;b'] })).status).toBe(400)
+  })
+})
