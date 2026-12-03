@@ -6,7 +6,7 @@ import type { ForgeContext, ModuleManifestV1, ModuleServer, ModuleSettings, Modu
 import { checkManifest, manifestFileFor, validateSettings, type SettingsResult } from './module-manifest.js'
 import { expandGrants, type Grants } from './module-permissions.js'
 import { createForgeContext, type ContextDeps } from './module-context.js'
-import { BUNDLED_MODULES, BUNDLED_V1_MODULES } from './modules.js'
+import { BANNER_OFF_BY_DEFAULT, BUNDLED_MODULES, BUNDLED_V1_MODULES } from './modules.js'
 
 export const RESERVED_SEGMENTS = new Set(['settings', 'actions', 'view.js', 'banner.js', 'banner', 'status', 'notifications', 'reload'])
 
@@ -272,7 +272,7 @@ export class ModuleHost {
     if (m.view?.banner) {
       const file = resolve(c.dir, m.view.banner)
       const mtime = existsSync(file) ? Math.floor(statSync(file).mtimeMs) : 0
-      status.banner = { url: `/api/modules/${m.id}/banner.js`, version: mtime, enabled: this.readBanners()[m.id] ?? c.source === 'bundled' }
+      status.banner = { url: `/api/modules/${m.id}/banner.js`, version: mtime, enabled: this.readBanners()[m.id] ?? (c.source === 'bundled' && !BANNER_OFF_BY_DEFAULT.has(m.id)) }
     }
 
     const settings = this.readSettings(m)

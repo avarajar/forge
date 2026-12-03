@@ -79,6 +79,18 @@ describe('ModuleHost', () => {
     expect(status('with-banner')?.banner?.enabled).toBe(false)
   })
 
+  it('a bundled module listed as banner-off starts with its banner off until switched on', async () => {
+    const bundled = join(root, 'bundled')
+    mkdirSync(bundled)
+    const dir = install('with-banner', join(bundled, 'mod-rady'))
+    const manifest = join(dir, 'forge-module.json')
+    writeFileSync(manifest, readFileSync(manifest, 'utf-8').replace('"id": "with-banner"', '"id": "rady"'))
+    await make({ bundledDir: bundled }).scan()
+    expect(status('rady')?.banner?.enabled).toBe(false)
+    host.setBanner('rady', true)
+    expect(status('rady')?.banner?.enabled).toBe(true)
+  })
+
   it('bundled v1 module loads from bundledDir and the legacy loader ignores it', async () => {
     const bundled = join(root, 'bundled')
     mkdirSync(bundled)

@@ -19,6 +19,7 @@ on:
       - packages/platform/**
       - modules/mod-qa/**
       - modules/mod-today/**
+      - modules/mod-rady/**
       - pnpm-lock.yaml
       - '!**/*.test.ts'
       - '!**/__fixtures__/**'
