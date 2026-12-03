@@ -108,7 +108,7 @@ forge/
     ui/         → @forge-dev/ui        — Shared UI components
     sdk/        → @forge-dev/sdk       — Module SDK (definePanel, types)
     cli/        → @forge-dev/cli       — CLI commands (orky init/console/doctor/module/project/run)
-    platform/   → orky (and forge-cw) — Entry point, published on npm with CW bundled (npx orky)
+    platform/   → orky-cw (and forge-cw) — Entry point, published on npm with CW bundled (npx orky-cw)
   modules/
     mod-hello/      — Minimal example manifest
     mod-dev/        — Git worktrees and Claude Code sessions

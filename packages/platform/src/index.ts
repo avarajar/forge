@@ -62,7 +62,7 @@ async function main() {
 
   if (started.status === 'in-use') {
     console.log(`\n  ${portInUseMessage(port, started.holder)}\n`)
-    // a second `npx orky` opens the Orky already running instead of failing
+    // a second `npx orky-cw` opens the Orky already running instead of failing
     if (started.holder === 'forge' && args.open && process.env.FORGE_NO_OPEN !== '1') {
       try {
         const open = (await import('open')).default

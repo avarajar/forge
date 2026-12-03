@@ -2,7 +2,7 @@
 
 ## What is this
 
-Forge is the web dashboard for CW (Coding Workspace), shown to people as **Orky** (tab title, sidebar, favicon `packages/console/public/favicon.svg`, `components/OrkyMark.tsx`, `Orky.app`); the npm package is `orky` (still also published as `forge-cw`) and the command `orky` (`forge` stays an alias); code, `@forge-dev/*`, the SDK, `~/.forge` and `FORGE_*` keep the Forge name, and `Orky.app` keeps bundle id `dev.forge.desktop`, the `Forge Local Signing` certificate and the `Forge` userData folder so macOS grants carry over. It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
+Forge is the web dashboard for CW (Coding Workspace), shown to people as **Orky** (tab title, sidebar, favicon `packages/console/public/favicon.svg`, `components/OrkyMark.tsx`, `Orky.app`); the npm package is `orky-cw` (still also published as `forge-cw`) and the command `orky` (`forge` stays an alias); code, `@forge-dev/*`, the SDK, `~/.forge` and `FORGE_*` keep the Forge name, and `Orky.app` keeps bundle id `dev.forge.desktop`, the `Forge Local Signing` certificate and the `Forge` userData folder so macOS grants carry over. It reads `~/.cw/` and `~/.claude/` to show worktree sessions, tasks, PR reviews, accounts, skills, MCPs, and plugins in a visual UI with interactive terminals. Sessions can run on any harness CW supports (Claude Code, Codex, Pi, OpenCode; needs CW 0.3.0).
 
 ## Stack
 
@@ -26,7 +26,7 @@ packages/
   ui/         → Shared UI components (Terminal, StatusCard, ActionButton, Toast, Modal, Drawer...)
   sdk/        → Module SDK v1 1.1.0 (types, define* helpers, errors, forge-module.schema.json); `pnpm --filter @forge-dev/sdk reference` writes docs/sdk-reference.md
   cli/        → CLI commands (orky init/console/doctor/module install|remove|list|dev|create/project/run); `templates/module` is the scaffold
-  platform/   → Entry point and the published package (`orky` on npm, also published as `forge-cw`; bins `orky` and `forge`), carries CW
+  platform/   → Entry point and the published package (`orky-cw` on npm, also published as `forge-cw`; bins `orky` and `forge`), carries CW
   desktop/    → macOS app (personal use, self-signed with `signing-cert`, ad hoc without it): Electron shell, server in the main process, login-shell PATH, menu bar session count; `pnpm --filter @forge-dev/desktop app:install`
 modules/
   mod-hello/      — Minimal example manifest
@@ -112,7 +112,7 @@ App (app.tsx) → Shell (shell.tsx: theme, overlay sidebar signal)
 - `packages/core/src/task-review.ts` — A task's review state: git snapshot, base branch, pull request via `gh`, GitHub link, close warnings (injected command runner)
 - `packages/core/src/editors.ts` — Editor detection (PATH, macOS apps) and opening a worktree
 - `packages/core/src/cw-install.ts` — Installs or updates the CW the npm package carries (`install.sh --no-shell`), leaves a CW installed by hand alone, puts `~/.cw/bin` on PATH; `.forge-cw.json` in `~/.cw` records what it installed
-- `packages/platform/scripts/pack.mjs` / `bundle-cw.mjs` — `prepack`: builds, bundles the server with esbuild, copies the console, the bundled modules (`modules/`: manifest, plus `package.json` and `dist/` for v1 modules) and the CW commit pinned in `cw.lock.json` (`FORGE_CW_SOURCE`, `FORGE_CW_REF` override it); `.github/workflows/cw-bump.yml` moves the pin (daily or on CW's `cw-updated` dispatch), raises the patch version and merges; `release.yml` publishes every push to `main` that changes what the package ships: it raises the patch when npm already has the version (a version raised by hand is published as is), starts the packed tarball until `/api/health` answers, commits the version with the CHANGELOG section and a `v` tag, then publishes (trusted publishing); then republishes the same tarball as `orky` (allowed to fail without blocking forge-cw); its `mac-app` job then builds `Orky.app` (`packages/desktop/scripts/pack.mjs`, signed with the `FORGE_SIGN_P12` certificate so macOS keeps its permissions across versions) on a macOS runner from that tag, starts it until `/api/health` reports the version, and attaches `Orky-<version>-mac-arm64.zip` to the version's GitHub Release (created with the CHANGELOG section); run by hand, it rebuilds the app for main's version
+- `packages/platform/scripts/pack.mjs` / `bundle-cw.mjs` — `prepack`: builds, bundles the server with esbuild, copies the console, the bundled modules (`modules/`: manifest, plus `package.json` and `dist/` for v1 modules) and the CW commit pinned in `cw.lock.json` (`FORGE_CW_SOURCE`, `FORGE_CW_REF` override it); `.github/workflows/cw-bump.yml` moves the pin (daily or on CW's `cw-updated` dispatch), raises the patch version and merges; `release.yml` publishes every push to `main` that changes what the package ships: it raises the patch when npm already has the version (a version raised by hand is published as is), starts the packed tarball until `/api/health` answers, commits the version with the CHANGELOG section and a `v` tag, then publishes (trusted publishing); then republishes the same tarball as `orky-cw` (allowed to fail without blocking forge-cw); its `mac-app` job then builds `Orky.app` (`packages/desktop/scripts/pack.mjs`, signed with the `FORGE_SIGN_P12` certificate so macOS keeps its permissions across versions) on a macOS runner from that tag, starts it until `/api/health` reports the version, and attaches `Orky-<version>-mac-arm64.zip` to the version's GitHub Release (created with the CHANGELOG section); run by hand, it rebuilds the app for main's version
 - `packages/core/src/test-git.ts` — Fixture repositories for tests, isolated from the global git config (not built)
 
 ### Console
@@ -165,7 +165,7 @@ pnpm test             # Run all tests (packages/core, packages/console, and modu
 
 `pnpm dev` does not start the API. Vite serves the console on `:5173` and proxies `/api` and `/ws` to `:3000`, so run `FORGE_NO_OPEN=1 node packages/platform/dist/index.js` alongside it and restart that after core changes.
 
-`pnpm pack` in `packages/platform` assembles the published package (`forge-cw`; `release.yml` republishes the same tarball as `orky`); a checkout never installs CW, only the published package does.
+`pnpm pack` in `packages/platform` assembles the published package (`forge-cw`; `release.yml` republishes the same tarball as `orky-cw`); a checkout never installs CW, only the published package does.
 
 `tests/integration/` is not run by any script, and running it directly fails because the root has no `hono` dependency.
 
@@ -254,7 +254,7 @@ claude.ai connectors (Linear, Gmail, etc.) are not in any local file: `/tools` a
 - Do not concatenate shell args as strings — use spawn with args array
 - Do not skip tests
 - Do not store secrets in config files
-- Do not break the `npx orky` zero-config experience
+- Do not break the `npx orky-cw` zero-config experience
 - Do not open local mode to other origins or hosts — routes go through `origin-guard.ts`; remote access is `FORGE_HOST` plus `FORGE_AUTH_TOKEN`, and every new route or WebSocket must sit behind the token
 
 ## Related Projects

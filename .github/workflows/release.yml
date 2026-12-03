@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes orky, and forge-cw under its old name, from main. A push that changes what the package ships raises the patch
+# Publishes orky-cw, and forge-cw under its old name, from main. A push that changes what the package ships raises the patch
 # version when npm already has the current one; a version raised by hand (a minor, a major) or by
 # Bump CW is published as it is. The packed tarball must start and answer /api/health first.
 # The release commit and tag are pushed with GITHUB_TOKEN, which starts no workflow, so it never loops.
@@ -139,8 +139,8 @@ jobs:
           npm install -g npm@latest
           npm publish "forge-cw-${{ steps.version.outputs.version }}.tgz" --access public
 
-      # the same tarball under the new name; until orky's trusted publisher is set up a failure here never blocks forge-cw
-      - name: Publish as orky
+      # the same tarball under the new name; until orky-cw's trusted publisher is set up a failure here never blocks forge-cw
+      - name: Publish as orky-cw
         if: steps.version.outputs.publish == 'true'
         continue-on-error: true
         env:
@@ -148,9 +148,9 @@ jobs:
         run: |
           work=$(mktemp -d)
           tar -xzf "forge-cw-$VERSION.tgz" -C "$work"
-          npm pkg set name=orky --prefix "$work/package"
+          npm pkg set name=orky-cw --prefix "$work/package"
           npm pack --ignore-scripts --pack-destination . "$work/package"
-          npm publish "orky-$VERSION.tgz" --access public
+          npm publish "orky-cw-$VERSION.tgz" --access public
 
   # Orky.app for the version just published, or, run by hand, for the version main is on
   mac-app:

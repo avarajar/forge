@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The npm package is now `orky`: `npx orky` starts it, and the command is `orky` (`forge` keeps working). Every release still publishes `forge-cw` too, so existing installs keep updating. Server and CLI messages say Orky. `~/.forge`, the `FORGE_*` variables and the module SDK keep their names.
+- The npm package is now `orky-cw`: `npx orky-cw` starts it, and the command is `orky` (`forge` keeps working). Every release still publishes `forge-cw` too, so existing installs keep updating. Server and CLI messages say Orky. `~/.forge`, the `FORGE_*` variables and the module SDK keep their names.
 
 ## 0.1.47 (2026-12-03)
 
