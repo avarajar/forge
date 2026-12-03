@@ -1,6 +1,6 @@
 # Module Authoring Guide
 
-A Orky module is an npm package that adds a page to Orky's sidebar and code to Orky's server. It installs into a
+An Orky module is an npm package that adds a page to Orky's sidebar and code to Orky's server. It installs into a
 running Orky with no rebuild:
 
 ```bash
@@ -263,7 +263,7 @@ Orky finds modules, first match by `id` wins: the modules it ships with, folders
 folders in `~/.forge/modules/<dir>`, packages in `~/.forge/modules/node_modules` with a `forge` field in
 `package.json`, and `@forge-dev/mod-*` packages next to Orky itself.
 
-To publish, set `@forge-dev/sdk` and `@forge-dev/ui` to `^1.0.0` (a scaffold made from a Orky checkout links the
+To publish, set `@forge-dev/sdk` and `@forge-dev/ui` to `^1.0.0` (a scaffold made from an Orky checkout links the
 local ones), then `npm run build && npm publish`.
 
 ### Legacy manifests

@@ -1,6 +1,6 @@
 # __DISPLAY__
 
-A Orky module made with `orky module create`.
+An Orky module made with `orky module create`.
 
 ```bash
 npm install
